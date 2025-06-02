@@ -1,0 +1,55 @@
+/* Pre-configured animation styles - CORRECTED */
+.animate-content {
+  /* Retiré opacity: 0 pour éviter le conflit avec GSAP */
+  transform: translateY(30px);
+  transition: none !important;
+  will-change: opacity, transform;
+}
+
+.animate-special {
+  /* Retiré opacity: 0 pour éviter le conflit avec GSAP */
+  transform: scale(0.9);
+  transition: none !important;
+  will-change: opacity, transform;
+}
+
+/* Prevent nested animations from getting animated twice */
+.animate-content .animate-content,
+.animate-special .animate-special,
+.animate-content .animate-special {
+  opacity: 1;
+  transform: none;
+  transition: none !important;
+}
+
+/* Used for elements that need to explicitly not be animated */
+.no-animate {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+/* Classe pour les éléments qui doivent être invisibles avant l'animation GSAP */
+.gsap-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+
+/* Testimonials Slide Animations */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Phone message animations */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
