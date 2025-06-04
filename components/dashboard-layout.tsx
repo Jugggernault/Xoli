@@ -40,7 +40,11 @@ import {
   User,
   LogOut,
   Bell,
+  MessageSquare,
+  ListChecks,
+  History,
 } from "lucide-react"
+import Image from "next/image"
 
 const navigation = [
   {
@@ -55,13 +59,14 @@ const navigation = [
     items: [
       { title: "Contacts", href: "/dashboard/contacts", icon: Users },
       { title: "Diffusion", href: "/dashboard/broadcast", icon: MessageCircle },
+      { title: "Modèles de Messages", href: "/dashboard/message-templates", icon: MessageSquare },
     ],
   },
   {
     title: "Automatisation",
     items: [
-      { title: "Flux de Chatbot", href: "/dashboard/chatbot", icon: Bot },
-      { title: "Modèles", href: "/dashboard/templates", icon: FileText },
+      { title: "Flux de Chatbot", href: "/dashboard/chatbot-flows", icon: Bot },
+      { title: "Actions Utilisateurs", href: "/dashboard/user-actions", icon: ListChecks },
     ],
   },
   {
@@ -87,10 +92,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <Sidebar className="border-r">
           <SidebarHeader className="border-b p-4">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-[#5a716a] rounded-lg flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-white" />
+              <div>
+                <span className="text-lg font-bold text-gray-900">XOLI</span>
+                <p className="text-xs text-gray-500">Tableau de bord</p>
               </div>
-              <span className="text-lg font-bold text-gray-900">XOLI</span>
             </div>
           </SidebarHeader>
 

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { MessageCircle, Twitter, Linkedin, Github, Instagram } from "lucide-react"
+import Image from "next/image";
 
 export function Footer() {
   return (
@@ -14,10 +15,13 @@ export function Footer() {
           {/* Company Info */}
           <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-6">
-              <div className="w-8 h-8 bg-[#5a716a] rounded-lg flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold text-white">XOLI</span>
+              <Image
+                  src={"logo.jpg"}
+                  alt={"Logo Xoli"}
+                  width={80}
+                  height={80}
+                  className="rounded-lg"
+              />
             </div>
             <p className="text-blue-100 mb-6 max-w-md">
               Transformez votre communication d'entreprise grâce à l'automatisation intelligente WhatsApp et

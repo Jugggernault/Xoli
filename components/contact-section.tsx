@@ -35,7 +35,7 @@ export function ContactSection() {
         <div className="text-center mb-16 animate-content">
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4 animate-content">Contactez-Nous</h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto animate-content">
-            Prêt à transformer votre communication client ? Let's discuss how WhatsBot CRM can help your business grow.
+            Prêt à transformer votre communication client ? Discutons de comment XOLI peut aider votre entreprise à se développer.
           </p>
         </div>
 
@@ -45,8 +45,7 @@ export function ContactSection() {
             <div>
               <h3 className="text-2xl font-bold text-gray-900 mb-6">Commençons une Conversation</h3>
               <p className="text-gray-600 mb-8">
-                Our team is here to help you get started with WhatsApp automation. Reach out to us and we'll respond
-                within 24 hours.
+                Notre équipe est là pour vous aider à démarrer avec l'automatisation WhatsApp. Contactez-nous et nous vous répondrons sous 24 heures.
               </p>
             </div>
 
@@ -56,9 +55,9 @@ export function ContactSection() {
                   <Mail className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">Email Us</h4>
-                  <p className="text-gray-600">hello@whatsbotcrm.com</p>
-                  <p className="text-gray-600">support@whatsbotcrm.com</p>
+                  <h4 className="font-semibold text-gray-900">Envoyez-nous un email</h4>
+                  <p className="text-gray-600">hello@xoli.com</p>
+                  <p className="text-gray-600">support@xoli.com</p>
                 </div>
               </div>
 
@@ -67,9 +66,9 @@ export function ContactSection() {
                   <Phone className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">Call Us</h4>
+                  <h4 className="font-semibold text-gray-900">Appelez-nous</h4>
                   <p className="text-gray-600">+33 7 57 90 67 34</p>
-                  <p className="text-gray-600">Mon-Fri 9AM-6PM EST</p>
+                  <p className="text-gray-600">Lun-Ven 9h-18h CET</p>
                 </div>
               </div>
 
@@ -78,9 +77,9 @@ export function ContactSection() {
                   <MapPin className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h4 className="font-semibold text-gray-900">Visit Us</h4>
-                  <p className="text-gray-600">123 Business Ave</p>
-                  <p className="text-gray-600">San Francisco, CA 94105</p>
+                  <h4 className="font-semibold text-gray-900">Rendez-nous visite</h4>
+                  <p className="text-gray-600">123 Avenue des Affaires</p>
+                  <p className="text-gray-600">Paris, 75008</p>
                 </div>
               </div>
             </div>
@@ -146,7 +145,7 @@ export function ContactSection() {
                   value={formData.message}
                   onChange={handleChange}
                   className="w-full"
-                  placeholder="Tell us about your business and how we can help..."
+                  placeholder="Parlez-nous de votre entreprise et de comment nous pouvons vous aider..."
                 />
               </div>
 

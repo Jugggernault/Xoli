@@ -284,7 +284,7 @@ export default function SignupPage() {
                     <Check className="w-8 h-8 text-green-600" />
                   </div>
                   <div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-2">Bienvenue sur WhatsBot CRM !</h3>
+                    <h3 className="text-2xl font-bold text-gray-900 mb-2">Bienvenue sur XOLI !</h3>
                     <p className="text-gray-600">
                       Votre compte a été créé avec succès. Vous pouvez maintenant commencer à automatiser vos
                       conversations WhatsApp.

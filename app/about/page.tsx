@@ -136,7 +136,7 @@ export default function AboutPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-[#2a5c8c] mb-4">Rencontrez Notre Équipe</h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">Les personnes passionnées derrière WhatsBot CRM</p>
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">Les personnes passionnées derrière XOLI</p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -161,7 +161,7 @@ export default function AboutPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Prêt à Transformer Votre Entreprise ?</h2>
           <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-            Rejoignez les milliers d'entreprises qui utilisent déjà WhatsBot CRM pour automatiser leur communication
+            Rejoignez les milliers d'entreprises qui utilisent déjà XOLI pour automatiser leur communication
             client.
           </p>
           <Link href="/signup">

@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Menu, X, MessageCircle } from "lucide-react"
+import Image from "next/image"
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -12,11 +13,14 @@ export function Header() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-[#2a5c8c] rounded-lg flex items-center justify-center">
-              <MessageCircle className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold text-gray-900">XOLI</span>
+          <div className="flex items-center justify-center">
+            <Image
+                src={"logo.jpg"}
+                alt={"Logo Xoli"}
+                width={80}
+                height={80}
+                className="rounded-lg"
+            />
           </div>
 
           <nav className="hidden md:flex items-center space-x-8">

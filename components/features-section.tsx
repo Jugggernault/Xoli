@@ -9,72 +9,76 @@ const IPhoneMockup = dynamic(
     () => import("react-device-mockup").then((mod) => mod.IPhoneMockup),
     { ssr: false }
 )
-
 const features = [
   {
     id: 1,
-    title: "Automatisation Intelligente",
-    subtitle: "Créez des conversations engageantes et des nudges intelligents",
+    title: "Réponses Automatiques en Temps Réel",
+    subtitle: "Réactivité basée sur la connaissance de votre entreprise",
     description:
-        "Concevez et déployez des nudges contextuels qui guident les utilisateurs à découvrir et adopter des fonctionnalités, atteindre le succès et réduire les frictions. Le tout sans quitter votre identité de marque.",
+        "Notre solution analyse instantanément votre base de connaissances (produits, services, FAQ) et génère des réponses pertinentes à vos clients, 24h/24. Fini les temps d’attente : chaque question reçoit une réponse précise, alignée sur votre expertise métier.",
     points: [
-      "Créez en quelques secondes sans aucun code",
-      "Personnalisez les expériences avec des variables dynamiques",
-      "Customisez le design pour un look et une sensation natifs",
+      "Accès immédiat à votre knowledge base sans intervention humaine",
+      "Réponses contextualisées selon l’historique et les données client",
+      "Adaptation continue grâce à l’apprentissage des interactions",
     ],
     phoneContent: {
-      title: "Automatisation WhatsApp",
-      interface: "automation",
+      title: "Réponses Automatiques",
+      interface: "realTimeResponses",
       messages: [
-        { type: "received", text: "Bienvenue ! 👋 Comment puis-je vous aider aujourd'hui ?" },
-        { type: "sent", text: "J'aimerais en savoir plus sur vos services" },
-        { type: "received", text: "Parfait ! Voici nos principales offres..." },
+        { type: "received", text: "Bonjour, quels sont vos horaires d'ouverture ?" },
+        { type: "sent", text: "Nous sommes ouverts de 8h à 20h, du lundi au samedi. Besoin d’autre chose ?" },
+        { type: "received", text: "Oui, où se situe votre boutique ?" },
+        { type: "sent", text: "Notre magasin principal se trouve à Cotonou, Avenue du Commerce 123." },
       ],
     },
   },
   {
     id: 2,
-    title: "Analytiques Avancées",
-    subtitle: "Suivez et optimisez vos performances en temps réel",
+    title: "Guidage Personnalisé par Flux",
+    subtitle: "Conduisez vos clients pas à pas selon leurs besoins",
     description:
-        "Obtenez des insights détaillés sur vos conversations, taux de conversion et satisfaction client. Utilisez ces données pour optimiser continuellement vos flux d'automatisation.",
+        "Créez des parcours adaptés à chaque utilisateur pour le guider vers l’achat, la réservation ou l’assistance. Grâce à un éditeur intuitif, vous construisez des étapes claires pour chaque scénario, garantissant une expérience fluide et engageante.",
     points: [
-      "Tableaux de bord en temps réel",
-      "Métriques de performance détaillées",
-      "Rapports d'engagement personnalisables",
+      "Éditeur drag-and-drop pour concevoir des scénarios sur mesure",
+      "Branchements conditionnels basés sur les réponses et le profil client",
+      "Possibilité d’ajouter des boutons et menus pour accélérer les choix",
     ],
     phoneContent: {
-      title: "Analytiques",
-      interface: "analytics",
+      title: "Flux Personnalisé",
+      interface: "customFlows",
       messages: [
-        { type: "system", text: "📊 Conversations: 1,247 (+12%)" },
-        { type: "system", text: "⏱️ Temps de réponse: 1.2s" },
-        { type: "system", text: "😊 Satisfaction: 96%" },
+        { type: "received", text: "Je souhaite réserver un taxi." },
+        { type: "sent", text: "Très bien. Pour quelle date et heure ?" },
+        { type: "received", text: "Demain à 15h." },
+        { type: "sent", text: "Parfait. Où souhaitez-vous être pris en charge ?" },
+        { type: "received", text: "Aéroport de Cotonou." },
+        { type: "sent", text: "C’est noté. Votre course est confirmée pour demain, 15h. Merci !" },
       ],
     },
   },
   {
     id: 3,
-    title: "Intégration CRM",
-    subtitle: "Connectez tous vos outils en un seul endroit",
+    title: "Sécurité & Confiance",
+    subtitle: "Protection des données et conformité réglementaire",
     description:
-        "Synchronisez automatiquement vos données client avec votre CRM existant. Créez un écosystème unifié pour une expérience client sans couture.",
+        "Nous garantissons la confidentialité des échanges clients et la protection des informations sensibles. Notre plateforme respecte les standards les plus stricts de sécurité et de conformité, pour que vos données restent entre de bonnes mains.",
     points: [
-      "Synchronisation automatique des données",
-      "Intégrations avec les CRM populaires",
-      "API flexible pour les intégrations personnalisées",
+      "Chiffrement de bout en bout des messages et des bases de données",
+      "Conformité aux normes RGPD et réglementations locales",
+      "Contrôles d'accès granulaires pour protéger l’information",
     ],
     phoneContent: {
-      title: "Profil Client",
-      interface: "crm",
+      title: "Sécurité",
+      interface: "securityOverview",
       messages: [
-        { type: "system", text: "👤 Marie Dubois" },
-        { type: "system", text: "📧 marie@entreprise.com" },
-        { type: "system", text: "🛒 Dernière commande: 450€" },
+        { type: "system", text: "🔒 Connexion sécurisée établie." },
+        { type: "system", text: "✔️ Vos données sont protégées." },
+        { type: "system", text: "🛡️ Conformité aux normes en vigueur." },
       ],
     },
   },
-]
+];
+
 
 export function FeaturesSection() {
   const [activeFeature, setActiveFeature] = useState(0)
@@ -181,16 +185,6 @@ export function FeaturesSection() {
                           {feature.subtitle}
                         </h3>
                         <p className="text-lg text-gray-600">{feature.description}</p>
-                      </div>
-                      <div className="space-y-4">
-                        {feature.points.map((p, i) => (
-                            <div key={i} className="flex items-start space-x-3">
-                              <div className="w-6 h-6 bg-[#5a716a] rounded-full flex items-center justify-center">
-                                <Check className="w-4 h-4 text-white" />
-                              </div>
-                              <span className="text-gray-700 font-medium">{p}</span>
-                            </div>
-                        ))}
                       </div>
                       <Button className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg">
                         Essayer Gratuitement

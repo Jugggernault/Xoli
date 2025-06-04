@@ -6,7 +6,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { CreditCard, Download, DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react"
+import { CreditCard, Download, DollarSign, TrendingUp, AlertCircle, CheckCircle, History, ArrowUpRight } from "lucide-react"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 export default function BillingPage() {
   const [currentPlan] = useState("Professional")
@@ -67,6 +85,48 @@ export default function BillingPage() {
     return "bg-green-500"
   }
 
+  const currentPlanDetails = {
+    name: "Professionnel",
+    price: "$79",
+    period: "/mois",
+    features: [
+      "Jusqu'à 10 000 messages/mois",
+      "3 numéros WhatsApp",
+      "Constructeur de chatbot avancé",
+      "Support prioritaire",
+      "Analyses avancées",
+      "Intégrations personnalisées",
+      "Collaboration en équipe",
+      "Tests A/B",
+    ],
+    nextBillingDate: "2024-04-15",
+    status: "Actif",
+  }
+
+  const paymentHistory = [
+    {
+      id: 1,
+      date: "2024-03-15",
+      amount: "$79.00",
+      status: "Payé",
+      invoice: "INV-2024-03-001",
+    },
+    {
+      id: 2,
+      date: "2024-02-15",
+      amount: "$79.00",
+      status: "Payé",
+      invoice: "INV-2024-02-001",
+    },
+    {
+      id: 3,
+      date: "2024-01-15",
+      amount: "$79.00",
+      status: "Payé",
+      invoice: "INV-2024-01-001",
+    },
+  ]
+
   return (
     <DashboardLayout>
       <div className="space-y-8">
@@ -92,19 +152,30 @@ export default function BillingPage() {
               <div className="md:col-span-2">
                 <div className="flex items-center space-x-4 mb-4">
                   <div>
-                    <h3 className="text-2xl font-bold text-gray-900">{currentPlan}</h3>
+                    <h3 className="text-2xl font-bold text-gray-900">{currentPlanDetails.name}</h3>
                     <p className="text-gray-600">Plan mensuel actif</p>
                   </div>
-                  <Badge className="bg-blue-100 text-blue-800">Actif</Badge>
+                  <Badge
+                    color="green"
+                    size="lg"
+                    className="flex items-center space-x-1"
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    <span>{currentPlanDetails.status}</span>
+                  </Badge>
                 </div>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Prix mensuel</span>
-                    <span className="font-semibold">299€/mois</span>
+                    <span className="font-semibold">{currentPlanDetails.price}{currentPlanDetails.period}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Prochaine facturation</span>
-                    <span className="font-semibold">15 février 2024</span>
+                    <span className="font-semibold">{new Date(currentPlanDetails.nextBillingDate).toLocaleDateString("fr-FR", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Méthode de paiement</span>
@@ -113,12 +184,61 @@ export default function BillingPage() {
                 </div>
               </div>
               <div className="flex flex-col space-y-2">
-                <Button variant="outline" className="w-full">
-                  Changer de Plan
-                </Button>
-                <Button variant="outline" className="w-full">
-                  Modifier le Paiement
-                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                      <ArrowUpRight className="h-4 w-4 mr-2" />
+                      <span>Changer de Plan</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Changer de Plan</DialogTitle>
+                      <DialogDescription>
+                        Sélectionnez un nouveau plan pour votre abonnement.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      {/* Add plan selection options here */}
+                    </div>
+                  </DialogContent>
+                </Dialog>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button className="w-full">
+                      <CreditCard className="h-4 w-4 mr-2" />
+                      <span>Mettre à jour le Paiement</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Mettre à jour les Informations de Paiement</DialogTitle>
+                      <DialogDescription>
+                        Mettez à jour vos informations de paiement pour continuer à utiliser nos services.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="cardNumber">Numéro de Carte</Label>
+                        <Input id="cardNumber" placeholder="1234 5678 9012 3456" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                          <Label htmlFor="expiry">Date d'Expiration</Label>
+                          <Input id="expiry" placeholder="MM/AA" />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label htmlFor="cvc">CVC</Label>
+                          <Input id="cvc" placeholder="123" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex justify-end space-x-2">
+                      <Button variant="outline">Annuler</Button>
+                      <Button>Sauvegarder</Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
                 <Button variant="outline" className="w-full text-red-600 hover:text-red-700">
                   Annuler l'Abonnement
                 </Button>

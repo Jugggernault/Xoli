@@ -50,6 +50,87 @@ export default function CompanyPage() {
     },
   ])
 
+  // Documents de l'entreprise
+  const [documents, setDocuments] = useState([
+    {
+      id: 1,
+      name: "Extrait Kbis",
+      description: "Extrait d'immatriculation de la société",
+      dateAdded: "2024-02-15",
+      fileSize: "1.2 MB",
+      fileType: "application/pdf",
+      url: "/documents/extrait-kbis.pdf"
+    },
+    {
+      id: 2,
+      name: "Certificat ISO 9001",
+      description: "Certification de management de la qualité",
+      dateAdded: "2024-03-10",
+      fileSize: "850 KB",
+      fileType: "application/pdf",
+      url: "/documents/certification-iso.pdf"
+    },
+    {
+      id: 3,
+      name: "Plaquette commerciale",
+      description: "Présentation des produits et services",
+      dateAdded: "2024-04-05",
+      fileSize: "3.5 MB",
+      fileType: "application/pdf",
+      url: "/documents/plaquette-commerciale.pdf"
+    }
+  ])
+
+  // État pour le document sélectionné (pour l'affichage)
+  const [selectedDocument, setSelectedDocument] = useState(null)
+
+  // État pour le nouveau document
+  const [newDocument, setNewDocument] = useState({
+    name: "",
+    description: "",
+    file: null
+  })
+
+  // Gestion de la sélection d'un document pour visualisation
+  const handleDocumentSelect = (doc) => {
+    setSelectedDocument(doc)
+  }
+
+  // Gestion du chargement d'un nouveau fichier
+  const handleFileChange = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      setNewDocument({
+        ...newDocument,
+        file: file
+      })
+    }
+  }
+
+  // Gestion de l'ajout d'un nouveau document
+  const handleAddDocument = () => {
+    if (!newDocument.name || !newDocument.file) return
+
+    // Dans une application réelle, nous ferions un upload du fichier ici
+    // Pour cette démonstration, nous simulons simplement l'ajout
+    const newDoc = {
+      id: documents.length + 1,
+      name: newDocument.name,
+      description: newDocument.description,
+      dateAdded: new Date().toISOString().split('T')[0],
+      fileSize: `${Math.round((newDocument.file.size / 1024) * 10) / 10} KB`,
+      fileType: newDocument.file.type,
+      url: URL.createObjectURL(newDocument.file) // URL temporaire pour visualisation
+    }
+
+    setDocuments([...documents, newDoc])
+    setNewDocument({ name: "", description: "", file: null })
+
+    // Réinitialiser le champ file input
+    const fileInput = document.getElementById('document-file')
+    if (fileInput) fileInput.value = ""
+  }
+
   const handleSave = () => {
     setIsEditing(false)
     // Ici on sauvegarderait les données
@@ -342,15 +423,65 @@ export default function CompanyPage() {
                     <CardTitle>Documents de l'Entreprise</CardTitle>
                     <CardDescription>Gérez vos documents officiels et certificats</CardDescription>
                   </div>
-                  <Button className="bg-[#2a5c8c]">Télécharger un Document</Button>
+                  <Button className="bg-[#2a5c8c]" onClick={() => setSelectedDocument(null)}>Ajouter un Document</Button>
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-center py-12">
-                  <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500">Aucun document téléchargé</p>
-                  <p className="text-sm text-gray-400">Téléchargez vos documents officiels, certificats, etc.</p>
-                </div>
+                {selectedDocument ? (
+                  <div>
+                    <h3 className="text-lg font-semibold">{selectedDocument.name}</h3>
+                    <p className="text-gray-600">{selectedDocument.description}</p>
+                    <p className="text-sm text-gray-400">Ajouté le {selectedDocument.dateAdded}</p>
+                    <p className="text-sm text-gray-400">Taille du fichier: {selectedDocument.fileSize}</p>
+                    <a href={selectedDocument.url} target="_blank" rel="noopener noreferrer" className="text-[#2a5c8c] hover:underline">Voir le document</a>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={() => setSelectedDocument(null)}>Retour</Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {documents.map((doc) => (
+                      <div key={doc.id} className="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" onClick={() => handleDocumentSelect(doc)}>
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900">{doc.name}</h3>
+                            <p className="text-gray-600">{doc.description}</p>
+                            <p className="text-sm text-gray-400">Ajouté le {doc.dateAdded}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!selectedDocument && (
+                  <div className="mt-6">
+                    <h3 className="text-lg font-semibold">Ajouter un nouveau document</h3>
+                    <div className="space-y-4 mt-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Nom du document</label>
+                        <Input
+                          value={newDocument.name}
+                          onChange={(e) => setNewDocument({ ...newDocument, name: e.target.value })}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <Textarea
+                          value={newDocument.description}
+                          onChange={(e) => setNewDocument({ ...newDocument, description: e.target.value })}
+                          rows={3}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Fichier</label>
+                        <Input
+                          type="file"
+                          id="document-file"
+                          onChange={handleFileChange}
+                        />
+                      </div>
+                      <Button className="bg-[#2a5c8c]" onClick={handleAddDocument}>Ajouter</Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

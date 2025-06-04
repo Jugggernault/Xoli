@@ -41,6 +41,7 @@ import {
   Bell,
   Crown,
 } from "lucide-react"
+import Image from "next/image"
 
 const navigation = [
   {
@@ -81,9 +82,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <Sidebar className="border-r">
           <SidebarHeader className="border-b p-4">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-r from-red-500 to-orange-500 rounded-lg flex items-center justify-center">
-                <Crown className="w-5 h-5 text-white" />
-              </div>
+              <Image src="/logo.png" alt="XOLI Logo" width={32} height={32} />
               <div>
                 <span className="text-lg font-bold text-gray-900">XOLI Admin</span>
                 <p className="text-xs text-gray-500">Panneau d'administration</p>
