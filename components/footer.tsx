@@ -43,58 +43,60 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Product */}
-          <div>
-            <h3 className="text-sm font-semibold text-white mb-4">Produit</h3>
-            <ul className="space-y-3">
-              <li>
-                <Link href="#features" className="text-blue-100 hover:text-white transition-colors">
-                  Fonctionnalités
-                </Link>
-              </li>
-              <li>
-                <Link href="#pricing" className="text-blue-100 hover:text-white transition-colors">
-                  Tarification
-                </Link>
-              </li>
-              <li>
-                <Link href="/api" className="text-blue-100 hover:text-white transition-colors">
-                  API
-                </Link>
-              </li>
-              <li>
-                <Link href="/integrations" className="text-blue-100 hover:text-white transition-colors">
-                  Intégrations
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <div className={"flex justify-between md:col-span-2"}>
+            {/* Product */}
+            <div>
+              <h3 className="text-sm font-semibold text-white mb-4">Produit</h3>
+              <ul className="space-y-3">
+                <li>
+                  <Link href="#features" className="text-blue-100 hover:text-white transition-colors">
+                    Fonctionnalités
+                  </Link>
+                </li>
+                <li>
+                  <Link href="#pricing" className="text-blue-100 hover:text-white transition-colors">
+                    Tarification
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/api" className="text-blue-100 hover:text-white transition-colors">
+                    API
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/integrations" className="text-blue-100 hover:text-white transition-colors">
+                    Intégrations
+                  </Link>
+                </li>
+              </ul>
+            </div>
 
-          {/* Support */}
-          <div>
-            <h3 className="text-sm font-semibold text-white mb-4">Support</h3>
-            <ul className="space-y-3">
-              <li>
-                <Link href="/support" className="text-blue-100 hover:text-white transition-colors">
-                  Centre d'aide
-                </Link>
-              </li>
-              <li>
-                <Link href="/about" className="text-blue-100 hover:text-white transition-colors">
-                  À propos
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="text-blue-100 hover:text-white transition-colors">
-                  Contact
-                </Link>
-              </li>
-              <li>
-                <Link href="/status" className="text-blue-100 hover:text-white transition-colors">
-                  Statut
-                </Link>
-              </li>
-            </ul>
+            {/* Support */}
+            <div>
+              <h3 className="text-sm font-semibold text-white mb-4">Support</h3>
+              <ul className="space-y-3">
+                <li>
+                  <Link href="/support" className="text-blue-100 hover:text-white transition-colors">
+                    Centre d'aide
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/about" className="text-blue-100 hover:text-white transition-colors">
+                    À propos
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="text-blue-100 hover:text-white transition-colors">
+                    Contact
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/status" className="text-blue-100 hover:text-white transition-colors">
+                    Statut
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 

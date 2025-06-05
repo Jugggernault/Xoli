@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { MessageCircle, Bot, BarChart3, Check, ArrowRight } from "lucide-react"
 import dynamic from "next/dynamic"
+import Link from "next/link";
 
 const IPhoneMockup = dynamic(
     () => import("react-device-mockup").then((mod) => mod.IPhoneMockup),
@@ -85,7 +86,8 @@ export function FeaturesSection() {
   const sectionRef = useRef<HTMLDivElement>(null)
   const phoneRef = useRef<HTMLDivElement>(null)
   const featuresRef = useRef<HTMLDivElement[]>([])
-  const tlRef = useRef<import("gsap").core.Timeline | null>(null)
+  const tlRef = useRef<gsap.core.Timeline | null>(null)
+  const isMobileRef = useRef<boolean>(false)
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -93,92 +95,153 @@ export function FeaturesSection() {
     const { ScrollTrigger } = require("gsap/ScrollTrigger")
     gsap.registerPlugin(ScrollTrigger)
 
+    // Check if we're on mobile
+    isMobileRef.current = window.innerWidth < 768
+
     const section = sectionRef.current!
     const phone = phoneRef.current!
 
-    // On définit la longueur du scroll pour que chaque feature ait sa "zone"
-    const scrollLength = window.innerHeight * features.length
+    // Handle window resize to update mobile state
+    const handleResize = () => {
+      const wasMobile = isMobileRef.current
+      isMobileRef.current = window.innerWidth < 768
 
-    tlRef.current = gsap.timeline({
-      scrollTrigger: {
-        trigger: section,
-        start: "top top",
-        end: `+=${scrollLength}`,
-        scrub: 1,
-        pin: true,
-        anticipatePin: 1,
-        onUpdate: (self) => {
-          // Détermine l'index courant en fonction de la progression globale
-          const idx = Math.min(
-              features.length - 1,
-              Math.floor(self.progress * features.length)
+      // If mobile status changed, need to refresh animations
+      if (wasMobile !== isMobileRef.current) {
+        ScrollTrigger.getAll().forEach((t: any) => t.kill())
+        if (tlRef.current) {
+          tlRef.current.kill()
+          tlRef.current = null
+        }
+        initAnimations()
+      }
+    }
+
+    window.addEventListener('resize', handleResize)
+
+    const initAnimations = () => {
+      // On mobile, we'll use a simpler animation approach without scroll pinning
+      if (isMobileRef.current) {
+        features.forEach((_, i) => {
+          const el = featuresRef.current[i]
+          if (!el) return
+
+          // Simple scroll animation for each feature element
+          gsap.fromTo(
+            el,
+            { y: 50, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.6,
+              scrollTrigger: {
+                trigger: el,
+                start: "top bottom-=100",
+                end: "bottom bottom",
+                toggleActions: "play none none none"
+              }
+            }
           )
-          setActiveFeature(idx)
+        })
+
+        // No phone animation needed on mobile as it's hidden
+        return
+      }
+
+      // Desktop animations with pin and scroll trigger
+      // On définit la longueur du scroll pour que chaque feature ait sa "zone"
+      const scrollLength = window.innerHeight * features.length
+
+      tlRef.current = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top top",
+          end: `+=${scrollLength}`,
+          scrub: 1,
+          pin: true,
+          anticipatePin: 1,
+          onUpdate: (self: any) => {
+            // Détermine l'index courant en fonction de la progression globale
+            const idx = Math.min(
+                features.length - 1,
+                Math.floor(self.progress * features.length)
+            )
+            setActiveFeature(idx)
+          },
         },
-      },
-    })
+      })
 
-    features.forEach((_, i) => {
-      const el = featuresRef.current[i]
-      if (!el) return
+      features.forEach((_, i) => {
+        const el = featuresRef.current[i]
+        if (!el) return
 
-      // 1) On place d'abord l'élément sous l'écran (y: 50px, opacity:0), puis on le fait monter (y:0, opacity:1)
-      // 2) Puis on le fait disparaître vers le haut (y: -50px, opacity:0).
-      const enterTime = i * 1 // chaque feature commence à i seconde dans la timeline
-      const visibleDuration = 0.7
-      const exitTime = enterTime + visibleDuration
+        // 1) On place d'abord l'élément sous l'écran (y: 50px, opacity:0), puis on le fait monter (y:0, opacity:1)
+        // 2) Puis on le fait disparaître vers le haut (y: -50px, opacity:0).
+        const enterTime = i * 1 // chaque feature commence à i seconde dans la timeline
+        const visibleDuration = 0.7
+        const exitTime = enterTime + visibleDuration
 
-      tlRef.current!
-          // entrée
-          .fromTo(
-              el,
-              { y: 50, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" },
-              enterTime
-          )
-          // sortie
-          .to(
-              el,
-              { y: -50, opacity: 0, duration: 0.5, ease: "power2.in" },
-              exitTime
-          )
-    })
+        tlRef.current!
+            // entrée
+            .fromTo(
+                el,
+                { y: 50, opacity: 0 },
+                { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" },
+                enterTime
+            )
+            // sortie
+            .to(
+                el,
+                { y: -50, opacity: 0, duration: 0.5, ease: "power2.in" },
+                exitTime
+            )
+      })
 
-    // On fait apparaître le téléphone au tout début
-    tlRef.current.fromTo(
-        phone,
-        { opacity: 0, y: 80 },
-        { opacity: 1, y: 0, duration: 1, ease: "power2.out" },
-        0
-    )
+      // On fait apparaître le téléphone au tout début
+      if (phone && tlRef.current) {
+        tlRef.current.fromTo(
+          phone,
+          { opacity: 0, y: 80 },
+          { opacity: 1, y: 0, duration: 1, ease: "power2.out" },
+          0
+        )
+      }
+    }
+
+    initAnimations()
 
     return () => {
-      tlRef.current?.kill()
+      window.removeEventListener('resize', handleResize)
+      if (tlRef.current) {
+        tlRef.current.kill()
+      }
       ScrollTrigger.getAll().forEach((t: any) => t.kill())
     }
   }, [])
 
   return (
-      <section ref={sectionRef} className="relative bg-white ">
-        <div id={"features"} className="h-screen  flex items-center container mx-auto px-4 lg:px-8">
+      <section ref={sectionRef} className="relative bg-white">
+        <div id={"features"} className="h-auto md:h-screen flex items-center container mx-auto px-4 lg:px-8">
           <div className="grid lg:grid-cols-2 gap-12 items-center w-full">
             {/* ← Contenu des features (stack) → */}
-            <div className="relative h-screen w-full">
+            <div className="relative h-auto md:h-screen w-full py-16 md:py-0">
               {features.map((feature, idx) => (
                   <div
                       key={feature.id}
-                      ref={(el) => el && (featuresRef.current[idx] = el)}
-                      className="absolute inset-0 flex items-center justify-center px-4 lg:px-0 transition-none"
+                      ref={(el) => {
+                        if (el) featuresRef.current[idx] = el;
+                      }}
+                      className="md:absolute md:inset-0 flex items-center justify-center px-4 lg:px-0 transition-none mb-20 md:mb-0"
                       style={{
-                        // par défaut, on cache tout : GSAP gérera opacité et y
-                        opacity: 0,
+                        // par défaut, on cache tout sur desktop : GSAP gérera opacité et y
+                        opacity: typeof window !== 'undefined' && window.innerWidth >= 768 ? 0 : 1,
                         pointerEvents: idx === activeFeature ? "auto" : "none",
                         zIndex: idx === activeFeature ? 10 : 1,
                       }}
                   >
                     <div className="max-w-md space-y-6">
                       <div className="space-y-4">
-                        <h2 className="text-4xl md:text-5xl font-bold text-gray-900 leading-tight">
+                        <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight">
                           {feature.title}
                         </h2>
                         <h3 className="text-xl text-[#2a5c8c] font-semibold">
@@ -186,7 +249,7 @@ export function FeaturesSection() {
                         </h3>
                         <p className="text-lg text-gray-600">{feature.description}</p>
                       </div>
-                      <Button className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg">
+                      <Button className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg w-full md:w-auto">
                         Essayer Gratuitement
                         <ArrowRight className="w-5 h-5 ml-2" />
                       </Button>
@@ -195,8 +258,8 @@ export function FeaturesSection() {
               ))}
             </div>
 
-            {/* ← Mockup téléphone sticky → */}
-            <div className="h-screen sticky top-0 flex items-center justify-center">
+            {/* ← Mockup téléphone sticky - Hidden on mobile → */}
+            <div className="hidden md:flex h-screen sticky top-0 items-center justify-center">
               <div ref={phoneRef} className="relative w-80 h-[600px] opacity-0">
                 <IPhoneMockup
                     screenWidth={280}

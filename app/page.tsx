@@ -165,16 +165,19 @@ export default function HomePage() {
             {/* Hero with smooth transition */}
             <div
                 className="relative bg-gradient-to-br from-blue-50 to-white overflow-hidden"
-                ref={el => el && (sectionsRef.current[0] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[0] = el
+                }}
             >
                 <HeroSection />
-                <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* Features section with subtle background */}
             <div
                 className="relative bg-gray-50/20"
-                ref={el => el && (sectionsRef.current[1] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[1] = el
+                }}
             >
                 <FeaturesSection />
                 <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
@@ -183,7 +186,9 @@ export default function HomePage() {
             {/* CTA Section 1 with blue background */}
             <div
                 className="relative bg-blue-50/30"
-                ref={el => el && (sectionsRef.current[2] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[2] = el
+                }}
             >
                 <CtaSection1 />
                 <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
@@ -192,7 +197,9 @@ export default function HomePage() {
             {/* Testimonials with subtle background */}
             <div
                 className="relative bg-gray-50/30"
-                ref={el => el && (sectionsRef.current[3] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[3] = el
+                }}
             >
                 <TestimonialsSection />
                 <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
@@ -201,7 +208,9 @@ export default function HomePage() {
             {/* CTA Section 2 */}
             <div
                 className="relative bg-blue-50/20"
-                ref={el => el && (sectionsRef.current[4] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[4] = el
+                }}
             >
                 <CtaSection2 />
                 <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
@@ -210,7 +219,9 @@ export default function HomePage() {
             {/* Pricing with background relief */}
             <div
                 className="relative bg-gradient-to-br from-blue-50/30 to-purple-50/30 pricing-section"
-                ref={el => el && (sectionsRef.current[5] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[5] = el
+                }}
             >
                 <PricingSection />
                 <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
@@ -219,7 +230,9 @@ export default function HomePage() {
             {/* Contact with white background */}
             <div
                 className="relative bg-white"
-                ref={el => el && (sectionsRef.current[6] = el)}
+                ref={el => {
+                    if (el) sectionsRef.current[6] = el
+                }}
             >
                 <ContactSection />
             </div>
