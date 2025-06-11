@@ -58,14 +58,14 @@ const navigation = [
     title: "Communication",
     items: [
       { title: "Contacts", href: "/dashboard/contacts", icon: Users },
-      { title: "Diffusion", href: "/dashboard/broadcast", icon: MessageCircle },
+      { title: "Diffusion", href: "/dashboard/broadcast", icon: MessageCircle, hidden: true },
       { title: "Modèles de Messages", href: "/dashboard/message-templates", icon: MessageSquare },
     ],
   },
   {
     title: "Automatisation",
     items: [
-      { title: "Flux de Chatbot", href: "/dashboard/chatbot-flows", icon: Bot },
+      { title: "Flux de Chatbot", href: "/dashboard/chatbot-flows", icon: Bot, hidden: true },
       { title: "Actions Utilisateurs", href: "/dashboard/user-actions", icon: ListChecks },
     ],
   },
@@ -73,7 +73,7 @@ const navigation = [
     title: "Entreprise",
     items: [
       { title: "Données de l'Entreprise", href: "/dashboard/company", icon: Settings },
-      { title: "Emplacements", href: "/dashboard/locations", icon: MapPin },
+      { title: "Emplacements", href: "/dashboard/locations", icon: MapPin, hidden: true },
       { title: "Facturation", href: "/dashboard/billing", icon: CreditCard },
     ],
   },
@@ -89,8 +89,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
-        <Sidebar className="border-r">
-          <SidebarHeader className="border-b p-4">
+        <Sidebar className="border-r bg-white">
+          <SidebarHeader className="border-b p-4 bg-white">
             <div className="flex items-center space-x-2">
               <div>
                 <span className="text-lg font-bold text-gray-900">XOLI</span>
@@ -99,22 +99,29 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </SidebarHeader>
 
-          <SidebarContent>
+          <SidebarContent className="bg-white">
             {navigation.map((section) => (
               <SidebarGroup key={section.title}>
-                <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+                <SidebarGroupLabel className="text-xs font-medium text-gray-500 px-4 py-2">{section.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
-                    {section.items.map((item) => {
+                    {section.items.filter(item => !item.hidden).map((item) => {
                       const Icon = item.icon
                       const isActive = pathname === item.href
 
                       return (
                         <SidebarMenuItem key={item.title}>
-                          <SidebarMenuButton asChild isActive={isActive}>
-                            <Link href={item.href}>
-                              <Icon className="w-4 h-4" />
-                              <span>{item.title}</span>
+                          <SidebarMenuButton asChild isActive={isActive} className="mx-2">
+                            <Link 
+                              href={item.href} 
+                              className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-all duration-200 w-fit ${
+                                isActive 
+                                  ? 'bg-[#2a5c8c] text-white shadow-md hover:bg-[#1e4a7a]' 
+                                  : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                              }`}
+                            >
+                              <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
+                              <span className="text-sm font-medium">{item.title}</span>
                             </Link>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -126,31 +133,31 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="border-t p-4">
+          <SidebarFooter className="border-t p-4 bg-white">
             <SidebarMenu>
               <SidebarMenuItem>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <SidebarMenuButton className="w-full">
+                    <SidebarMenuButton className="w-full mx-2">
                       <User className="w-4 h-4" />
-                      <span>John Doe</span>
+                      <span className="text-sm">John Doe</span>
                     </SidebarMenuButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="top" className="w-56">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                    <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem>
                       <User className="w-4 h-4 mr-2" />
-                      Profile
+                      Profil
                     </DropdownMenuItem>
                     <DropdownMenuItem>
                       <Settings className="w-4 h-4 mr-2" />
-                      Settings
+                      Paramètres
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem>
                       <LogOut className="w-4 h-4 mr-2" />
-                      Log out
+                      Déconnexion
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -160,7 +167,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </Sidebar>
 
         <SidebarInset className="flex-1">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 bg-white">
             <SidebarTrigger className="-ml-1" />
             <div className="ml-auto flex items-center space-x-4">
               <Button variant="ghost" size="sm">
@@ -184,16 +191,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <User className="w-4 h-4 mr-2" />
-                    Profile
+                    Profil
                   </DropdownMenuItem>
                   <DropdownMenuItem>
                     <Settings className="w-4 h-4 mr-2" />
-                    Settings
+                    Paramètres
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem>
                     <LogOut className="w-4 h-4 mr-2" />
-                    Log out
+                    Déconnexion
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

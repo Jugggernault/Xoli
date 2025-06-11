@@ -133,32 +133,31 @@ export default function BillingPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Plans & Facturation</h1>
-            <p className="text-gray-600">Gérez votre abonnement et consultez votre historique de facturation</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Plans & Facturation</h1>
+            <p className="text-sm sm:text-base text-gray-600">Gérez votre abonnement et consultez votre historique de facturation</p>
           </div>
-          <Button className="bg-[#2a5c8c]">Mettre à Niveau</Button>
+          <Button className="bg-[#2a5c8c]" size="sm">Mettre à Niveau</Button>
         </div>
 
         {/* Current Plan */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <CreditCard className="w-5 h-5" />
+            <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+              <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
               <span>Plan Actuel</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="md:col-span-2">
-                <div className="flex items-center space-x-4 mb-4">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-4">
                   <div>
-                    <h3 className="text-2xl font-bold text-gray-900">{currentPlanDetails.name}</h3>
-                    <p className="text-gray-600">Plan mensuel actif</p>
+                    <h3 className="text-xl sm:text-2xl font-bold text-gray-900">{currentPlanDetails.name}</h3>
+                    <p className="text-sm sm:text-base text-gray-600">Plan mensuel actif</p>
                   </div>
                   <Badge
                     color="green"
-                    size="lg"
-                    className="flex items-center space-x-1"
+                    className="flex items-center space-x-1 w-fit"
                   >
                     <CheckCircle className="h-4 w-4" />
                     <span>{currentPlanDetails.status}</span>
@@ -166,27 +165,27 @@ export default function BillingPage() {
                 </div>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Prix mensuel</span>
-                    <span className="font-semibold">{currentPlanDetails.price}{currentPlanDetails.period}</span>
+                    <span className="text-sm sm:text-base text-gray-600">Prix mensuel</span>
+                    <span className="font-semibold text-sm sm:text-base">{currentPlanDetails.price}{currentPlanDetails.period}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Prochaine facturation</span>
-                    <span className="font-semibold">{new Date(currentPlanDetails.nextBillingDate).toLocaleDateString("fr-FR", {
+                    <span className="text-sm sm:text-base text-gray-600">Prochaine facturation</span>
+                    <span className="font-semibold text-sm sm:text-base">{new Date(currentPlanDetails.nextBillingDate).toLocaleDateString("fr-FR", {
                       day: "numeric",
                       month: "long",
                       year: "numeric",
                     })}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-600">Méthode de paiement</span>
-                    <span className="font-semibold">•••• •••• •••• 4242</span>
+                    <span className="text-sm sm:text-base text-gray-600">Méthode de paiement</span>
+                    <span className="font-semibold text-sm sm:text-base">•••• •••• •••• 4242</span>
                   </div>
                 </div>
               </div>
               <div className="flex flex-col space-y-2">
                 <Dialog>
                   <DialogTrigger asChild>
-                    <Button variant="outline" className="w-full">
+                    <Button variant="outline" className="w-full" size="sm">
                       <ArrowUpRight className="h-4 w-4 mr-2" />
                       <span>Changer de Plan</span>
                     </Button>

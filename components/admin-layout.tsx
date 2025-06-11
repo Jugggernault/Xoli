@@ -79,8 +79,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
-        <Sidebar className="border-r">
-          <SidebarHeader className="border-b p-4">
+        <Sidebar className="border-r bg-white">
+          <SidebarHeader className="border-b p-4 bg-white">
             <div className="flex items-center space-x-2">
               <Image src="/logo.png" alt="XOLI Logo" width={32} height={32} />
               <div>
@@ -90,10 +90,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             </div>
           </SidebarHeader>
 
-          <SidebarContent>
+          <SidebarContent className="bg-white">
             {navigation.map((section) => (
               <SidebarGroup key={section.title}>
-                <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+                <SidebarGroupLabel className="text-xs font-medium text-gray-500 px-4 py-2">{section.title}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {section.items.map((item) => {
@@ -102,10 +102,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
                       return (
                         <SidebarMenuItem key={item.title}>
-                          <SidebarMenuButton asChild isActive={isActive}>
-                            <Link href={item.href}>
-                              <Icon className="w-4 h-4" />
-                              <span>{item.title}</span>
+                          <SidebarMenuButton asChild isActive={isActive} className="mx-2">
+                            <Link 
+                              href={item.href}
+                              className={`flex items-center space-x-3 px-3 py-2 rounded-md transition-all duration-200 w-fit ${
+                                isActive 
+                                  ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white shadow-md hover:from-red-600 hover:to-orange-600' 
+                                  : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                              }`}
+                            >
+                              <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
+                              <span className="text-sm font-medium">{item.title}</span>
                             </Link>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -117,12 +124,12 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="border-t p-4">
+          <SidebarFooter className="border-t p-4 bg-white">
             <SidebarMenu>
               <SidebarMenuItem>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <SidebarMenuButton className="w-full">
+                    <SidebarMenuButton className="w-full mx-2">
                       <Shield className="w-4 h-4" />
                       <span>Admin User</span>
                     </SidebarMenuButton>

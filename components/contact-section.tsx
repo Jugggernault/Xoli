@@ -86,7 +86,7 @@ export function ContactSection() {
           </div>
 
           {/* Contact Form */}
-          <div className="bg-gray-50 rounded-2xl p-8">
+          <div className="bg-gray-50 rounded-2xl p-8 contact-card">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
@@ -149,7 +149,7 @@ export function ContactSection() {
                 />
               </div>
 
-              <Button type="submit" className="w-full bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white" size="lg">
+              <Button type="submit" className="w-full bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white animate-special" size="lg">
                 Envoyer le Message
               </Button>
             </form>

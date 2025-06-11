@@ -249,13 +249,17 @@ export function FeaturesSection() {
                         </h3>
                         <p className="text-lg text-gray-600">{feature.description}</p>
                       </div>
-                      <Button className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg w-full md:w-auto">
+                      <Button className="bg-[#2a5c8c] md:flex hidden hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg w-full md:w-auto">
                         Essayer Gratuitement
                         <ArrowRight className="w-5 h-5 ml-2" />
                       </Button>
                     </div>
                   </div>
               ))}
+              <Button className="bg-[#2a5c8c] md:hidden hover:bg-[#2a5c8c]/90 text-white px-8 py-3 text-lg w-full md:w-auto">
+                Essayer Gratuitement
+                <ArrowRight className="w-5 h-5 ml-2" />
+              </Button>
             </div>
 
             {/* ← Mockup téléphone sticky - Hidden on mobile → */}

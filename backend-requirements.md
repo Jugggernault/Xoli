@@ -1,17 +1,20 @@
-# Exigences d'API Backend pour XOLI
+# Exigences d'API Backend pour XOLI - MVP
 
-Ce document détaille les routes d'API nécessaires pour que le frontend XOLI fonctionne correctement. Il sert de spécification pour le développement du backend.
+Ce document détaille les routes d'API nécessaires pour que le frontend XOLI fonctionne correctement. Il sert de spécification pour le développement du backend MVP.
 
 ## Table des matières
 
 1. [Architecture générale](#architecture-générale)
-2. [Points de terminaison d'authentification](#points-de-terminaison-dauthentification)
-3. [Points de terminaison entreprise](#points-de-terminaison-entreprise)
-4. [Points de terminaison WhatsApp](#points-de-terminaison-whatsapp)
-5. [Points de terminaison du chatbot](#points-de-terminaison-du-chatbot)
-6. [Points de terminaison analytiques](#points-de-terminaison-analytiques)
-7. [Points de terminaison administratifs](#points-de-terminaison-administratifs)
-8. [Points de terminaison de facturation](#points-de-terminaison-de-facturation)
+2. [Priorités de développement](#priorités-de-développement)
+3. [Points de terminaison d'authentification](#points-de-terminaison-dauthentification)
+4. [Points de terminaison entreprise](#points-de-terminaison-entreprise)
+5. [Points de terminaison WhatsApp](#points-de-terminaison-whatsapp)
+6. [Points de terminaison du chatbot](#points-de-terminaison-du-chatbot)
+7. [Points de terminaison analytiques](#points-de-terminaison-analytiques)
+8. [Points de terminaison administratifs](#points-de-terminaison-administratifs)
+9. [Points de terminaison de facturation](#points-de-terminaison-de-facturation)
+10. [Points de terminaison des actions utilisateur](#points-de-terminaison-des-actions-utilisateur)
+11. [Points de terminaison des modèles de messages](#points-de-terminaison-des-modèles-de-messages)
 
 ## Architecture générale
 
@@ -21,6 +24,26 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
 - **Format de communication** : JSON
 - **Authentification** : JWT (JSON Web Tokens)
 - **Gestion des erreurs** : Réponses standardisées avec codes d'état HTTP appropriés
+
+## Priorités de développement
+
+### 🟢 **PRIORITÉ 1 - MVP Core (Semaines 1-2)**
+- Authentification et gestion des entreprises
+- Configuration WhatsApp de base
+- Modèles de messages simples
+- Actions utilisateur basiques
+- Analytics de base
+
+### 🟡 **PRIORITÉ 2 - Fonctionnalités avancées (Semaines 3-4)**
+- Chatbot flows
+- Broadcast messages
+- Intégrations avancées
+- Analytics détaillées
+
+### 🔴 **PRIORITÉ 3 - Administration (Semaines 5-6)**
+- Panel d'administration
+- Gestion des tickets support
+- Facturation avancée
 
 ## Points de terminaison d'authentification
 
@@ -108,12 +131,7 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
     "employees": "string",
     "founded": "string",
     "revenue": "string",
-    "logo": "string",
-    "businessHours": {
-      "monday": {"start": "08:00", "end": "17:00"},
-      "tuesday": {"start": "08:00", "end": "17:00"}
-      // etc. pour chaque jour
-    }
+    "logo": "string"
   }
   ```
 
@@ -129,8 +147,7 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
   {
     "name": "string",
     "description": "string",
-    "price": "number",
-    "imageUrl": "string",
+    "price": "string",
     "category": "string"
   }
   ```
@@ -163,41 +180,6 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
 - **Description** : Supprimer un document
 - **Paramètre de chemin** : `documentId`
 
-### `/company/me/locations`
-- **Méthode** : GET
-- **Description** : Obtenir toutes les localisations de l'entreprise
-- **Paramètres de requête** :
-  - `page` : numéro de page
-  - `limit` : limite par page
-
-### `/company/me/locations`
-- **Méthode** : POST
-- **Description** : Ajouter une nouvelle localisation
-- **Corps de la requête** :
-  ```json
-  {
-    "name": "string",
-    "address": "string",
-    "city": "string",
-    "country": "string",
-    "phone": "string",
-    "email": "string",
-    "latitude": "number",
-    "longitude": "number"
-  }
-  ```
-
-### `/company/me/locations/{locationId}`
-- **Méthode** : PUT
-- **Description** : Mettre à jour une localisation existante
-- **Paramètre de chemin** : `locationId`
-- **Corps de la requête** : Données de localisation à mettre à jour
-
-### `/company/me/locations/{locationId}`
-- **Méthode** : DELETE
-- **Description** : Supprimer une localisation
-- **Paramètre de chemin** : `locationId`
-
 ## Points de terminaison WhatsApp
 
 ### `/whatsapp/setup`
@@ -220,7 +202,7 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
 - **Méthode** : GET
 - **Description** : Obtenir les métriques principales de WhatsApp (conversations totales, contacts actifs, taux de réponse)
 - **Paramètres de requête** :
-  - `timeRange`: "7d" | "30d" | "90d" | "custom"
+  - `timeRange`: "24h" | "7d" | "30d" | "custom"
   - `startDate`: Date ISO (si timeRange est "custom")
   - `endDate`: Date ISO (si timeRange est "custom")
 
@@ -416,42 +398,6 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
   }
   ```
 
-### `/chatbot/knowledge-base`
-- **Méthode** : GET
-- **Description** : Obtenir tous les documents de la base de connaissances
-- **Paramètres de requête** :
-  - `page` : numéro de page
-  - `limit` : limite par page
-
-### `/chatbot/knowledge-base`
-- **Méthode** : POST
-- **Description** : Ajouter un nouveau document à la base de connaissances
-- **Corps de la requête** :
-  ```json
-  {
-    "title": "string",
-    "content": "string",
-    "category": "string",
-    "tags": ["string"]
-  }
-  ```
-
-### `/chatbot/knowledge-base/upload`
-- **Méthode** : POST
-- **Description** : Télécharger et analyser un document pour la base de connaissances
-- **Corps de la requête** : Formulaire multipart avec fichier
-
-### `/chatbot/knowledge-base/{documentId}`
-- **Méthode** : PUT
-- **Description** : Mettre à jour un document dans la base de connaissances
-- **Paramètre de chemin** : `documentId`
-- **Corps de la requête** : Données du document à mettre à jour
-
-### `/chatbot/knowledge-base/{documentId}`
-- **Méthode** : DELETE
-- **Description** : Supprimer un document de la base de connaissances
-- **Paramètre de chemin** : `documentId`
-
 ### `/chatbot/test`
 - **Méthode** : POST
 - **Description** : Tester le chatbot avec une entrée utilisateur
@@ -469,8 +415,9 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
 - **Méthode** : GET
 - **Description** : Obtenir une vue d'ensemble des statistiques
 - **Paramètres de requête** :
-  - `startDate` : date de début de la période
-  - `endDate` : date de fin de la période
+  - `timeRange`: "24h" | "7d" | "30d" | "custom"
+  - `startDate` : date de début de la période (si timeRange est "custom")
+  - `endDate` : date de fin de la période (si timeRange est "custom")
 
 ### `/analytics/messages`
 - **Méthode** : GET
@@ -512,6 +459,154 @@ L'API XOLI suit une architecture RESTful avec les caractéristiques suivantes :
     "startDate": "string",
     "endDate": "string",
     "filters": {}
+  }
+  ```
+
+## Points de terminaison des actions utilisateur
+
+### `/user-actions`
+- **Méthode** : GET
+- **Description** : Obtenir toutes les actions définies par l'entreprise
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+  - `category` : filtrer par catégorie
+  - `status` : filtrer par statut
+
+### `/user-actions`
+- **Méthode** : POST
+- **Description** : Créer une nouvelle action utilisateur
+- **Corps de la requête** :
+  ```json
+  {
+    "name": "string",
+    "description": "string",
+    "category": "reservation|livraison|support|vente",
+    "priority": "Urgent|Normal|Bas",
+    "requiresApproval": "boolean",
+    "autoResponse": "boolean",
+    "linkedTemplates": ["number"],
+    "fields": [
+      {
+        "name": "string",
+        "label": "string",
+        "type": "text|textarea|date|time|select",
+        "required": "boolean",
+        "options": ["string"]
+      }
+    ]
+  }
+  ```
+
+### `/user-actions/{actionId}`
+- **Méthode** : GET
+- **Description** : Obtenir les détails d'une action
+- **Paramètre de chemin** : `actionId`
+
+### `/user-actions/{actionId}`
+- **Méthode** : PUT
+- **Description** : Mettre à jour une action
+- **Paramètre de chemin** : `actionId`
+- **Corps de la requête** : Données de l'action à mettre à jour
+
+### `/user-actions/{actionId}`
+- **Méthode** : DELETE
+- **Description** : Supprimer une action
+- **Paramètre de chemin** : `actionId`
+
+### `/user-actions/requests`
+- **Méthode** : GET
+- **Description** : Obtenir toutes les demandes d'actions soumises par les utilisateurs
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+  - `status` : filtrer par statut
+  - `priority` : filtrer par priorité
+
+### `/user-actions/requests/{requestId}`
+- **Méthode** : GET
+- **Description** : Obtenir les détails d'une demande d'action
+- **Paramètre de chemin** : `requestId`
+
+### `/user-actions/requests/{requestId}/approve`
+- **Méthode** : POST
+- **Description** : Approuver une demande d'action
+- **Paramètre de chemin** : `requestId`
+- **Corps de la requête** :
+  ```json
+  {
+    "responseMessage": "string",
+    "templateId": "number"
+  }
+  ```
+
+### `/user-actions/requests/{requestId}/reject`
+- **Méthode** : POST
+- **Description** : Rejeter une demande d'action
+- **Paramètre de chemin** : `requestId`
+- **Corps de la requête** :
+  ```json
+  {
+    "responseMessage": "string",
+    "templateId": "number",
+    "reason": "string"
+  }
+  ```
+
+## Points de terminaison des modèles de messages
+
+### `/message-templates`
+- **Méthode** : GET
+- **Description** : Obtenir tous les modèles de messages de l'entreprise
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+  - `category` : filtrer par catégorie
+  - `search` : terme de recherche
+
+### `/message-templates`
+- **Méthode** : POST
+- **Description** : Créer un nouveau modèle de message
+- **Corps de la requête** :
+  ```json
+  {
+    "name": "string",
+    "category": "accueil|service|vente|support|approbation|rejet",
+    "content": "string",
+    "linkedActions": ["string"]
+  }
+  ```
+
+### `/message-templates/{templateId}`
+- **Méthode** : GET
+- **Description** : Obtenir les détails d'un modèle de message
+- **Paramètre de chemin** : `templateId`
+
+### `/message-templates/{templateId}`
+- **Méthode** : PUT
+- **Description** : Mettre à jour un modèle de message
+- **Paramètre de chemin** : `templateId`
+- **Corps de la requête** : Données du modèle à mettre à jour
+
+### `/message-templates/{templateId}`
+- **Méthode** : DELETE
+- **Description** : Supprimer un modèle de message
+- **Paramètre de chemin** : `templateId`
+
+### `/message-templates/{templateId}/duplicate`
+- **Méthode** : POST
+- **Description** : Dupliquer un modèle de message
+- **Paramètre de chemin** : `templateId`
+
+### `/message-templates/{templateId}/test`
+- **Méthode** : POST
+- **Description** : Tester un modèle de message
+- **Paramètre de chemin** : `templateId`
+- **Corps de la requête** :
+  ```json
+  {
+    "contactId": "string",
+    "parameters": {}
   }
   ```
 
@@ -605,6 +700,50 @@ Ces points de terminaison sont accessibles uniquement pour les administrateurs s
 - **Paramètre de chemin** : `ticketId`
 - **Corps de la requête** : Données du ticket à mettre à jour
 
+### `/admin/support-tickets/{ticketId}/reply`
+- **Méthode** : POST
+- **Description** : Répondre à un ticket de support
+- **Paramètre de chemin** : `ticketId`
+- **Corps de la requête** :
+  ```json
+  {
+    "content": "string"
+  }
+  ```
+
+### `/admin/users`
+- **Méthode** : GET
+- **Description** : Obtenir tous les utilisateurs administrateurs
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+  - `search` : terme de recherche
+  - `role` : filtrer par rôle
+
+### `/admin/users`
+- **Méthode** : POST
+- **Description** : Créer un nouvel utilisateur administrateur
+- **Corps de la requête** :
+  ```json
+  {
+    "name": "string",
+    "email": "string",
+    "role": "Super Admin|Admin|Support Manager|Developer",
+    "permissions": ["string"]
+  }
+  ```
+
+### `/admin/users/{userId}`
+- **Méthode** : PUT
+- **Description** : Mettre à jour un utilisateur administrateur
+- **Paramètre de chemin** : `userId`
+- **Corps de la requête** : Données de l'utilisateur à mettre à jour
+
+### `/admin/users/{userId}`
+- **Méthode** : DELETE
+- **Description** : Supprimer un utilisateur administrateur
+- **Paramètre de chemin** : `userId`
+
 ## Points de terminaison de facturation
 
 ### `/billing/plans`
@@ -666,6 +805,155 @@ Ces points de terminaison sont accessibles uniquement pour les administrateurs s
 - **Description** : Télécharger une facture au format PDF
 - **Paramètre de chemin** : `invoiceId`
 
+### `/billing/usage`
+- **Méthode** : GET
+- **Description** : Obtenir les statistiques d'utilisation actuelles
+- **Réponse** :
+  ```json
+  {
+    "messages": {
+      "current": "number",
+      "limit": "number"
+    },
+    "whatsappNumbers": {
+      "current": "number",
+      "limit": "number"
+    },
+    "teamMembers": {
+      "current": "number",
+      "limit": "number"
+    }
+  }
+  ```
+
+## Points de terminaison pour les plans tarifaires (Admin)
+
+### `/admin/billing/plans`
+- **Méthode** : GET
+- **Description** : Obtenir tous les plans tarifaires
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+
+### `/admin/billing/plans`
+- **Méthode** : POST
+- **Description** : Créer un nouveau plan tarifaire
+- **Corps de la requête** :
+  ```json
+  {
+    "name": "string",
+    "description": "string",
+    "price": "number",
+    "currency": "string",
+    "billingPeriod": "monthly|yearly",
+    "features": ["string"],
+    "isActive": "boolean",
+    "isPopular": "boolean",
+    "maxUsers": "number",
+    "maxMessages": "number"
+  }
+  ```
+
+### `/admin/billing/plans/{planId}`
+- **Méthode** : PUT
+- **Description** : Mettre à jour un plan tarifaire
+- **Paramètre de chemin** : `planId`
+- **Corps de la requête** : Données du plan à mettre à jour
+
+### `/admin/billing/plans/{planId}`
+- **Méthode** : DELETE
+- **Description** : Supprimer un plan tarifaire
+- **Paramètre de chemin** : `planId`
+
+### `/admin/billing/payment-methods`
+- **Méthode** : GET
+- **Description** : Obtenir toutes les méthodes de paiement configurées
+
+### `/admin/billing/payment-methods`
+- **Méthode** : POST
+- **Description** : Ajouter une nouvelle méthode de paiement
+- **Corps de la requête** :
+  ```json
+  {
+    "name": "string",
+    "processorFee": "string",
+    "description": "string",
+    "isActive": "boolean"
+  }
+  ```
+
+### `/admin/billing/payment-methods/{methodId}`
+- **Méthode** : PUT
+- **Description** : Mettre à jour une méthode de paiement
+- **Paramètre de chemin** : `methodId`
+- **Corps de la requête** : Données de la méthode à mettre à jour
+
+### `/admin/billing/payment-methods/{methodId}`
+- **Méthode** : DELETE
+- **Description** : Supprimer une méthode de paiement
+- **Paramètre de chemin** : `methodId`
+
+### `/admin/billing/transactions`
+- **Méthode** : GET
+- **Description** : Obtenir toutes les transactions
+- **Paramètres de requête** :
+  - `page` : numéro de page
+  - `limit` : limite par page
+  - `search` : terme de recherche
+  - `status` : filtrer par statut
+
 ---
 
-Ce document sert de référence pour le développement du backend et peut être étendu ou modifié selon l'évolution des besoins du projet. Les endpoints décrits ici constituent le minimum requis pour que l'interface frontend fonctionne correctement.
+## Notes importantes pour le développement
+
+### 1. **Gestion des erreurs**
+Toutes les réponses d'erreur doivent suivre ce format :
+```json
+{
+  "error": {
+    "code": "string",
+    "message": "string",
+    "details": {}
+  }
+}
+```
+
+### 2. **Pagination**
+Toutes les listes doivent supporter la pagination avec ces paramètres :
+- `page` : numéro de page (défaut: 1)
+- `limit` : nombre d'éléments par page (défaut: 20, max: 100)
+
+### 3. **Authentification**
+Tous les endpoints (sauf `/auth/*`) nécessitent un header d'autorisation :
+```
+Authorization: Bearer <jwt_token>
+```
+
+### 4. **Validation**
+- Valider tous les champs requis
+- Valider les formats (email, téléphone, etc.)
+- Retourner des erreurs de validation détaillées
+
+### 5. **Sécurité**
+- Implémenter la limitation de débit (rate limiting)
+- Valider et nettoyer toutes les entrées utilisateur
+- Utiliser HTTPS pour toutes les communications
+- Implémenter la validation JWT côté serveur
+
+### 6. **Performance**
+- Implémenter la mise en cache pour les données fréquemment consultées
+- Optimiser les requêtes de base de données
+- Utiliser la pagination pour les grandes listes
+- Implémenter la compression gzip
+
+### 7. **Monitoring**
+- Logger toutes les erreurs
+- Surveiller les performances des endpoints
+- Implémenter des métriques de santé
+- Surveiller l'utilisation des ressources
+
+---
+
+**Dernière mise à jour** : Janvier 2025  
+**Version** : 2.0 - MVP  
+**Responsable** : Équipe Backend XOLI

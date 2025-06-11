@@ -8,10 +8,15 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Building2, MapPin, Phone, Mail, Globe, Users, Calendar, Upload, Edit, Save, X } from "lucide-react"
+import { Building2, MapPin, Phone, Mail, Globe, Users, Calendar, Upload, Edit, Save, X, ChevronRight, Home } from "lucide-react"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import Link from "next/link"
 
 export default function CompanyPage() {
   const [isEditing, setIsEditing] = useState(false)
+  const [activeTab, setActiveTab] = useState("general")
   const [companyData, setCompanyData] = useState({
     name: "TechFlow Solutions",
     industry: "Technologie",
@@ -50,6 +55,15 @@ export default function CompanyPage() {
     },
   ])
 
+  const [isEditingCatalog, setIsEditingCatalog] = useState(false)
+  const [editingCatalogItem, setEditingCatalogItem] = useState<any>(null)
+  const [newCatalogItem, setNewCatalogItem] = useState({
+    name: "",
+    category: "",
+    price: "",
+    description: "",
+  })
+
   // Documents de l'entreprise
   const [documents, setDocuments] = useState([
     {
@@ -82,23 +96,37 @@ export default function CompanyPage() {
   ])
 
   // État pour le document sélectionné (pour l'affichage)
-  const [selectedDocument, setSelectedDocument] = useState(null)
+  const [selectedDocument, setSelectedDocument] = useState<any>(null)
 
   // État pour le nouveau document
   const [newDocument, setNewDocument] = useState({
     name: "",
     description: "",
-    file: null
+    file: null as File | null
   })
 
+  // Fonction pour obtenir le nom de la page active
+  const getActivePageName = () => {
+    switch (activeTab) {
+      case "general":
+        return "Informations Générales"
+      case "catalog":
+        return "Catalogue de Services"
+      case "documents":
+        return "Documents"
+      default:
+        return "Données de l'Entreprise"
+    }
+  }
+
   // Gestion de la sélection d'un document pour visualisation
-  const handleDocumentSelect = (doc) => {
+  const handleDocumentSelect = (doc: any) => {
     setSelectedDocument(doc)
   }
 
   // Gestion du chargement d'un nouveau fichier
-  const handleFileChange = (e) => {
-    const file = e.target.files[0]
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
     if (file) {
       setNewDocument({
         ...newDocument,
@@ -127,7 +155,7 @@ export default function CompanyPage() {
     setNewDocument({ name: "", description: "", file: null })
 
     // Réinitialiser le champ file input
-    const fileInput = document.getElementById('document-file')
+    const fileInput = document.getElementById('document-file') as HTMLInputElement
     if (fileInput) fileInput.value = ""
   }
 
@@ -142,29 +170,74 @@ export default function CompanyPage() {
     // Ici on restaurerait les données originales
   }
 
+  const handleEditCatalogItem = (item: any) => {
+    setEditingCatalogItem(item)
+    setIsEditingCatalog(true)
+  }
+
+  const handleSaveCatalogItem = () => {
+    if (editingCatalogItem) {
+      setCatalog(catalog.map(item => 
+        item.id === editingCatalogItem.id ? editingCatalogItem : item
+      ))
+    }
+    setIsEditingCatalog(false)
+    setEditingCatalogItem(null)
+  }
+
+  const handleAddCatalogItem = () => {
+    if (newCatalogItem.name && newCatalogItem.category && newCatalogItem.price) {
+      const newItem = {
+        id: Date.now(),
+        ...newCatalogItem
+      }
+      setCatalog([...catalog, newItem])
+      setNewCatalogItem({
+        name: "",
+        category: "",
+        price: "",
+        description: "",
+      })
+    }
+  }
+
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex items-center space-x-2 text-sm text-gray-500">
+          <Link href="/dashboard" className="flex items-center space-x-1 hover:text-[#2a5c8c] transition-colors">
+            <Home className="h-4 w-4" />
+            <span>Dashboard</span>
+          </Link>
+          <ChevronRight className="h-4 w-4" />
+          <Link href="/dashboard/company" className="hover:text-[#2a5c8c] transition-colors">
+            Entreprise
+          </Link>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-gray-900 font-medium">{getActivePageName()}</span>
+        </nav>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Données de l'Entreprise</h1>
-            <p className="text-gray-600">Gérez les informations et le catalogue de votre entreprise</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Données de l'Entreprise</h1>
+            <p className="text-sm sm:text-base text-gray-600">Gérez les informations et le catalogue de votre entreprise</p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isEditing ? (
               <>
-                <Button variant="outline" onClick={handleCancel} className="flex items-center space-x-2">
+                <Button variant="outline" size="sm" onClick={handleCancel} className="flex items-center space-x-2">
                   <X className="w-4 h-4" />
                   <span>Annuler</span>
                 </Button>
-                <Button onClick={handleSave} className="bg-[#2a5c8c] flex items-center space-x-2">
+                <Button onClick={handleSave} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
                   <Save className="w-4 h-4" />
                   <span>Sauvegarder</span>
                 </Button>
               </>
             ) : (
-              <Button onClick={() => setIsEditing(true)} className="bg-[#2a5c8c] flex items-center space-x-2">
+              <Button onClick={() => setIsEditing(true)} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
                 <Edit className="w-4 h-4" />
                 <span>Modifier</span>
               </Button>
@@ -172,42 +245,42 @@ export default function CompanyPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="general" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="general">Informations Générales</TabsTrigger>
-            <TabsTrigger value="catalog">Catalogue de Services</TabsTrigger>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto">
+            <TabsTrigger value="general" className="text-xs sm:text-sm py-2 px-3">Informations Générales</TabsTrigger>
+            <TabsTrigger value="catalog" className="text-xs sm:text-sm py-2 px-3">Catalogue de Services</TabsTrigger>
+            <TabsTrigger value="documents" className="text-xs sm:text-sm py-2 px-3">Documents</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
             {/* Company Overview */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Building2 className="w-5 h-5" />
+                <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+                  <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>Aperçu de l'Entreprise</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   {/* Logo */}
                   <div className="flex flex-col items-center space-y-4">
                     <img
                       src={companyData.logo || "/placeholder.svg"}
                       alt="Logo entreprise"
-                      className="w-20 h-20 rounded-lg object-cover border"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border"
                     />
                     {isEditing && (
                       <Button variant="outline" size="sm" className="flex items-center space-x-2">
                         <Upload className="w-4 h-4" />
-                        <span>Changer le logo</span>
+                        <span className="text-xs sm:text-sm">Changer le logo</span>
                       </Button>
                     )}
                   </div>
 
                   {/* Basic Info */}
-                  <div className="md:col-span-2 space-y-4">
-                    <div className="grid md:grid-cols-2 gap-4">
+                  <div className="lg:col-span-2 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'entreprise</label>
                         {isEditing ? (
@@ -216,7 +289,7 @@ export default function CompanyPage() {
                             onChange={(e) => setCompanyData({ ...companyData, name: e.target.value })}
                           />
                         ) : (
-                          <p className="text-gray-900 font-semibold">{companyData.name}</p>
+                          <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.name}</p>
                         )}
                       </div>
                       <div>
@@ -227,7 +300,7 @@ export default function CompanyPage() {
                             onChange={(e) => setCompanyData({ ...companyData, industry: e.target.value })}
                           />
                         ) : (
-                          <Badge variant="secondary">{companyData.industry}</Badge>
+                          <Badge variant="secondary" className="text-xs sm:text-sm">{companyData.industry}</Badge>
                         )}
                       </div>
                     </div>
@@ -241,7 +314,7 @@ export default function CompanyPage() {
                           rows={3}
                         />
                       ) : (
-                        <p className="text-gray-600">{companyData.description}</p>
+                        <p className="text-gray-600 text-sm sm:text-base">{companyData.description}</p>
                       )}
                     </div>
                   </div>
@@ -252,13 +325,13 @@ export default function CompanyPage() {
             {/* Contact Information */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Phone className="w-5 h-5" />
+                <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+                  <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>Informations de Contact</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">Site web</label>
@@ -270,7 +343,7 @@ export default function CompanyPage() {
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Globe className="w-4 h-4 text-gray-400" />
-                          <a href={companyData.website} className="text-[#2a5c8c] hover:underline">
+                          <a href={companyData.website} className="text-[#2a5c8c] hover:underline text-sm sm:text-base">
                             {companyData.website}
                           </a>
                         </div>
@@ -287,7 +360,7 @@ export default function CompanyPage() {
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Mail className="w-4 h-4 text-gray-400" />
-                          <span>{companyData.email}</span>
+                          <span className="text-sm sm:text-base">{companyData.email}</span>
                         </div>
                       )}
                     </div>
@@ -302,7 +375,7 @@ export default function CompanyPage() {
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Phone className="w-4 h-4 text-gray-400" />
-                          <span>{companyData.phone}</span>
+                          <span className="text-sm sm:text-base">{companyData.phone}</span>
                         </div>
                       )}
                     </div>
@@ -319,7 +392,7 @@ export default function CompanyPage() {
                     ) : (
                       <div className="flex items-start space-x-2">
                         <MapPin className="w-4 h-4 text-gray-400 mt-1" />
-                        <span className="text-gray-600">{companyData.address}</span>
+                        <span className="text-gray-600 text-sm sm:text-base">{companyData.address}</span>
                       </div>
                     )}
                   </div>
@@ -330,13 +403,13 @@ export default function CompanyPage() {
             {/* Company Stats */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Users className="w-5 h-5" />
+                <CardTitle className="flex items-center space-x-2 text-lg sm:text-xl">
+                  <Users className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>Statistiques de l'Entreprise</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Nombre d'employés</label>
                     {isEditing ? (
@@ -345,7 +418,7 @@ export default function CompanyPage() {
                         onChange={(e) => setCompanyData({ ...companyData, employees: e.target.value })}
                       />
                     ) : (
-                      <p className="text-gray-900 font-semibold">{companyData.employees}</p>
+                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.employees}</p>
                     )}
                   </div>
 
@@ -359,7 +432,7 @@ export default function CompanyPage() {
                     ) : (
                       <div className="flex items-center space-x-2">
                         <Calendar className="w-4 h-4 text-gray-400" />
-                        <span>{companyData.founded}</span>
+                        <span className="text-sm sm:text-base">{companyData.founded}</span>
                       </div>
                     )}
                   </div>
@@ -372,7 +445,7 @@ export default function CompanyPage() {
                         onChange={(e) => setCompanyData({ ...companyData, revenue: e.target.value })}
                       />
                     ) : (
-                      <p className="text-gray-900 font-semibold">{companyData.revenue}</p>
+                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.revenue}</p>
                     )}
                   </div>
                 </div>
@@ -383,67 +456,215 @@ export default function CompanyPage() {
           <TabsContent value="catalog" className="space-y-6">
             <Card>
               <CardHeader>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <CardTitle>Catalogue de Services</CardTitle>
-                    <CardDescription>Gérez vos produits et services</CardDescription>
+                    <CardTitle className="text-lg sm:text-xl">Catalogue de Services</CardTitle>
+                    <CardDescription className="text-sm">Gérez vos produits et services</CardDescription>
                   </div>
-                  <Button className="bg-[#2a5c8c]">Ajouter un Service</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button 
+                      className="bg-[#2a5c8c] text-sm" 
+                      size="sm"
+                      onClick={() => {
+                        setNewCatalogItem({
+                          name: "",
+                          category: "",
+                          price: "",
+                          description: "",
+                        })
+                        setIsEditingCatalog(true)
+                        setEditingCatalogItem(null)
+                      }}
+                    >
+                      Ajouter un Service
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   {catalog.map((item) => (
                     <div key={item.id} className="border rounded-lg p-4 hover:bg-gray-50">
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-3 mb-2">
-                            <h3 className="font-semibold text-gray-900">{item.name}</h3>
-                            <Badge variant="outline">{item.category}</Badge>
-                            <span className="text-[#2a5c8c] font-semibold">{item.price}</span>
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div className="flex-1 space-y-2">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <h3 className="font-semibold text-gray-900 text-base sm:text-lg">{item.name}</h3>
+                            <Badge variant="secondary" className="w-fit text-xs sm:text-sm">
+                              {item.category}
+                            </Badge>
+                            <span className="text-[#2a5c8c] font-semibold text-sm sm:text-base">{item.price}</span>
                           </div>
-                          <p className="text-gray-600">{item.description}</p>
+                          <p className="text-gray-600 text-sm sm:text-base">{item.description}</p>
                         </div>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleEditCatalogItem(item)}
+                            className="text-xs sm:text-sm"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               </CardContent>
             </Card>
+
+            {/* Dialog pour éditer/ajouter un élément du catalogue */}
+            <Dialog open={isEditingCatalog} onOpenChange={setIsEditingCatalog}>
+              <DialogContent className="sm:max-w-[500px]">
+                <DialogHeader>
+                  <DialogTitle>
+                    {editingCatalogItem ? "Modifier le Service" : "Ajouter un Service"}
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label>Nom du service</Label>
+                    <Input
+                      value={editingCatalogItem ? editingCatalogItem.name : newCatalogItem.name}
+                      onChange={(e) => {
+                        if (editingCatalogItem) {
+                          setEditingCatalogItem({ ...editingCatalogItem, name: e.target.value })
+                        } else {
+                          setNewCatalogItem({ ...newCatalogItem, name: e.target.value })
+                        }
+                      }}
+                      placeholder="Nom du service"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Catégorie</Label>
+                      <Select
+                        value={editingCatalogItem ? editingCatalogItem.category : newCatalogItem.category}
+                        onValueChange={(value) => {
+                          if (editingCatalogItem) {
+                            setEditingCatalogItem({ ...editingCatalogItem, category: value })
+                          } else {
+                            setNewCatalogItem({ ...newCatalogItem, category: value })
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner une catégorie" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Logiciel">Logiciel</SelectItem>
+                          <SelectItem value="Service">Service</SelectItem>
+                          <SelectItem value="Formation">Formation</SelectItem>
+                          <SelectItem value="Consultation">Consultation</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Prix</Label>
+                      <Input
+                        value={editingCatalogItem ? editingCatalogItem.price : newCatalogItem.price}
+                        onChange={(e) => {
+                          if (editingCatalogItem) {
+                            setEditingCatalogItem({ ...editingCatalogItem, price: e.target.value })
+                          } else {
+                            setNewCatalogItem({ ...newCatalogItem, price: e.target.value })
+                          }
+                        }}
+                        placeholder="299€/mois"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Description</Label>
+                    <Textarea
+                      value={editingCatalogItem ? editingCatalogItem.description : newCatalogItem.description}
+                      onChange={(e) => {
+                        if (editingCatalogItem) {
+                          setEditingCatalogItem({ ...editingCatalogItem, description: e.target.value })
+                        } else {
+                          setNewCatalogItem({ ...newCatalogItem, description: e.target.value })
+                        }
+                      }}
+                      placeholder="Description du service"
+                      rows={3}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end space-x-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsEditingCatalog(false)
+                      setEditingCatalogItem(null)
+                    }}
+                  >
+                    Annuler
+                  </Button>
+                  <Button
+                    className="bg-[#2a5c8c]"
+                    onClick={editingCatalogItem ? handleSaveCatalogItem : handleAddCatalogItem}
+                  >
+                    {editingCatalogItem ? "Sauvegarder" : "Ajouter"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </TabsContent>
 
           <TabsContent value="documents" className="space-y-6">
             <Card>
               <CardHeader>
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <CardTitle>Documents de l'Entreprise</CardTitle>
-                    <CardDescription>Gérez vos documents officiels et certificats</CardDescription>
+                    <CardTitle className="text-lg sm:text-xl">Documents de l'Entreprise</CardTitle>
+                    <CardDescription className="text-sm">Gérez vos documents officiels et certificats</CardDescription>
                   </div>
-                  <Button className="bg-[#2a5c8c]" onClick={() => setSelectedDocument(null)}>Ajouter un Document</Button>
+                  <Button 
+                    className="bg-[#2a5c8c] text-sm" 
+                    size="sm"
+                    onClick={() => setSelectedDocument(null)}
+                  >
+                    Ajouter un Document
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent>
                 {selectedDocument ? (
-                  <div>
+                  <div className="space-y-4">
                     <h3 className="text-lg font-semibold">{selectedDocument.name}</h3>
-                    <p className="text-gray-600">{selectedDocument.description}</p>
+                    <p className="text-gray-600 text-sm sm:text-base">{selectedDocument.description}</p>
                     <p className="text-sm text-gray-400">Ajouté le {selectedDocument.dateAdded}</p>
                     <p className="text-sm text-gray-400">Taille du fichier: {selectedDocument.fileSize}</p>
-                    <a href={selectedDocument.url} target="_blank" rel="noopener noreferrer" className="text-[#2a5c8c] hover:underline">Voir le document</a>
-                    <Button variant="outline" size="sm" className="mt-4" onClick={() => setSelectedDocument(null)}>Retour</Button>
+                    <a 
+                      href={selectedDocument.url} 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-[#2a5c8c] hover:underline text-sm sm:text-base"
+                    >
+                      Voir le document
+                    </a>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setSelectedDocument(null)}
+                      className="mt-4"
+                    >
+                      Retour
+                    </Button>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {documents.map((doc) => (
-                      <div key={doc.id} className="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" onClick={() => handleDocumentSelect(doc)}>
+                      <div 
+                        key={doc.id} 
+                        className="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" 
+                        onClick={() => handleDocumentSelect(doc)}
+                      >
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900">{doc.name}</h3>
-                            <p className="text-gray-600">{doc.description}</p>
+                            <h3 className="font-semibold text-gray-900 text-base sm:text-lg">{doc.name}</h3>
+                            <p className="text-gray-600 text-sm sm:text-base">{doc.description}</p>
                             <p className="text-sm text-gray-400">Ajouté le {doc.dateAdded}</p>
                           </div>
                         </div>
@@ -452,9 +673,9 @@ export default function CompanyPage() {
                   </div>
                 )}
                 {!selectedDocument && (
-                  <div className="mt-6">
+                  <div className="mt-6 space-y-4">
                     <h3 className="text-lg font-semibold">Ajouter un nouveau document</h3>
-                    <div className="space-y-4 mt-4">
+                    <div className="space-y-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Nom du document</label>
                         <Input
@@ -478,7 +699,13 @@ export default function CompanyPage() {
                           onChange={handleFileChange}
                         />
                       </div>
-                      <Button className="bg-[#2a5c8c]" onClick={handleAddDocument}>Ajouter</Button>
+                      <Button 
+                        className="bg-[#2a5c8c] text-sm" 
+                        size="sm"
+                        onClick={handleAddDocument}
+                      >
+                        Ajouter
+                      </Button>
                     </div>
                   </div>
                 )}

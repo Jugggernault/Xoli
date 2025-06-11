@@ -7,6 +7,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { MessageCircle, Eye, EyeOff } from "lucide-react"
+import { Header } from "@/components/header"
+import { Footer } from "@/components/footer"
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
@@ -29,89 +31,98 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-8">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 to-white">
+      <Header />
 
-        <div className="bg-white rounded-2xl shadow-xl p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Email de l'Entreprise
-              </label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full"
-                placeholder="your-company@example.com"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                Mot de Passe
-              </label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full pr-10"
-                  placeholder="Enter your password"
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4 text-gray-400" />
-                  ) : (
-                    <Eye className="h-4 w-4 text-gray-400" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-[#2a5c8c] focus:ring-[#2a5c8c] border-gray-300 rounded"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700">
-                  Se souvenir de moi
+      {/* Ajout de pt-20 pour dégager l'espace sous le header */}
+      <div className="flex-grow flex items-center justify-center p-4 pt-20 md:pt-24">
+        <div className="max-w-md w-full space-y-8">
+          <div className="bg-white rounded-2xl shadow-xl p-8">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  Email de l'Entreprise
                 </label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full"
+                  placeholder="your-company@example.com"
+                />
               </div>
 
-              <Link href="/forgot-password" className="text-sm text-[#2a5c8c] hover:underline">
-                Mot de passe oublié ?
-              </Link>
-            </div>
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                  Mot de Passe
+                </label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full pr-10"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </div>
 
-            <Button type="submit" className="w-full bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white" size="lg">
-              Se Connecter
-            </Button>
-          </form>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <input
+                    id="remember_me"
+                    name="remember_me"
+                    type="checkbox"
+                    className="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary"
+                  />
+                  <label htmlFor="remember_me" className="ml-2 block text-sm text-gray-700">
+                    Se souvenir de moi
+                  </label>
+                </div>
 
-          <div className="mt-6 text-center">
-            <p className="text-gray-600">
-              Vous n'avez pas de compte ?{" "}
-              <Link href="/signup" className="text-[#2a5c8c] hover:underline font-medium">
-                Commencez votre essai gratuit
-              </Link>
-            </p>
+                <Link href="#" className="text-sm font-medium text-primary hover:text-primary/80">
+                  Mot de passe oublié ?
+                </Link>
+              </div>
+
+              <Button type="submit" className="w-full py-2.5 bg-primary hover:bg-primary/90">
+                Se Connecter
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full flex items-center justify-center gap-2 border-gray-300 hover:bg-gray-50"
+              >
+                <MessageCircle size={18} className="text-green-600" />
+                <span>Continuer avec WhatsApp</span>
+              </Button>
+
+              <div className="text-center text-sm text-gray-600">
+                Pas encore de compte ?{" "}
+                <Link href="/signup" className="font-medium text-primary hover:text-primary/80">
+                  Créer un compte
+                </Link>
+              </div>
+            </form>
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   )
 }

@@ -63,13 +63,11 @@ export function CtaSection1() {
               <div className="relative z-20">
                 <h2 className="text-3xl sm:text-4xl md:text-6xl font-bold text-gray-900 mb-4 md:mb-6 leading-tight">
                   Des millions de messages
-                  <br className="hidden sm:block" />
-                  <span className="text-[#2a5c8c]">automatisés avec succès</span>
+                  <span className="text-[#2a5c8c] ml-1">automatisés avec succès</span>
                 </h2>
 
                 <p className="text-lg sm:text-xl text-gray-600 mb-6 md:mb-8 max-w-2xl mx-auto">
                   Les entreprises développent leur activité sur XOLI et
-                  <br className="hidden sm:block" />
                   boostent leurs ventes grâce à notre réseau d'automatisation.
                 </p>
 

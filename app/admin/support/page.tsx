@@ -39,6 +39,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import {
   Search,
   Filter,
   MoreHorizontal,
@@ -51,7 +59,11 @@ import {
   Mail,
   MessageSquare,
   Send,
+  ChevronRight,
+  Home,
+  X,
 } from "lucide-react"
+import Link from "next/link"
 
 // Types
 type TicketStatus = "open" | "in-progress" | "resolved" | "closed"
@@ -430,17 +442,163 @@ export default function SupportPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex items-center space-x-2 text-sm text-gray-500">
+          <Link href="/admin" className="flex items-center space-x-1 hover:text-[#2a5c8c] transition-colors">
+            <Home className="h-4 w-4" />
+            <span>Admin</span>
+          </Link>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-gray-900 font-medium">Support & Tickets</span>
+        </nav>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Support & Tickets</h1>
-            <p className="text-gray-600">Gérez les demandes d'assistance et les tickets des clients</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Support & Tickets</h1>
+            <p className="text-sm sm:text-base text-gray-600">Gérez les demandes d'assistance et les tickets des clients</p>
           </div>
         </div>
 
-        {/* Ticket Management Interface */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        {/* Mobile View - Cards Layout */}
+        <div className="block lg:hidden space-y-4">
+          {/* Search and Filter Controls */}
+          <Card className="bg-white shadow-sm">
+            <CardContent className="p-4 space-y-4">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+                <Input
+                  placeholder="Rechercher par ID, client, entreprise..."
+                  className="pl-8"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value as TicketStatus | "all")}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Statut" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    <SelectItem value="open">Ouvert</SelectItem>
+                    <SelectItem value="in-progress">En cours</SelectItem>
+                    <SelectItem value="resolved">Résolu</SelectItem>
+                    <SelectItem value="closed">Fermé</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={priorityFilter}
+                  onValueChange={(value) => setPriorityFilter(value as TicketPriority | "all")}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Priorité" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes priorités</SelectItem>
+                    <SelectItem value="low">Basse</SelectItem>
+                    <SelectItem value="medium">Moyenne</SelectItem>
+                    <SelectItem value="high">Haute</SelectItem>
+                    <SelectItem value="urgent">Urgente</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Tickets Cards */}
+          <div className="space-y-3">
+            {sortedTickets.map((ticket) => (
+              <Card 
+                key={ticket.id} 
+                className={`bg-white shadow-sm cursor-pointer transition-colors ${
+                  activeTicket?.id === ticket.id ? 'ring-2 ring-[#2a5c8c]' : 'hover:shadow-md'
+                }`}
+                onClick={() => setActiveTicket(ticket)}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{ticket.id}</span>
+                        <Badge className={`${getStatusColor(ticket.status)} border`}>
+                          <span className="flex items-center gap-1">
+                            {getStatusIcon(ticket.status)}
+                            <span className="text-xs">{getStatusText(ticket.status)}</span>
+                          </span>
+                        </Badge>
+                        <Badge className={getPriorityColor(ticket.priority)}>
+                          <span className="text-xs">{getPriorityText(ticket.priority)}</span>
+                        </Badge>
+                      </div>
+                      <h3 className="font-semibold text-gray-900 line-clamp-2">{ticket.subject}</h3>
+                      <div className="text-sm text-gray-600">
+                        <div>{ticket.customer}</div>
+                        <div>{ticket.company}</div>
+                        <div className="flex items-center gap-1 mt-1">
+                          {getSourceIcon(ticket.source)}
+                          <span>{formatDate(ticket.date)}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => e.stopPropagation()}>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setActiveTicket(ticket)}>
+                          Voir détails
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateTicketStatus(ticket.id, "open");
+                          }}
+                        >
+                          Marquer ouvert
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateTicketStatus(ticket.id, "in-progress");
+                          }}
+                        >
+                          Marquer en cours
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateTicketStatus(ticket.id, "resolved");
+                          }}
+                        >
+                          Marquer résolu
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateTicketStatus(ticket.id, "closed");
+                          }}
+                        >
+                          Fermer le ticket
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop View - Table Layout */}
+        <div className="hidden lg:grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Ticket List Panel - Left Side */}
           <div className={`${activeTicket ? 'md:col-span-5' : 'md:col-span-12'} space-y-4 bg-white p-4 rounded-lg shadow`}>
             {/* Search and Filter Controls */}
@@ -706,6 +864,105 @@ export default function SupportPage() {
             </div>
           )}
         </div>
+
+        {/* Mobile Ticket Detail Sheet */}
+        <Sheet open={!!activeTicket} onOpenChange={() => setActiveTicket(null)}>
+          <SheetContent side="bottom" className="h-[90vh] overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle className="flex items-center justify-between">
+                <span>{activeTicket?.subject}</span>
+                <Button variant="ghost" size="sm" onClick={() => setActiveTicket(null)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </SheetTitle>
+              <SheetDescription>
+                {activeTicket?.id} • {activeTicket?.company} • {activeTicket && formatDate(activeTicket.date)}
+              </SheetDescription>
+            </SheetHeader>
+            
+            {activeTicket && (
+              <div className="mt-6 space-y-4">
+                {/* Status and Priority Controls */}
+                <div className="grid grid-cols-2 gap-2">
+                  <Select
+                    value={activeTicket.status}
+                    onValueChange={(value) => updateTicketStatus(activeTicket.id, value as TicketStatus)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="open">Ouvert</SelectItem>
+                      <SelectItem value="in-progress">En cours</SelectItem>
+                      <SelectItem value="resolved">Résolu</SelectItem>
+                      <SelectItem value="closed">Fermé</SelectItem>
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={activeTicket.priority}
+                    onValueChange={(value) => updateTicketPriority(activeTicket.id, value as TicketPriority)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Basse</SelectItem>
+                      <SelectItem value="medium">Moyenne</SelectItem>
+                      <SelectItem value="high">Haute</SelectItem>
+                      <SelectItem value="urgent">Urgente</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Priority Badge */}
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Priorité:</span>
+                  <Badge className={getPriorityColor(activeTicket.priority)}>
+                    {getPriorityText(activeTicket.priority)}
+                  </Badge>
+                </div>
+
+                {/* Conversation */}
+                <div className="space-y-3">
+                  <h3 className="font-medium">Conversation</h3>
+                  {activeTicket.messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`p-3 rounded-lg ${message.isCustomer ? 'bg-gray-100' : 'bg-blue-50'}`}
+                    >
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="font-medium text-sm">{message.sender}</span>
+                        <span className="text-xs text-gray-500">{formatDate(message.date)}</span>
+                      </div>
+                      <p className="text-gray-800 whitespace-pre-line text-sm">{message.content}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Reply form */}
+                <div className="border-t pt-4 space-y-3">
+                  <h3 className="font-medium">Répondre</h3>
+                  <Textarea
+                    placeholder="Votre réponse..."
+                    rows={3}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    className="min-h-[80px]"
+                  />
+                  <Button
+                    className="bg-primary w-full"
+                    onClick={handleTicketReply}
+                    disabled={!replyText.trim()}
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    Envoyer
+                  </Button>
+                </div>
+              </div>
+            )}
+          </SheetContent>
+        </Sheet>
       </div>
     </AdminLayout>
   )

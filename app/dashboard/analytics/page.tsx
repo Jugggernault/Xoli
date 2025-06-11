@@ -3,7 +3,8 @@ import { Card, Title, Text, Tab, TabList, TabGroup, TabPanel, TabPanels, BarChar
 import { useState } from "react"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Button } from "@/components/ui/button"
-import { Calendar, Download, TrendingUp, Users, MessageCircle, DollarSign } from "lucide-react"
+import { Calendar, Download, TrendingUp, Users, MessageCircle, DollarSign, ChevronRight, Home } from "lucide-react"
+import Link from "next/link"
 
 const conversationsData = [
   { date: "2024-01", conversations: 2890 },
@@ -64,14 +65,24 @@ export default function AnalyticsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex items-center space-x-2 text-sm text-gray-500">
+          <Link href="/dashboard" className="flex items-center space-x-1 hover:text-[#2a5c8c] transition-colors">
+            <Home className="h-4 w-4" />
+            <span>Dashboard</span>
+          </Link>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-gray-900 font-medium">Analytiques</span>
+        </nav>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Analytiques</h1>
-            <p className="text-gray-600">Analysez les performances de votre chatbot WhatsApp</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Analytiques</h1>
+            <p className="text-sm sm:text-base text-gray-600">Analysez les performances de votre chatbot WhatsApp</p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant={timeRange === "24h" ? "default" : "outline"}
               size="sm"
@@ -98,33 +109,33 @@ export default function AnalyticsPage() {
             </Button>
             <Button variant="outline" size="sm" className="flex items-center space-x-2">
               <Download className="h-4 w-4" />
-              <span>Exporter</span>
+              <span className="hidden sm:inline">Exporter</span>
             </Button>
           </div>
         </div>
 
         <TabGroup>
-          <TabList className="mt-8">
-            <Tab>Vue d'ensemble</Tab>
-            <Tab>Conversations</Tab>
-            <Tab>Coûts</Tab>
+          <TabList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto">
+            <Tab className="text-xs sm:text-sm py-2 px-3">Vue d'ensemble</Tab>
+            <Tab className="text-xs sm:text-sm py-2 px-3">Conversations</Tab>
+            <Tab className="text-xs sm:text-sm py-2 px-3">Coûts</Tab>
           </TabList>
           <TabPanels>
             <TabPanel>
-              <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Card className="bg-white shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <Title>Conversations Totales</Title>
-                      <Text>Ce mois-ci</Text>
+                      <Title className="text-sm sm:text-base">Conversations Totales</Title>
+                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
                     </div>
                     <div className="p-2 bg-blue-50 rounded-lg">
-                      <MessageCircle className="h-6 w-6 text-[#2a5c8c]" />
+                      <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 text-[#2a5c8c]" />
                     </div>
                   </div>
-                  <Text className="mt-2 text-3xl font-bold">3,129</Text>
-                  <Text className="mt-2 text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-4 w-4 mr-1" />
+                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">3,129</Text>
+                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
+                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                     ↑ 12% vs mois dernier
                   </Text>
                 </Card>
@@ -132,16 +143,16 @@ export default function AnalyticsPage() {
                 <Card className="bg-white shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <Title>Coût Moyen par Conversation</Title>
-                      <Text>Ce mois-ci</Text>
+                      <Title className="text-sm sm:text-base">Coût Moyen par Conversation</Title>
+                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
                     </div>
                     <div className="p-2 bg-green-50 rounded-lg">
-                      <DollarSign className="h-6 w-6 text-green-600" />
+                      <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
                     </div>
                   </div>
-                  <Text className="mt-2 text-3xl font-bold">$0.10</Text>
-                  <Text className="mt-2 text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-4 w-4 mr-1" />
+                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">$0.10</Text>
+                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
+                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                     ↓ 5% vs mois dernier
                   </Text>
                 </Card>
@@ -149,35 +160,35 @@ export default function AnalyticsPage() {
                 <Card className="bg-white shadow-sm">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <Title>Taux de Satisfaction</Title>
-                      <Text>Ce mois-ci</Text>
+                      <Title className="text-sm sm:text-base">Taux de Satisfaction</Title>
+                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
                     </div>
                     <div className="p-2 bg-purple-50 rounded-lg">
-                      <Users className="h-6 w-6 text-purple-600" />
+                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
                     </div>
                   </div>
-                  <Text className="mt-2 text-3xl font-bold">92%</Text>
-                  <Text className="mt-2 text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-4 w-4 mr-1" />
+                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">92%</Text>
+                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
+                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                     ↑ 3% vs mois dernier
                   </Text>
                 </Card>
               </div>
 
-              <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                 <Card className="bg-white shadow-sm">
                   <div className="flex items-center justify-between mb-4">
-                    <Title>Heures d'Activité</Title>
+                    <Title className="text-sm sm:text-base">Heures d'Activité</Title>
                     <div className="p-2 bg-blue-50 rounded-lg">
-                      <Calendar className="h-5 w-5 text-[#2a5c8c]" />
+                      <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-[#2a5c8c]" />
                     </div>
                   </div>
                   <AreaChart
-                    className="mt-4 h-72"
+                    className="mt-4 h-48 sm:h-72"
                     data={hourlyData}
                     index="hour"
                     categories={["messages"]}
-                    colors={["#2a5c8c"]}
+                    colors={["#2a5c8c", "#4f46e5"]}
                     showLegend={false}
                     showGridLines={false}
                     showAnimation={true}
@@ -186,18 +197,20 @@ export default function AnalyticsPage() {
 
                 <Card className="bg-white shadow-sm">
                   <div className="flex items-center justify-between mb-4">
-                    <Title>Types de Demandes</Title>
+                    <Title className="text-sm sm:text-base">Types de Demandes</Title>
                     <div className="p-2 bg-purple-50 rounded-lg">
-                      <MessageCircle className="h-5 w-5 text-purple-600" />
+                      <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
                     </div>
                   </div>
                   <DonutChart
-                    className="mt-4 h-72"
+                    className="mt-4 h-48 sm:h-72"
                     data={requestTypes}
                     category="value"
                     index="name"
-                    colors={["#2a5c8c", "#4f46e5", "#7c3aed", "#db2777", "#ea580c"]}
+                    colors={["#2a5c8c", "#4f46e5", "#7c3aed", "#db2777", "#ea580c", "#16a34a"]}
                     showAnimation={true}
+                    showLabel={true}
+                    variant="pie"
                   />
                 </Card>
               </div>
@@ -206,17 +219,17 @@ export default function AnalyticsPage() {
             <TabPanel>
               <Card className="bg-white shadow-sm">
                 <div className="flex items-center justify-between mb-4">
-                  <Title>Évolution des Conversations</Title>
+                  <Title className="text-sm sm:text-base">Évolution des Conversations</Title>
                   <div className="p-2 bg-blue-50 rounded-lg">
                     <TrendingUp className="h-5 w-5 text-[#2a5c8c]" />
                   </div>
                 </div>
                 <BarChart
-                  className="mt-4 h-72"
+                  className="mt-4 h-48 sm:h-72"
                   data={conversationsData}
                   index="date"
                   categories={["conversations"]}
-                  colors={["#2a5c8c"]}
+                  colors={["#2a5c8c", "#4f46e5", "#7c3aed"]}
                   showLegend={false}
                   showGridLines={false}
                   showAnimation={true}
@@ -227,17 +240,17 @@ export default function AnalyticsPage() {
             <TabPanel>
               <Card className="bg-white shadow-sm">
                 <div className="flex items-center justify-between mb-4">
-                  <Title>Coûts Mensuels</Title>
+                  <Title className="text-sm sm:text-base">Coûts Mensuels</Title>
                   <div className="p-2 bg-green-50 rounded-lg">
                     <DollarSign className="h-5 w-5 text-green-600" />
                   </div>
                 </div>
                 <AreaChart
-                  className="mt-4 h-72"
+                  className="mt-4 h-48 sm:h-72"
                   data={costData}
                   index="month"
                   categories={["cost"]}
-                  colors={["#2a5c8c"]}
+                  colors={["#16a34a", "#22c55e", "#4ade80"]}
                   showLegend={false}
                   showGridLines={false}
                   valueFormatter={(value) => `$${value}`}

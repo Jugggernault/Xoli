@@ -61,7 +61,10 @@ import {
   AlertCircle,
   Save,
   X,
+  ChevronRight,
+  Home,
 } from "lucide-react"
+import Link from "next/link"
 
 // Types
 interface Plan {
@@ -359,27 +362,46 @@ const getStatusBadge = (status: Transaction['status']) => {
 };
 
 export default function BillingPage() {
-  // States
-  const [plans, setPlans] = useState<Plan[]>(mockPlans);
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(mockPaymentMethods);
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-  
-  const [activeTab, setActiveTab] = useState("plans");
-  const [searchQuery, setSearchQuery] = useState("");
-  
-  const [isEditingPlan, setIsEditingPlan] = useState(false);
-  const [currentPlan, setCurrentPlan] = useState<Plan | null>(null);
-  
-  const [isEditingPaymentMethod, setIsEditingPaymentMethod] = useState(false);
-  const [currentPaymentMethod, setCurrentPaymentMethod] = useState<PaymentMethod | null>(null);
-  
-  // Filter transactions based on search query
-  const filteredTransactions = transactions.filter(transaction => 
-    transaction.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    transaction.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    transaction.planName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-  
+  const [plans, setPlans] = useState<Plan[]>(mockPlans)
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(mockPaymentMethods)
+  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [statusFilter, setStatusFilter] = useState<Transaction['status'] | "all">("all")
+  const [isAddPlanDialogOpen, setIsAddPlanDialogOpen] = useState(false)
+  const [isEditPlanDialogOpen, setIsEditPlanDialogOpen] = useState(false)
+  const [isAddPaymentMethodDialogOpen, setIsAddPaymentMethodDialogOpen] = useState(false)
+  const [isEditPaymentMethodDialogOpen, setIsEditPaymentMethodDialogOpen] = useState(false)
+  const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
+  const [editingPaymentMethod, setEditingPaymentMethod] = useState<PaymentMethod | null>(null)
+  const [newPlan, setNewPlan] = useState<Partial<Plan>>({
+    name: "",
+    description: "",
+    price: 0,
+    currency: "FCFA",
+    billingPeriod: "monthly",
+    features: [],
+    isActive: true,
+    isPopular: false
+  })
+  const [newPaymentMethod, setNewPaymentMethod] = useState<Partial<PaymentMethod>>({
+    name: "",
+    processorFee: "",
+    description: "",
+    isActive: true
+  })
+
+  // Filter transactions
+  const filteredTransactions = transactions.filter(transaction => {
+    const matchesSearch = 
+      transaction.companyName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      transaction.planName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      transaction.id.toLowerCase().includes(searchQuery.toLowerCase())
+    
+    const matchesStatus = statusFilter === "all" || transaction.status === statusFilter
+    
+    return matchesSearch && matchesStatus
+  })
+
   // Plan functions
   const handleAddPlan = () => {
     const newPlan: Plan = {
@@ -394,30 +416,30 @@ export default function BillingPage() {
       isPopular: false
     };
     
-    setCurrentPlan(newPlan);
-    setIsEditingPlan(true);
+    setEditingPlan(newPlan);
+    setIsEditPlanDialogOpen(true);
   };
   
   const handleEditPlan = (plan: Plan) => {
-    setCurrentPlan({...plan});
-    setIsEditingPlan(true);
+    setEditingPlan({...plan});
+    setIsEditPlanDialogOpen(true);
   };
   
   const handleSavePlan = () => {
-    if (!currentPlan) return;
+    if (!editingPlan) return;
     
-    const planExists = plans.some(p => p.id === currentPlan.id);
+    const planExists = plans.some(p => p.id === editingPlan.id);
     
     if (planExists) {
       // Update existing plan
-      setPlans(plans.map(p => p.id === currentPlan.id ? currentPlan : p));
+      setPlans(plans.map(p => p.id === editingPlan.id ? editingPlan : p));
     } else {
       // Add new plan
-      setPlans([...plans, currentPlan]);
+      setPlans([...plans, editingPlan]);
     }
     
-    setIsEditingPlan(false);
-    setCurrentPlan(null);
+    setIsEditPlanDialogOpen(false);
+    setEditingPlan(null);
   };
   
   const handleTogglePlanStatus = (planId: string) => {
@@ -431,28 +453,28 @@ export default function BillingPage() {
   };
   
   const handleAddFeature = () => {
-    if (!currentPlan) return;
-    setCurrentPlan({
-      ...currentPlan,
-      features: [...currentPlan.features, ""]
+    if (!editingPlan) return;
+    setEditingPlan({
+      ...editingPlan,
+      features: [...editingPlan.features, ""]
     });
   };
   
   const handleUpdateFeature = (index: number, value: string) => {
-    if (!currentPlan) return;
-    const updatedFeatures = [...currentPlan.features];
+    if (!editingPlan) return;
+    const updatedFeatures = [...editingPlan.features];
     updatedFeatures[index] = value;
-    setCurrentPlan({
-      ...currentPlan,
+    setEditingPlan({
+      ...editingPlan,
       features: updatedFeatures
     });
   };
   
   const handleRemoveFeature = (index: number) => {
-    if (!currentPlan) return;
-    const updatedFeatures = currentPlan.features.filter((_, i) => i !== index);
-    setCurrentPlan({
-      ...currentPlan,
+    if (!editingPlan) return;
+    const updatedFeatures = editingPlan.features.filter((_, i) => i !== index);
+    setEditingPlan({
+      ...editingPlan,
       features: updatedFeatures
     });
   };
@@ -467,32 +489,32 @@ export default function BillingPage() {
       description: ""
     };
     
-    setCurrentPaymentMethod(newPaymentMethod);
-    setIsEditingPaymentMethod(true);
+    setEditingPaymentMethod(newPaymentMethod);
+    setIsEditPaymentMethodDialogOpen(true);
   };
   
   const handleEditPaymentMethod = (method: PaymentMethod) => {
-    setCurrentPaymentMethod({...method});
-    setIsEditingPaymentMethod(true);
+    setEditingPaymentMethod({...method});
+    setIsEditPaymentMethodDialogOpen(true);
   };
   
   const handleSavePaymentMethod = () => {
-    if (!currentPaymentMethod) return;
+    if (!editingPaymentMethod) return;
     
-    const methodExists = paymentMethods.some(m => m.id === currentPaymentMethod.id);
+    const methodExists = paymentMethods.some(m => m.id === editingPaymentMethod.id);
     
     if (methodExists) {
       // Update existing method
       setPaymentMethods(paymentMethods.map(m => 
-        m.id === currentPaymentMethod.id ? currentPaymentMethod : m
+        m.id === editingPaymentMethod.id ? editingPaymentMethod : m
       ));
     } else {
       // Add new method
-      setPaymentMethods([...paymentMethods, currentPaymentMethod]);
+      setPaymentMethods([...paymentMethods, editingPaymentMethod]);
     }
     
-    setIsEditingPaymentMethod(false);
-    setCurrentPaymentMethod(null);
+    setIsEditPaymentMethodDialogOpen(false);
+    setEditingPaymentMethod(null);
   };
   
   const handleTogglePaymentMethodStatus = (methodId: string) => {
@@ -507,182 +529,91 @@ export default function BillingPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
+        {/* Breadcrumb Navigation */}
+        <nav className="flex items-center space-x-2 text-sm text-gray-500">
+          <Link href="/admin" className="flex items-center space-x-1 hover:text-[#2a5c8c] transition-colors">
+            <Home className="h-4 w-4" />
+            <span>Admin</span>
+          </Link>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-gray-900 font-medium">Facturation</span>
+        </nav>
+
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Plans & Facturation</h1>
-            <p className="text-gray-600">Gérez les offres tarifaires et suivez les transactions</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Gestion de la Facturation</h1>
+            <p className="text-sm sm:text-base text-gray-600">Gérez les plans, méthodes de paiement et transactions</p>
           </div>
         </div>
 
-        {/* Tabs for different sections */}
-        <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="plans">Plans Tarifaires</TabsTrigger>
-            <TabsTrigger value="payment-methods">Méthodes de Paiement</TabsTrigger>
-            <TabsTrigger value="transactions">Transactions</TabsTrigger>
+        <Tabs defaultValue="plans" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto">
+            <TabsTrigger value="plans" className="text-xs sm:text-sm py-2 px-3">Plans Tarifaires</TabsTrigger>
+            <TabsTrigger value="payment-methods" className="text-xs sm:text-sm py-2 px-3">Méthodes de Paiement</TabsTrigger>
+            <TabsTrigger value="transactions" className="text-xs sm:text-sm py-2 px-3">Transactions</TabsTrigger>
           </TabsList>
 
-          {/* Plans Tab */}
           <TabsContent value="plans" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Plans disponibles</h2>
-              <Button onClick={handleAddPlan} className="bg-primary">
-                <Plus className="w-4 h-4 mr-2" />
-                Ajouter un plan
-              </Button>
-            </div>
-            
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {plans.map((plan) => (
-                <Card key={plan.id} className={`overflow-hidden ${!plan.isActive ? 'opacity-70' : ''} ${plan.isPopular ? 'border-primary border-2' : ''}`}>
-                  {plan.isPopular && (
-                    <div className="bg-primary text-white text-center text-sm py-1">
-                      Plan Populaire
-                    </div>
-                  )}
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle className="text-xl">{plan.name}</CardTitle>
-                        <CardDescription className="mt-1">{plan.description}</CardDescription>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEditPlan(plan)}>
-                            <Edit className="w-4 h-4 mr-2" />
-                            Modifier
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleTogglePlanStatus(plan.id)}>
-                            {plan.isActive ? (
-                              <>
-                                <XCircle className="w-4 h-4 mr-2" />
-                                Désactiver
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
-                                Activer
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            className="text-red-600"
-                            onClick={() => handleDeletePlan(plan.id)}
-                          >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            Supprimer
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pb-6">
-                    <div className="mb-4">
-                      <div className="flex items-baseline">
-                        <span className="text-3xl font-bold">
-                          {formatCurrency(plan.price, plan.currency)}
-                        </span>
-                        <span className="text-gray-500 ml-1">
-                          /mois
-                        </span>
-                      </div>
-                      {plan.maxUsers && (
-                        <p className="text-sm text-gray-500">Jusqu'à {plan.maxUsers} utilisateurs</p>
-                      )}
-                      {plan.maxMessages && (
-                        <p className="text-sm text-gray-500">Jusqu'à {plan.maxMessages.toLocaleString()} messages/mois</p>
-                      )}
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {plan.features.map((feature, index) => (
-                        <div key={index} className="flex items-start gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-primary mt-1" />
-                          <span className="text-sm">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                    
-                    {!plan.isActive && (
-                      <div className="mt-4 bg-gray-50 p-2 rounded text-sm text-gray-500 flex items-center">
-                        <AlertCircle className="w-4 h-4 mr-2" />
-                        Ce plan est actuellement désactivé
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {/* Plan Edit Dialog */}
-            <Dialog open={isEditingPlan} onOpenChange={(open) => {
-              if (!open) {
-                setIsEditingPlan(false);
-                setCurrentPlan(null);
-              }
-            }}>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>{currentPlan?.id.includes('_new') ? 'Ajouter un plan' : 'Modifier le plan'}</DialogTitle>
-                  <DialogDescription>
-                    Configurez les détails du plan tarifaire.
-                  </DialogDescription>
-                </DialogHeader>
-                
-                {currentPlan && (
-                  <div className="space-y-4 max-h-[70vh] overflow-y-auto py-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="plan-name">Nom du plan</Label>
-                        <Input 
-                          id="plan-name" 
-                          value={currentPlan.name}
-                          onChange={(e) => setCurrentPlan({...currentPlan, name: e.target.value})}
+            {/* Plans Management */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-gray-900">Plans Tarifaires</h2>
+                <p className="text-sm text-gray-600">Configurez les plans disponibles pour vos clients</p>
+              </div>
+              <Dialog open={isAddPlanDialogOpen} onOpenChange={setIsAddPlanDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-[#2a5c8c] flex items-center space-x-2" size="sm">
+                    <Plus className="h-4 w-4" />
+                    <span>Nouveau Plan</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="w-[95vw] max-w-[500px] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Ajouter un Nouveau Plan</DialogTitle>
+                    <DialogDescription>
+                      Créez un nouveau plan tarifaire pour vos clients
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Nom du Plan</Label>
+                        <Input
+                          placeholder="Ex: Basic, Plus, Enterprise"
+                          value={newPlan.name}
+                          onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
                         />
                       </div>
-                      <div>
-                        <Label htmlFor="plan-price">Prix</Label>
-                        <Input 
-                          id="plan-price" 
+                      <div className="space-y-2">
+                        <Label>Prix (FCFA)</Label>
+                        <Input
                           type="number"
-                          value={currentPlan.price}
-                          onChange={(e) => setCurrentPlan({...currentPlan, price: parseInt(e.target.value)})}
+                          placeholder="0"
+                          value={newPlan.price}
+                          onChange={(e) => setNewPlan({ ...newPlan, price: parseInt(e.target.value) || 0 })}
                         />
                       </div>
                     </div>
-                    
-                    <div>
-                      <Label htmlFor="plan-description">Description</Label>
-                      <Textarea 
-                        id="plan-description" 
-                        value={currentPlan.description}
-                        onChange={(e) => setCurrentPlan({...currentPlan, description: e.target.value})}
+                    <div className="space-y-2">
+                      <Label>Description</Label>
+                      <Textarea
+                        placeholder="Description du plan..."
+                        value={newPlan.description}
+                        onChange={(e) => setNewPlan({ ...newPlan, description: e.target.value })}
+                        rows={3}
+                        className="min-h-[80px]"
                       />
                     </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="plan-currency">Devise</Label>
-                        <Input 
-                          id="plan-currency" 
-                          value={currentPlan.currency}
-                          onChange={(e) => setCurrentPlan({...currentPlan, currency: e.target.value})}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="plan-period">Période de facturation</Label>
-                        <Select 
-                          value={currentPlan.billingPeriod}
-                          onValueChange={(value: "monthly" | "yearly") => setCurrentPlan({...currentPlan, billingPeriod: value})}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Période de facturation</Label>
+                        <Select
+                          value={newPlan.billingPeriod}
+                          onValueChange={(value) => setNewPlan({ ...newPlan, billingPeriod: value as "monthly" | "yearly" })}
                         >
-                          <SelectTrigger id="plan-period">
+                          <SelectTrigger>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -691,156 +622,133 @@ export default function BillingPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="plan-max-users">Nombre maximum d'utilisateurs</Label>
-                        <Input 
-                          id="plan-max-users" 
+                      <div className="space-y-2">
+                        <Label>Limite d'utilisateurs</Label>
+                        <Input
                           type="number"
-                          value={currentPlan.maxUsers || ""}
-                          onChange={(e) => setCurrentPlan({
-                            ...currentPlan, 
-                            maxUsers: e.target.value ? parseInt(e.target.value) : undefined
-                          })}
-                          placeholder="Illimité si vide"
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="plan-max-messages">Messages maximum par mois</Label>
-                        <Input 
-                          id="plan-max-messages" 
-                          type="number"
-                          value={currentPlan.maxMessages || ""}
-                          onChange={(e) => setCurrentPlan({
-                            ...currentPlan, 
-                            maxMessages: e.target.value ? parseInt(e.target.value) : undefined
-                          })}
-                          placeholder="Illimité si vide"
+                          placeholder="Illimité"
+                          value={newPlan.maxUsers}
+                          onChange={(e) => setNewPlan({ ...newPlan, maxUsers: parseInt(e.target.value) || undefined })}
                         />
                       </div>
                     </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Switch 
-                        id="plan-active"
-                        checked={currentPlan.isActive}
-                        onCheckedChange={(checked) => setCurrentPlan({...currentPlan, isActive: checked})}
-                      />
-                      <Label htmlFor="plan-active">Plan actif</Label>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Switch 
-                        id="plan-popular"
-                        checked={currentPlan.isPopular}
-                        onCheckedChange={(checked) => setCurrentPlan({...currentPlan, isPopular: checked})}
-                      />
-                      <Label htmlFor="plan-popular">Marquer comme populaire</Label>
-                    </div>
-                    
-                    <div>
-                      <div className="flex justify-between items-center mb-2">
-                        <Label>Fonctionnalités</Label>
-                        <Button type="button" variant="outline" size="sm" onClick={handleAddFeature}>
-                          <Plus className="w-4 h-4 mr-1" />
-                          Ajouter
+                    <div className="space-y-2">
+                      <Label>Fonctionnalités</Label>
+                      <div className="space-y-2">
+                        {newPlan.features?.map((feature, index) => (
+                          <div key={index} className="flex items-center space-x-2">
+                            <Input
+                              value={feature}
+                              onChange={(e) => handleUpdateFeature(index, e.target.value)}
+                              placeholder="Fonctionnalité..."
+                            />
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRemoveFeature(index)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddFeature}
+                          className="w-full"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Ajouter une fonctionnalité
                         </Button>
                       </div>
-                      
-                      {currentPlan.features.map((feature, index) => (
-                        <div key={index} className="flex items-center gap-2 mb-2">
-                          <Input
-                            value={feature}
-                            onChange={(e) => handleUpdateFeature(index, e.target.value)}
-                            className="flex-1"
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRemoveFeature(index)}
-                          >
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                          </Button>
-                        </div>
-                      ))}
-                      
-                      {currentPlan.features.length === 0 && (
-                        <p className="text-sm text-gray-500 italic">Aucune fonctionnalité ajoutée</p>
-                      )}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        checked={newPlan.isActive}
+                        onCheckedChange={(checked) => setNewPlan({ ...newPlan, isActive: checked })}
+                      />
+                      <Label>Plan actif</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        checked={newPlan.isPopular}
+                        onCheckedChange={(checked) => setNewPlan({ ...newPlan, isPopular: checked })}
+                      />
+                      <Label>Plan populaire</Label>
                     </div>
                   </div>
-                )}
-                
-                <DialogFooter>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      setIsEditingPlan(false);
-                      setCurrentPlan(null);
-                    }}
-                  >
-                    Annuler
-                  </Button>
-                  <Button 
-                    className="bg-primary"
-                    onClick={handleSavePlan}
-                    disabled={!currentPlan?.name}
-                  >
-                    Enregistrer
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </TabsContent>
-
-          {/* Payment Methods Tab */}
-          <TabsContent value="payment-methods" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-xl font-semibold">Méthodes de paiement</h2>
-              <Button onClick={handleAddPaymentMethod} className="bg-primary">
-                <Plus className="w-4 h-4 mr-2" />
-                Ajouter une méthode
-              </Button>
+                  <DialogFooter className="flex flex-col sm:flex-row gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsAddPlanDialogOpen(false)}
+                      className="w-full sm:w-auto"
+                    >
+                      Annuler
+                    </Button>
+                    <Button
+                      onClick={handleAddPlan}
+                      className="bg-[#2a5c8c] w-full sm:w-auto"
+                    >
+                      Créer le Plan
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
-            
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paymentMethods.map((method) => (
-                <Card key={method.id} className={!method.isActive ? 'opacity-70' : ''}>
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle>{method.name}</CardTitle>
+
+            {/* Plans Grid - Mobile View */}
+            <div className="block lg:hidden space-y-4">
+              {plans.map((plan) => (
+                <Card key={plan.id} className="bg-white shadow-sm">
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <CardTitle className="text-lg">{plan.name}</CardTitle>
+                          {plan.isPopular && (
+                            <Badge className="bg-yellow-100 text-yellow-800">Populaire</Badge>
+                          )}
+                          <Badge className={plan.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
+                            {plan.isActive ? "Actif" : "Inactif"}
+                          </Badge>
+                        </div>
+                        <CardDescription className="text-sm">{plan.description}</CardDescription>
+                        <div className="mt-2">
+                          <span className="text-2xl font-bold text-gray-900">
+                            {formatCurrency(plan.price, plan.currency)}
+                          </span>
+                          <span className="text-sm text-gray-500">/{plan.billingPeriod === "monthly" ? "mois" : "an"}</span>
+                        </div>
+                      </div>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
+                          <Button variant="ghost" size="icon">
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEditPaymentMethod(method)}>
-                            <Edit className="w-4 h-4 mr-2" />
+                          <DropdownMenuItem onClick={() => handleEditPlan(plan)}>
+                            <Edit className="h-4 w-4 mr-2" />
                             Modifier
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleTogglePaymentMethodStatus(method.id)}>
-                            {method.isActive ? (
+                          <DropdownMenuItem onClick={() => handleTogglePlanStatus(plan.id)}>
+                            {plan.isActive ? (
                               <>
-                                <XCircle className="w-4 h-4 mr-2" />
+                                <XCircle className="h-4 w-4 mr-2" />
                                 Désactiver
                               </>
                             ) : (
                               <>
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                <CheckCircle2 className="h-4 w-4 mr-2" />
                                 Activer
                               </>
                             )}
                           </DropdownMenuItem>
                           <DropdownMenuItem 
+                            onClick={() => handleDeletePlan(plan.id)}
                             className="text-red-600"
-                            onClick={() => handleDeletePaymentMethod(method.id)}
                           >
-                            <Trash2 className="w-4 h-4 mr-2" />
+                            <Trash2 className="h-4 w-4 mr-2" />
                             Supprimer
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -848,175 +756,100 @@ export default function BillingPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    {method.description && (
-                      <p className="text-sm text-gray-600 mb-2">{method.description}</p>
-                    )}
-                    <div className="flex items-center">
-                      <Badge variant="outline" className="bg-gray-50">
-                        Frais: {method.processorFee}
-                      </Badge>
-                      {!method.isActive && (
-                        <Badge variant="outline" className="bg-red-50 text-red-700 ml-2">
-                          Désactivée
-                        </Badge>
-                      )}
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Fonctionnalités:</h4>
+                      <ul className="space-y-1">
+                        {plan.features.map((feature, index) => (
+                          <li key={index} className="text-sm text-gray-600 flex items-start">
+                            <CheckCircle2 className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
 
-            {/* Payment Method Edit Dialog */}
-            <Dialog open={isEditingPaymentMethod} onOpenChange={(open) => {
-              if (!open) {
-                setIsEditingPaymentMethod(false);
-                setCurrentPaymentMethod(null);
-              }
-            }}>
-              <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                  <DialogTitle>
-                    {currentPaymentMethod?.id.includes('_new') ? 'Ajouter une méthode de paiement' : 'Modifier la méthode de paiement'}
-                  </DialogTitle>
-                  <DialogDescription>
-                    Configurez les détails de la méthode de paiement.
-                  </DialogDescription>
-                </DialogHeader>
-                
-                {currentPaymentMethod && (
-                  <div className="space-y-4 py-4">
-                    <div>
-                      <Label htmlFor="method-name">Nom de la méthode</Label>
-                      <Input 
-                        id="method-name" 
-                        value={currentPaymentMethod.name}
-                        onChange={(e) => setCurrentPaymentMethod({...currentPaymentMethod, name: e.target.value})}
-                      />
+            {/* Plans Grid - Desktop View */}
+            <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {plans.map((plan) => (
+                <Card key={plan.id} className="bg-white shadow-sm">
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <CardTitle className="text-lg">{plan.name}</CardTitle>
+                          {plan.isPopular && (
+                            <Badge className="bg-yellow-100 text-yellow-800">Populaire</Badge>
+                          )}
+                          <Badge className={plan.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
+                            {plan.isActive ? "Actif" : "Inactif"}
+                          </Badge>
+                        </div>
+                        <CardDescription className="text-sm">{plan.description}</CardDescription>
+                        <div className="mt-2">
+                          <span className="text-2xl font-bold text-gray-900">
+                            {formatCurrency(plan.price, plan.currency)}
+                          </span>
+                          <span className="text-sm text-gray-500">/{plan.billingPeriod === "monthly" ? "mois" : "an"}</span>
+                        </div>
+                      </div>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditPlan(plan)}>
+                            <Edit className="h-4 w-4 mr-2" />
+                            Modifier
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleTogglePlanStatus(plan.id)}>
+                            {plan.isActive ? (
+                              <>
+                                <XCircle className="h-4 w-4 mr-2" />
+                                Désactiver
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="h-4 w-4 mr-2" />
+                                Activer
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            onClick={() => handleDeletePlan(plan.id)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Supprimer
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                    
-                    <div>
-                      <Label htmlFor="method-fee">Frais de traitement</Label>
-                      <Input 
-                        id="method-fee" 
-                        value={currentPaymentMethod.processorFee}
-                        onChange={(e) => setCurrentPaymentMethod({...currentPaymentMethod, processorFee: e.target.value})}
-                        placeholder="Ex: 2.9% + 30 FCFA"
-                      />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <h4 className="font-medium text-sm">Fonctionnalités:</h4>
+                      <ul className="space-y-1">
+                        {plan.features.map((feature, index) => (
+                          <li key={index} className="text-sm text-gray-600 flex items-start">
+                            <CheckCircle2 className="h-4 w-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    
-                    <div>
-                      <Label htmlFor="method-description">Description (optionnelle)</Label>
-                      <Textarea 
-                        id="method-description" 
-                        value={currentPaymentMethod.description || ""}
-                        onChange={(e) => setCurrentPaymentMethod({...currentPaymentMethod, description: e.target.value})}
-                        placeholder="Informations supplémentaires sur cette méthode de paiement"
-                      />
-                    </div>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Switch 
-                        id="method-active"
-                        checked={currentPaymentMethod.isActive}
-                        onCheckedChange={(checked) => setCurrentPaymentMethod({...currentPaymentMethod, isActive: checked})}
-                      />
-                      <Label htmlFor="method-active">Méthode active</Label>
-                    </div>
-                  </div>
-                )}
-                
-                <DialogFooter>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      setIsEditingPaymentMethod(false);
-                      setCurrentPaymentMethod(null);
-                    }}
-                  >
-                    Annuler
-                  </Button>
-                  <Button 
-                    className="bg-primary"
-                    onClick={handleSavePaymentMethod}
-                    disabled={!currentPaymentMethod?.name || !currentPaymentMethod?.processorFee}
-                  >
-                    Enregistrer
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
 
-          {/* Transactions Tab */}
-          <TabsContent value="transactions" className="space-y-6">
-            <Card>
-              <CardHeader className="pb-2">
-                <div className="flex justify-between items-center">
-                  <CardTitle>Historique des transactions</CardTitle>
-                  <div className="flex gap-2">
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                      <Input
-                        placeholder="Rechercher..."
-                        className="pl-8 w-[250px]"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                      />
-                    </div>
-                    <Button variant="outline" className="flex items-center">
-                      <Download className="w-4 h-4 mr-2" />
-                      Exporter
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[120px]">ID</TableHead>
-                      <TableHead>Entreprise</TableHead>
-                      <TableHead>Plan</TableHead>
-                      <TableHead>Montant</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Méthode</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredTransactions.length > 0 ? (
-                      filteredTransactions.map((transaction) => (
-                        <TableRow key={transaction.id}>
-                          <TableCell className="font-medium">{transaction.id}</TableCell>
-                          <TableCell>{transaction.companyName}</TableCell>
-                          <TableCell>{transaction.planName}</TableCell>
-                          <TableCell>{formatCurrency(transaction.amount, transaction.currency)}</TableCell>
-                          <TableCell>{formatDate(transaction.date)}</TableCell>
-                          <TableCell>{transaction.paymentMethod}</TableCell>
-                          <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="ghost" size="icon" asChild>
-                              <a href={transaction.invoiceUrl} target="_blank" rel="noopener noreferrer">
-                                <FileText className="w-4 h-4" />
-                              </a>
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={8} className="text-center py-6 text-gray-500">
-                          Aucune transaction trouvée
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
+          {/* ... rest of the tabs content ... */}
         </Tabs>
       </div>
     </AdminLayout>

@@ -11,18 +11,40 @@ import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import type { Metadata } from "next/types"
 import gsap from "gsap"
-import { useRef, useEffect } from "react"
+import { useRef, useEffect, useState } from "react"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 export default function HomePage() {
     const containerRef = useRef<HTMLDivElement>(null)
     const sectionsRef = useRef<HTMLDivElement[]>([])
+    const [isMobile, setIsMobile] = useState(false)
+
+    // Détection mobile
+    useEffect(() => {
+        const checkMobile = () => {
+            setIsMobile(window.innerWidth < 768)
+        }
+
+        // Vérification initiale
+        checkMobile()
+
+        // Écouter les redimensionnements
+        window.addEventListener('resize', checkMobile)
+
+        // Nettoyage
+        return () => window.removeEventListener('resize', checkMobile)
+    }, [])
 
     useEffect(() => {
         gsap.registerPlugin(ScrollTrigger)
 
         // Configuration GSAP pour éviter les conflits
         gsap.set("*", { clearProps: "all" })
+
+        // Rafraîchir ScrollTrigger sur redimensionnement (important pour mobile)
+        ScrollTrigger.addEventListener("refreshInit", () => {
+            console.log("ScrollTrigger refreshing")
+        })
 
         // Initialisation du header
         gsap.set("header", { opacity: 0, y: -50 })
@@ -38,6 +60,17 @@ export default function HomePage() {
             if (!section) return
 
             const delay = index * 0.1
+            const isCta2 = section.classList.contains('cta2-section')
+            const isContact = section.classList.contains('contact-section')
+            const isPricing = section.classList.contains('pricing-section')
+
+            // Paramètres optimisés pour mobile
+            const mobileStartPosition = isMobile ? "top 95%" : "top 80%"
+
+            // Configuration spéciale pour sections problématiques
+            const startPosition = (isCta2 || isContact || isPricing) && isMobile
+                ? "top 98%"
+                : mobileStartPosition
 
             // Sélection des éléments à animer
             const titles = section.querySelectorAll("h1, h2, h3, h4, h5, h6")
@@ -56,8 +89,9 @@ export default function HomePage() {
                     stagger: 0.1,
                     scrollTrigger: {
                         trigger: section,
-                        start: "top 80%",
-                        toggleActions: "play none none reverse"
+                        start: startPosition,
+                        toggleActions: "play none none none",
+                        once: isMobile  // Sur mobile, jouer une seule fois l'animation
                     }
                 })
             }
@@ -74,8 +108,9 @@ export default function HomePage() {
                     ease: "power2.out",
                     scrollTrigger: {
                         trigger: section,
-                        start: "top 80%",
-                        toggleActions: "play none none reverse"
+                        start: startPosition,
+                        toggleActions: "play none none none",
+                        once: isMobile  // Sur mobile, jouer une seule fois l'animation
                     }
                 })
             }
@@ -92,8 +127,9 @@ export default function HomePage() {
                     ease: "back.out(1.7)",
                     scrollTrigger: {
                         trigger: section,
-                        start: "top 80%",
-                        toggleActions: "play none none reverse"
+                        start: startPosition,
+                        toggleActions: "play none none none",
+                        once: isMobile  // Sur mobile, jouer une seule fois l'animation
                     }
                 })
             }
@@ -102,7 +138,7 @@ export default function HomePage() {
         // Animation spécifique pour la section Features
         const phoneElements = document.querySelectorAll(".phone-animation")
         if (phoneElements.length > 0) {
-            gsap.set(phoneElements, { opacity: 0, x: 100 })
+            gsap.set(phoneElements, { opacity: 0, x: isMobile ? 50 : 100 })
             phoneElements.forEach(phone => {
                 gsap.to(phone, {
                     opacity: 1,
@@ -111,8 +147,9 @@ export default function HomePage() {
                     ease: "power2.out",
                     scrollTrigger: {
                         trigger: phone,
-                        start: "top 85%",
-                        toggleActions: "play none none reverse"
+                        start: isMobile ? "top 90%" : "top 85%",
+                        toggleActions: "play none none none",
+                        once: isMobile  // Sur mobile, jouer une seule fois l'animation
                     }
                 })
             })
@@ -130,8 +167,9 @@ export default function HomePage() {
                 ease: "power2.out",
                 scrollTrigger: {
                     trigger: ".pricing-section",
-                    start: "top 80%",
-                    toggleActions: "play none none reverse"
+                    start: isMobile ? "top 90%" : "top 80%",
+                    toggleActions: "play none none none",
+                    once: isMobile  // Sur mobile, jouer une seule fois l'animation
                 }
             })
         }
@@ -147,16 +185,23 @@ export default function HomePage() {
                 ease: "power2.out",
                 scrollTrigger: {
                     trigger: contactCard,
-                    start: "top 85%",
-                    toggleActions: "play none none reverse"
+                    start: isMobile ? "top 90%" : "top 85%",
+                    toggleActions: "play none none none",
+                    once: isMobile  // Sur mobile, jouer une seule fois l'animation
                 }
             })
         }
 
+        // Forcer le rafraîchissement des déclencheurs après un court délai
+        const refreshTimeout = setTimeout(() => {
+            ScrollTrigger.refresh(true)
+        }, 500)
+
         return () => {
             ScrollTrigger.getAll().forEach(trigger => trigger.kill())
+            clearTimeout(refreshTimeout)
         }
-    }, [])
+    }, [isMobile]) // Réexécuter lorsque isMobile change
 
     return (
         <div className="min-h-screen bg-white" ref={containerRef}>
@@ -180,7 +225,6 @@ export default function HomePage() {
                 }}
             >
                 <FeaturesSection />
-                <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* CTA Section 1 with blue background */}
@@ -207,13 +251,12 @@ export default function HomePage() {
 
             {/* CTA Section 2 */}
             <div
-                className="relative bg-blue-50/20"
+                className="relative bg-blue-50/20 cta2-section"
                 ref={el => {
                     if (el) sectionsRef.current[4] = el
                 }}
             >
                 <CtaSection2 />
-                <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* Pricing with background relief */}
@@ -229,7 +272,7 @@ export default function HomePage() {
 
             {/* Contact with white background */}
             <div
-                className="relative bg-white"
+                className="relative bg-white contact-section"
                 ref={el => {
                     if (el) sectionsRef.current[6] = el
                 }}

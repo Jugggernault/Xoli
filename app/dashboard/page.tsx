@@ -5,6 +5,7 @@ import { DashboardLayout } from "@/components/dashboard-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { MessageCircle, Users, TrendingUp, DollarSign, Clock, CheckCircle } from "lucide-react"
+import Link from "next/link"
 
 export default function DashboardPage() {
   const [timeRange, setTimeRange] = useState("7d")
@@ -109,20 +110,22 @@ export default function DashboardPage() {
         </div>
 
         {/* Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {metrics.map((metric, index) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {metrics.map((metric) => {
             const Icon = metric.icon
             return (
-              <Card key={index}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">{metric.title}</CardTitle>
-                  <Icon className={`h-4 w-4 ${metric.color}`} />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-gray-900">{metric.value}</div>
-                  <p className={`text-xs ${metric.change.startsWith("+") ? "text-green-600" : "text-red-600"}`}>
-                    {metric.change} par rapport à la période précédente
-                  </p>
+              <Card key={metric.title} className="bg-white shadow-sm">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-600">{metric.title}</p>
+                      <p className="text-2xl font-bold text-gray-900">{metric.value}</p>
+                      <p className="text-sm text-green-600">{metric.change}</p>
+                    </div>
+                    <div className={`p-3 rounded-lg bg-gray-50 ${metric.color}`}>
+                      <Icon className="h-6 w-6" />
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             )
@@ -167,22 +170,30 @@ export default function DashboardPage() {
               <CardDescription>Tâches courantes et raccourcis</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button className="w-full justify-start bg-[#2a5c8c] hover:bg-[#2a5c8c]/90">
-                <MessageCircle className="w-4 h-4 mr-2" />
-                Envoyer un Message Groupé
-              </Button>
-              <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                <Users className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                Ajouter un Contact
-              </Button>
-              <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                <TrendingUp className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                Voir les Analytiques
-              </Button>
-              <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                <Clock className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                Planifier un Message
-              </Button>
+              <Link href="/dashboard/broadcast">
+                <Button className="w-full justify-start bg-[#2a5c8c] hover:bg-[#2a5c8c]/90">
+                  <MessageCircle className="w-4 h-4 mr-2" />
+                  Envoyer un Message Groupé
+                </Button>
+              </Link>
+              <Link href="/dashboard/contacts">
+                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                  <Users className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                  Ajouter un Contact
+                </Button>
+              </Link>
+              <Link href="/dashboard/analytics">
+                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                  <TrendingUp className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                  Voir les Analytiques
+                </Button>
+              </Link>
+              <Link href="/dashboard/message-templates">
+                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                  <Clock className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                  Planifier un Message
+                </Button>
+              </Link>
             </CardContent>
           </Card>
         </div>
