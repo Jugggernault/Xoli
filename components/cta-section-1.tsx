@@ -2,94 +2,112 @@
 
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { MessageCircle, Zap, Users, BarChart3, Settings, Bot, Star, TrendingUp } from "lucide-react"
+import { ArrowRight, Sparkles, Star, Users, TrendingUp } from 'lucide-react'
 import Link from "next/link"
 
 export function CtaSection1() {
   return (
-      <section className="py-20 md:py-32 bg-gradient-to-br from-blue-50 via-white to-purple-50 relative overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-10 left-10 w-32 h-32 bg-[#2a5c8c] rounded-full blur-3xl"></div>
-          <div className="absolute bottom-10 right-10 w-40 h-40 bg-[#5a716a] rounded-full blur-3xl"></div>
+      <section className="relative py-20 md:py-32 bg-gradient-to-br from-primary via-primary to-secondary overflow-hidden">
+        {/* Background Elements */}
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-20 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-20 w-80 h-80 bg-white/5 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-pulse" style={{animationDelay: '2s'}}></div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="text-center max-w-4xl mx-auto">
+        {/* Floating Elements */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-20 left-[10%] w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center animate-float">
+            <Star className="w-8 h-8 text-white" />
+          </div>
+          <div className="absolute top-40 right-[15%] w-12 h-12 bg-white/10 backdrop-blur-sm rounded-xl flex items-center justify-center animate-float" style={{animationDelay: '1s'}}>
+            <Users className="w-6 h-6 text-white" />
+          </div>
+          <div className="absolute bottom-32 left-[20%] w-14 h-14 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center animate-float" style={{animationDelay: '2s'}}>
+            <TrendingUp className="w-7 h-7 text-white" />
+          </div>
+        </div>
 
-            {/* Floating Icons with animations - Hidden on mobile */}
-            <div className="relative">
-              {/* Only show a subset of floating icons on mobile */}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center max-w-5xl mx-auto">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-6 py-3 border border-white/30 shadow-lg mb-8">
+              <Sparkles className="w-4 h-4 text-white animate-pulse" />
+              <span className="text-sm font-semibold text-white">Rejoignez la révolution WhatsApp</span>
+            </div>
 
-              {/* Top Left */}
-              <div className="hidden md:flex absolute -top-8 -left-16 w-16 h-16 bg-white rounded-2xl shadow-lg items-center justify-center transform transition-transform animate-float1">
-                <MessageCircle className="w-8 h-8 text-[#2a5c8c]" />
-              </div>
+            {/* Main Headline */}
+            <h2 className="text-4xl sm:text-5xl md:text-7xl font-bold text-white mb-8 leading-tight">
+              Des millions de messages
+              <br />
+              <span className="text-white/90">automatisés avec succès</span>
+            </h2>
 
-              {/* Top Right */}
-              <div className="hidden md:flex absolute -top-12 -right-12 w-14 h-14 bg-white rounded-xl shadow-lg items-center justify-center transform transition-transform animate-float2">
-                <Bot className="w-7 h-7 text-[#5a716a]" />
-              </div>
+            <p className="text-xl sm:text-2xl text-white/90 mb-12 max-w-3xl mx-auto leading-relaxed">
+              Les entreprises développent leur activité sur <span className="font-bold text-white">XOLI</span> et
+              boostent leurs ventes grâce à notre réseau d'automatisation intelligent.
+            </p>
 
-              {/* Bottom Left */}
-              <div className="hidden md:flex absolute -bottom-8 -left-20 w-12 h-12 bg-white rounded-lg shadow-lg items-center justify-center transform transition-transform animate-float3">
-                <Zap className="w-6 h-6 text-blue-600" />
-              </div>
+            {/* CTA Section */}
+            <div className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-12">
+              <Link href="/signup" className="w-full sm:w-auto group">
+                <Button
+                    size="lg"
+                    className="relative bg-white text-primary hover:bg-white/95 px-10 py-6 text-xl rounded-2xl font-bold shadow-2xl hover:shadow-3xl transition-all duration-300 w-full sm:w-auto transform hover:scale-105 hover:-translate-y-1"
+                >
+                <span className="relative z-10 flex items-center gap-3">
+                  Commencer Gratuitement
+                  <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" />
+                </span>
+                </Button>
+              </Link>
 
-              {/* Bottom Right */}
-              <div className="hidden md:flex absolute -bottom-12 -right-16 w-18 h-18 bg-white rounded-2xl shadow-lg items-center justify-center transform transition-transform animate-float4">
-                <BarChart3 className="w-8 h-8 text-purple-600" />
-              </div>
+              <div className="flex flex-col sm:flex-row gap-4 items-center">
+                <Badge className="bg-white/20 text-white hover:bg-white/30 py-3 px-6 cursor-pointer rounded-full font-semibold text-base border border-white/30 transition-all duration-300 hover:scale-105 hover:shadow-lg backdrop-blur-sm">
+                  +10,000 Messages Par Jour
+                </Badge>
 
-              {/* Show only two key icons on small screens */}
-              <div className="absolute top-4 left-1/4 w-10 h-10 bg-white rounded-lg shadow-md flex items-center justify-center transform transition-transform animate-float5">
-                <Users className="w-5 h-5 text-orange-600" />
-              </div>
-
-              <div className="absolute bottom-4 right-1/4 w-12 h-12 bg-white rounded-xl shadow-md flex items-center justify-center transform transition-transform animate-float6">
-                <Settings className="w-6 h-6 text-green-600" />
-              </div>
-
-              {/* These are only visible on larger screens */}
-              <div className="hidden lg:flex absolute top-8 right-1/3 w-8 h-8 bg-white rounded-lg shadow-md items-center justify-center transform transition-transform animate-float7">
-                <Star className="w-4 h-4 text-yellow-600" />
-              </div>
-
-              <div className="hidden lg:flex absolute bottom-8 left-1/3 w-10 h-10 bg-white rounded-xl shadow-md items-center justify-center transform transition-transform animate-float8">
-                <TrendingUp className="w-5 h-5 text-red-600" />
-              </div>
-
-              {/* Main Content - better spacing on mobile */}
-              <div className="relative z-20">
-                <h2 className="text-3xl sm:text-4xl md:text-6xl font-bold text-gray-900 mb-4 md:mb-6 leading-tight">
-                  Des millions de messages
-                  <span className="text-[#2a5c8c] ml-1">automatisés avec succès</span>
-                </h2>
-
-                <p className="text-lg sm:text-xl text-gray-600 mb-6 md:mb-8 max-w-2xl mx-auto">
-                  Les entreprises développent leur activité sur XOLI et
-                  boostent leurs ventes grâce à notre réseau d'automatisation.
-                </p>
-
-                <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                  <Link href="/signup" className="w-full sm:w-auto">
-                    <Button
-                        size="lg"
-                        className="bg-gray-900 hover:bg-gray-800 text-white px-6 sm:px-8 py-3 sm:py-4 text-lg rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all w-full sm:w-auto"
-                    >
-                      Commencer Gratuitement →
-                    </Button>
-                  </Link>
-
-                  <Badge className="mt-4 sm:mt-0 bg-orange-100 text-orange-700 hover:bg-orange-200 py-2 px-4 cursor-pointer">
-                    +10,000 Messages Par Jour
-                  </Badge>
+                <div className="flex items-center gap-3 text-sm text-white/80">
+                  <div className="flex -space-x-2">
+                    <div className="w-10 h-10 bg-gradient-to-r from-blue-400 to-blue-500 rounded-full border-2 border-white shadow-lg"></div>
+                    <div className="w-10 h-10 bg-gradient-to-r from-green-400 to-green-500 rounded-full border-2 border-white shadow-lg"></div>
+                    <div className="w-10 h-10 bg-gradient-to-r from-purple-400 to-purple-500 rounded-full border-2 border-white shadow-lg"></div>
+                    <div className="w-10 h-10 bg-gradient-to-r from-orange-400 to-orange-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-xs font-bold text-white">
+                      +5k
+                    </div>
+                  </div>
+                  <span className="ml-2 font-medium">entreprises actives</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Trust Indicators */}
+            <div className="flex flex-wrap justify-center items-center gap-8 text-sm text-white/80">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span>Démarrage en 2 minutes</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" style={{animationDelay: '0.5s'}}></div>
+                <span>Sans engagement</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
+                <span>Support 24/7</span>
               </div>
             </div>
           </div>
         </div>
+
+        <style jsx>{`
+        @keyframes float {
+          0%, 100% { transform: translateY(0px) rotate(0deg); }
+          50% { transform: translateY(-20px) rotate(2deg); }
+        }
+        .animate-float {
+          animation: float 6s ease-in-out infinite;
+        }
+      `}</style>
       </section>
   )
 }
-

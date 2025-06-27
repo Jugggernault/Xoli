@@ -9,10 +9,11 @@ import { PricingSection } from "@/components/pricing-section"
 import { ContactSection } from "@/components/contact-section"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
-import type { Metadata } from "next/types"
 import gsap from "gsap"
 import { useRef, useEffect, useState } from "react"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { BenefitsSection } from "@/components/benefit"
+import {HowItWorksSection} from "@/components/how-it-work";
 
 export default function HomePage() {
     const containerRef = useRef<HTMLDivElement>(null)
@@ -209,7 +210,6 @@ export default function HomePage() {
 
             {/* Hero with smooth transition */}
             <div
-                className="relative bg-gradient-to-br from-blue-50 to-white overflow-hidden"
                 ref={el => {
                     if (el) sectionsRef.current[0] = el
                 }}
@@ -219,7 +219,6 @@ export default function HomePage() {
 
             {/* Features section with subtle background */}
             <div
-                className="relative bg-gray-50/20"
                 ref={el => {
                     if (el) sectionsRef.current[1] = el
                 }}
@@ -227,31 +226,28 @@ export default function HomePage() {
                 <FeaturesSection />
             </div>
 
+            <HowItWorksSection/>
+
             {/* CTA Section 1 with blue background */}
             <div
-                className="relative bg-blue-50/30"
                 ref={el => {
                     if (el) sectionsRef.current[2] = el
                 }}
             >
                 <CtaSection1 />
-                <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* Testimonials with subtle background */}
             <div
-                className="relative bg-gray-50/30"
                 ref={el => {
                     if (el) sectionsRef.current[3] = el
                 }}
             >
                 <TestimonialsSection />
-                <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* CTA Section 2 */}
             <div
-                className="relative bg-blue-50/20 cta2-section"
                 ref={el => {
                     if (el) sectionsRef.current[4] = el
                 }}
@@ -259,20 +255,19 @@ export default function HomePage() {
                 <CtaSection2 />
             </div>
 
+            <BenefitsSection />
+
             {/* Pricing with background relief */}
             <div
-                className="relative bg-gradient-to-br from-blue-50/30 to-purple-50/30 pricing-section"
                 ref={el => {
                     if (el) sectionsRef.current[5] = el
                 }}
             >
                 <PricingSection />
-                <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-b from-transparent to-white"></div>
             </div>
 
             {/* Contact with white background */}
             <div
-                className="relative bg-white contact-section"
                 ref={el => {
                     if (el) sectionsRef.current[6] = el
                 }}
