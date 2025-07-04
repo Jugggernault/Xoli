@@ -86,16 +86,16 @@ export function HowItWorksSection() {
   }, [])
 
   return (
-    <section ref={sectionRef} className="py-20 md:py-32 bg-white relative">
+    <section ref={sectionRef} className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-white relative">
       {/* Header */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center mb-20">
         <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
           <CheckCircle className="w-4 h-4 text-primary animate-pulse" />
           <span className="text-sm font-semibold text-gray-700">Simple et Efficace</span>
         </div>
-        <h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-          Comment ça
-          <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">Marche ?</span>
+        <h2 className="text-xl md:text-3xl font-bold text-gray-900 mb-6 leading-tight">
+          Comment ça{" "}
+          <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Marche ?</span>
         </h2>
         <p className="text-xl text-gray-600 max-w-3xl mx-auto">
           Trois étapes simples pour transformer votre communication WhatsApp et automatiser votre service client.

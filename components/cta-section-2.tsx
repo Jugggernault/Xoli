@@ -6,7 +6,7 @@ import Link from "next/link"
 
 export function CtaSection2() {
   return (
-      <section className="py-20 md:py-32 bg-gradient-to-br from-blue-50 via-white to-purple-50 relative overflow-hidden">
+      <section className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-blue-50 via-white to-purple-50 relative overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
           <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full blur-3xl animate-pulse"></div>
@@ -18,14 +18,14 @@ export function CtaSection2() {
             {/* Left Content */}
             <div className="space-y-8">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-full px-6 py-3 border border-white/20 shadow-lg">
+              <div className="inline-flex items-center gap-2 bg-gradient-to-r rounded-full px-6 py-3 border border-primary/20 bg-white/80 backdrop-blur-sm">
                 <Sparkles className="w-4 h-4 text-primary animate-pulse" />
                 <span className="text-sm font-semibold text-gray-700">Prêt en 2 minutes</span>
               </div>
 
               {/* Main Content */}
               <div className="space-y-6">
-                <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 leading-tight">
+                <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-gray-900 leading-tight">
                   Automatisez votre
                   <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">
                   service client 24/7
@@ -74,10 +74,7 @@ export function CtaSection2() {
 
                   <div className="flex items-center gap-3 text-gray-600">
                     <span className="text-lg font-semibold">Dès 50 000 FCFA/mois</span>
-                    <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                      <span className="text-sm">Sans engagement</span>
-                    </div>
+                    
                   </div>
                 </div>
               </div>

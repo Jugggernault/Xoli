@@ -8,12 +8,62 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { MessageCircle, ChevronRight, ChevronLeft, Upload, Check } from "lucide-react"
+import { Header } from "@/components/header"
+import { Footer } from "@/components/footer"
 
 const steps = [
   { id: 1, title: "Informations de l'Entreprise", description: "Parlez-nous de votre entreprise" },
   { id: 2, title: "Détails de l'Entreprise", description: "Téléchargez des documents et un catalogue" },
   { id: 3, title: "Configuration Terminée", description: "Votre compte est prêt !" },
 ]
+
+type SignupStepsProps = {
+  steps: { id: number; title: string; description: string }[];
+  currentStep: number;
+};
+
+function SignupSteps({ steps, currentStep }: SignupStepsProps) {
+  return (
+    <div className="mb-8">
+      <div className="flex items-center justify-between" aria-label="Étapes d'inscription">
+        {steps.map((step, index) => {
+          const isCompleted = currentStep > step.id;
+          const isActive = currentStep === step.id;
+          return (
+            <div key={step.id} className="flex items-center">
+              <div
+                className={[
+                  "flex-shrink-0 flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors",
+                  isCompleted
+                    ? "bg-[#2a5c8c] border-[#2a5c8c] text-white"
+                    : isActive
+                    ? "bg-white border-[#2a5c8c] text-[#2a5c8c]"
+                    : "bg-gray-200 border-gray-200 text-gray-600"
+                ].join(" ")}
+                aria-current={isActive ? "step" : undefined}
+                aria-label={step.title}
+              >
+                {isCompleted ? <Check className="w-5 h-5" /> : <span>{step.id}</span>}
+              </div>
+              {index < steps.length - 1 && (
+                <div
+                  className={[
+                    "max-w-[60px] w-full h-1 mx-4 transition-colors",
+                    currentStep > step.id ? "bg-[#2a5c8c]" : "bg-gray-200"
+                  ].join(" ")}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-4 text-center">
+        <h2 className="text-xl font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
+        <p className="text-gray-600">{steps[currentStep - 1].description}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function SignupPage() {
   const [currentStep, setCurrentStep] = useState(1)
@@ -68,31 +118,11 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-white">
-      <div className="container mx-auto px-4 py-8">
+       <Header />
+      <div className="container mt-10 mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto">
           {/* Progress Steps */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between">
-              {steps.map((step, index) => (
-                <div key={step.id} className="flex items-center">
-                  <div
-                    className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                      currentStep >= step.id ? "bg-[#2a5c8c] text-white" : "bg-gray-200 text-gray-600"
-                    }`}
-                  >
-                    {currentStep > step.id ? <Check className="w-5 h-5" /> : <span>{step.id}</span>}
-                  </div>
-                  {index < steps.length - 1 && (
-                    <div className={`w-full h-1 mx-4 ${currentStep > step.id ? "bg-[#2a5c8c]" : "bg-gray-200"}`} />
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 text-center">
-              <h2 className="text-xl font-semibold text-gray-900">{steps[currentStep - 1].title}</h2>
-              <p className="text-gray-600">{steps[currentStep - 1].description}</p>
-            </div>
-          </div>
+          <SignupSteps steps={steps} currentStep={currentStep} />
 
           {/* Form */}
           <div className="bg-white rounded-2xl shadow-xl p-8">
@@ -353,6 +383,7 @@ export default function SignupPage() {
           )}
         </div>
       </div>
+      <Footer/>
     </div>
   )
 }

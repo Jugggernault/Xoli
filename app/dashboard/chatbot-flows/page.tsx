@@ -113,7 +113,7 @@ export default function ChatbotFlowsPage() {
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   const onConnect = useCallback(
-    (params: Connection) => setEdges((eds) => addEdge(params, eds)),
+    (params: Connection) => setEdges((eds: Edge[]) => addEdge(params, eds)),
     [setEdges]
   )
 
@@ -132,12 +132,12 @@ export default function ChatbotFlowsPage() {
         condition: type === "condition" ? "Entrez votre condition ici..." : "",
       },
     }
-    setNodes((nds) => [...nds, newNode])
+    setNodes((nds: Node[]) => [...nds, newNode])
   }
 
   const updateNodeData = (nodeId: string, newData: any) => {
-    setNodes((nds) =>
-      nds.map((node) =>
+    setNodes((nds: Node[]) =>
+      nds.map((node: Node) =>
         node.id === nodeId ? { ...node, data: { ...node.data, ...newData } } : node
       )
     )
@@ -284,7 +284,7 @@ export default function ChatbotFlowsPage() {
                           size="sm"
                           className="text-red-600 hover:text-red-700"
                           onClick={() => {
-                            setNodes((nds) => nds.filter((n) => n.id !== selectedNode.id))
+                            setNodes((nds: Node[]) => nds.filter((n: Node) => n.id !== selectedNode.id))
                             setSelectedNode(null)
                           }}
                         >

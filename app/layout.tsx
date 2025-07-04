@@ -19,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={montserrat.className}>
-      <body >{children}</body>
+      <body className="">{children}</body>
     </html>
   )
 }

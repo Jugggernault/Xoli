@@ -5,7 +5,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Send, Quote, Star } from "lucide-react"
 
 export function ContactSection() {
@@ -46,14 +45,14 @@ export function ContactSection() {
   return (
       <section
           id="contact"
-          className="py-20 md:py-32 bg-gradient-to-br from-gray-50 via-white to-blue-50 relative overflow-hidden"
+          className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-white via-gray-50 to-blue-50 relative overflow-hidden"
       >
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
           {/* Section Header */}
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+            <h2 className="text-2xl md:text-4xl font-bold text-gray-900 mb-6 leading-tight">
               Boostez Votre
-              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">
+              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
               Succès Commercial
             </span>
             </h2>
@@ -162,15 +161,6 @@ export function ContactSection() {
                           />
                         </div>
                       </div>
-                      <Input
-                          name="jobTitle"
-                          type="text"
-                          placeholder="Poste *"
-                          value={formData.jobTitle}
-                          onChange={handleInputChange}
-                          className="h-12 rounded-xl border-gray-300 focus:border-primary focus:ring-primary"
-                          required
-                      />
                     </div>
 
                     {/* Contact Information */}
@@ -190,7 +180,7 @@ export function ContactSection() {
                       <div className="flex gap-2">
                         <Select
                             value={formData.countryCode}
-                            onValueChange={(value) => handleSelectChange("countryCode", value)}
+                            onValueChange={(value: string) => handleSelectChange("countryCode", value)}
                         >
                           <SelectTrigger className="w-24 h-12 rounded-xl border-gray-300">
                             <SelectValue />
@@ -231,7 +221,7 @@ export function ContactSection() {
 
                         <Select
                             value={formData.businessLocation}
-                            onValueChange={(value) => handleSelectChange("businessLocation", value)}
+                            onValueChange={(value: string) => handleSelectChange("businessLocation", value)}
                         >
                           <SelectTrigger className="h-12 rounded-xl border-gray-300">
                             <SelectValue placeholder="Localisation de votre entreprise *" />
@@ -247,7 +237,7 @@ export function ContactSection() {
 
                         <Select
                             value={formData.businessSize}
-                            onValueChange={(value) => handleSelectChange("businessSize", value)}
+                            onValueChange={(value: string) => handleSelectChange("businessSize", value)}
                         >
                           <SelectTrigger className="h-12 rounded-xl border-gray-300">
                             <SelectValue placeholder="Taille de votre entreprise" />
@@ -268,7 +258,7 @@ export function ContactSection() {
                       <div className="space-y-4">
                         <Select
                             value={formData.productInterest}
-                            onValueChange={(value) => handleSelectChange("productInterest", value)}
+                            onValueChange={(value: string) => handleSelectChange("productInterest", value)}
                         >
                           <SelectTrigger className="h-12 rounded-xl border-gray-300">
                             <SelectValue placeholder="Quels services vous intéressent ? *" />
@@ -284,7 +274,7 @@ export function ContactSection() {
 
                         <Select
                             value={formData.hearAbout}
-                            onValueChange={(value) => handleSelectChange("hearAbout", value)}
+                            onValueChange={(value: string) => handleSelectChange("hearAbout", value)}
                         >
                           <SelectTrigger className="h-12 rounded-xl border-gray-300">
                             <SelectValue placeholder="Comment avez-vous entendu parler de nous ?" />
@@ -302,13 +292,14 @@ export function ContactSection() {
 
                     {/* Consent */}
                     <div className="flex items-start space-x-3">
-                      <Checkbox
+                      <input
                           id="marketing-consent"
+                          type="checkbox"
                           checked={formData.marketingConsent}
-                          onCheckedChange={(checked) =>
-                              setFormData((prev) => ({ ...prev, marketingConsent: checked as boolean }))
+                          onChange={(e) =>
+                              setFormData((prev) => ({ ...prev, marketingConsent: e.target.checked }))
                           }
-                          className="mt-1"
+                          className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary focus:ring-2"
                       />
                       <label htmlFor="marketing-consent" className="text-sm text-gray-600 leading-relaxed">
                         J'accepte de recevoir des communications marketing de XOLI concernant leurs produits, services,
@@ -317,7 +308,7 @@ export function ContactSection() {
                     </div>
 
                     {/* Submit Button */}
-                    <div className="pt-4">
+                    <div className="">
                       <Button
                           type="submit"
                           className="w-full bg-gradient-to-r from-primary to-secondary hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white py-4 text-lg font-semibold rounded-2xl"

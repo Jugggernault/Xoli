@@ -136,16 +136,16 @@ export function FeaturesSection() {
   const currentFeature = features[activeFeature]
 
   return (
-    <section id="features" className="py-20 md:py-32 bg-gradient-to-br from-gray-50 via-white to-blue-50">
+    <section id="features" className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-gray-50 via-white to-blue-50">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-full px-6 py-3 border border-white/20 shadow-lg mb-6">
+          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
             <Sparkles className="w-4 h-4 text-primary animate-pulse" />
             <span className="text-sm font-semibold text-gray-700">Fonctionnalités Avancées</span>
           </div>
-          <h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-            Automatisation
-            <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">
+          <h2 className="text-xl md:text-3xl font-bold text-gray-900 mb-6 leading-tight">
+            Automatisation{" "}
+            <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent ">
               Intelligente
             </span>
           </h2>
@@ -156,21 +156,12 @@ export function FeaturesSection() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-20 items-start max-w-7xl mx-auto">
-          <div className="space-y-80 relative">
-            {/* First Path: Feature 1 to Feature 2 */}
-            <div className="absolute left-8 top-0 h-80 w-1 bg-gradient-to-b from-primary to-secondary opacity-30">
-              {/* Animated dots on the first path */}
-              <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rounded-full animate-pulse"></div>
-              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-secondary rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
-              <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rounded-full animate-pulse" style={{animationDelay: '2s'}}></div>
-            </div>
-
-            {/* Second Path: Feature 2 to Feature 3 */}
-            <div className="absolute left-8 top-80 h-80 w-1 bg-gradient-to-b from-secondary to-primary opacity-30">
-              {/* Animated dots on the second path */}
-              <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-secondary rounded-full animate-pulse"></div>
-              <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-primary rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
-              <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-secondary rounded-full animate-pulse" style={{animationDelay: '2s'}}></div>
+          <div className="space-y-20 relative">
+            {/* Connection Line */}
+            <div className="absolute left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-primary via-secondary to-primary opacity-20">
+              {/* Animated dots with better positioning */}
+              <div className="absolute top-1/3 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-primary rounded-full animate-pulse shadow-lg"></div>
+              <div className="absolute top-2/3 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-secondary rounded-full animate-pulse shadow-lg" style={{animationDelay: '1.5s'}}></div>
             </div>
 
             {features.map((feature, idx) => (
@@ -225,7 +216,7 @@ export function FeaturesSection() {
             ))}
 
             <div className="pt-16">
-              <Button className={`bg-gradient-to-r ${currentFeature.color} hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white px-10 py-6 text-xl font-bold rounded-3xl shadow-xl`}>
+              <Button className={`bg-gradient-to-r ${currentFeature.color} hover:scale-105 transition-all duration-300 text-white px-10 py-6 text-xl font-bold rounded-3xl`}>
                 <span className="flex items-center gap-3">
                   Essayer Maintenant
                   <ArrowRight className="w-6 h-6" />
@@ -234,7 +225,7 @@ export function FeaturesSection() {
             </div>
           </div>
 
-          <div className="lg:block hidden sticky top-20 self-start">
+          <div className="lg:block hidden sticky top-16 self-start">
             <div className="relative w-72 h-[500px] mx-auto">
               <div className="relative z-10 transform transition-transform duration-500 hover:scale-105">
                 <IPhoneMockup screenWidth={260} screenType={"island"} frameColor={"#1a1a1a"}>

@@ -541,7 +541,7 @@ export default function CompanyPage() {
                       <Label>Catégorie</Label>
                       <Select
                         value={editingCatalogItem ? editingCatalogItem.category : newCatalogItem.category}
-                        onValueChange={(value) => {
+                        onValueChange={(value: string) => {
                           if (editingCatalogItem) {
                             setEditingCatalogItem({ ...editingCatalogItem, category: value })
                           } else {

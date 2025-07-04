@@ -226,8 +226,6 @@ export default function HomePage() {
                 <FeaturesSection />
             </div>
 
-            <HowItWorksSection/>
-
             {/* CTA Section 1 with blue background */}
             <div
                 ref={el => {
@@ -236,6 +234,20 @@ export default function HomePage() {
             >
                 <CtaSection1 />
             </div>
+
+            <HowItWorksSection/>
+
+            {/* Pricing with background relief 
+            <div
+                ref={el => {
+                    if (el) sectionsRef.current[5] = el
+                }}
+            >
+                <PricingSection />
+            </div>*/}
+
+            <BenefitsSection />
+
 
             {/* Testimonials with subtle background */}
             <div
@@ -254,18 +266,7 @@ export default function HomePage() {
             >
                 <CtaSection2 />
             </div>
-
-            <BenefitsSection />
-
-            {/* Pricing with background relief */}
-            <div
-                ref={el => {
-                    if (el) sectionsRef.current[5] = el
-                }}
-            >
-                <PricingSection />
-            </div>
-
+            
             {/* Contact with white background */}
             <div
                 ref={el => {

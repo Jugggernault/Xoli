@@ -72,7 +72,7 @@ export function BenefitsSection() {
     }, [])
 
     return (
-        <section ref={sectionRef} className="py-20 md:py-32 bg-white relative overflow-hidden">
+        <section ref={sectionRef} className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-white relative overflow-hidden">
             {/* Background Pattern */}
             <div className="absolute inset-0 opacity-5">
                 <div
@@ -86,11 +86,11 @@ export function BenefitsSection() {
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
                 {/* Section Header */}
                 <div className="text-center mb-20">
-                    <h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-                        Pourquoi Choisir
-                        <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">
-              XOLI ?
-            </span>
+                    <h2 className="text-2xl md:text-4xl font-bold text-gray-900 mb-6 leading-tight">
+                        Pourquoi Choisir{" "}
+                        <span className="bg-gradient-to-r mt-2 from-primary to-secondary bg-clip-text text-transparent">
+                            XOLI ?
+                        </span>
                     </h2>
                     <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
                         Des résultats concrets qui transforment votre business et ravissent vos clients.
@@ -149,7 +149,7 @@ export function BenefitsSection() {
                     ))}
                 </div>
 
-                {/* Bottom CTA */}
+                {/* Bottom CTA 
                 <div className="text-center mt-20">
                     <div className="inline-flex items-center gap-4 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-2xl px-8 py-6 border border-primary/20">
                         <div className="text-2xl">🚀</div>
@@ -159,6 +159,7 @@ export function BenefitsSection() {
                         </div>
                     </div>
                 </div>
+                */}
             </div>
         </section>
     )

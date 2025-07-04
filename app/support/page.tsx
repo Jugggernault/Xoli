@@ -79,8 +79,8 @@ export default function SupportPage() {
       <Header />
 
       {/* Hero Section */}
-      <section className="pt-20 pb-16 bg-gradient-to-br from-gray-50 to-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-gray-50 to-white">
+        <div className="container mx-auto">
           <div className="text-center max-w-4xl mx-auto">
             <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">Comment pouvons-nous vous aider ?</h1>
             <p className="text-xl text-gray-600 mb-8">
@@ -104,7 +104,7 @@ export default function SupportPage() {
 
       {/* Contact Options */}
       <section className="py-16">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto">
           <div className="grid md:grid-cols-3 gap-8 mb-16">
             <Card className="text-center">
               <CardHeader>
@@ -186,7 +186,7 @@ export default function SupportPage() {
 
       {/* Contact Form */}
       <section className="py-16">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="container mx-auto">
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-bold text-gray-900 mb-4">Besoin d'aide supplémentaire ?</h2>

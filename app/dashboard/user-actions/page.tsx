@@ -336,14 +336,14 @@ export default function UserActionsPage() {
             <p className="text-sm sm:text-base text-gray-600">Gérez les actions disponibles dans le chat et les demandes utilisateurs</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            {/*<Button
               variant="outline"
               size="icon"
               onClick={() => setIsNotificationsEnabled(!isNotificationsEnabled)}
               className={isNotificationsEnabled ? "text-[#2a5c8c]" : "text-gray-400"}
             >
               {isNotificationsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-            </Button>
+            </Button>*/}
             <Button variant="outline" size="sm" className="flex items-center space-x-2">
               <History className="h-4 w-4" />
               <span className="hidden sm:inline">Historique</span>
@@ -356,7 +356,7 @@ export default function UserActionsPage() {
               <DialogTrigger asChild>
                 <Button className="bg-[#2a5c8c] flex items-center space-x-2" size="sm">
                   <Plus className="h-4 w-4" />
-                  <span>Nouvelle Action</span>
+                  Nouvelle Action
                 </Button>
               </DialogTrigger>
               <DialogContent className="w-[95vw] max-w-[500px] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
@@ -378,7 +378,7 @@ export default function UserActionsPage() {
                     </div>
                     <div className="space-y-2">
                       <Label>Catégorie</Label>
-                      <Select value={newAction.category} onValueChange={(value) => setNewAction({ ...newAction, category: value })}>
+                      <Select value={newAction.category} onValueChange={(value: string) => setNewAction({ ...newAction, category: value })}>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionner une catégorie" />
                         </SelectTrigger>
@@ -404,7 +404,7 @@ export default function UserActionsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Priorité</Label>
-                      <Select value={newAction.priority} onValueChange={(value) => setNewAction({ ...newAction, priority: value })}>
+                      <Select value={newAction.priority} onValueChange={(value: string) => setNewAction({ ...newAction, priority: value })}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
@@ -419,7 +419,7 @@ export default function UserActionsPage() {
                       <Label>Nécessite approbation</Label>
                       <Select 
                         value={newAction.requiresApproval ? "true" : "false"} 
-                        onValueChange={(value) => setNewAction({ ...newAction, requiresApproval: value === "true" })}
+                        onValueChange={(value: string) => setNewAction({ ...newAction, requiresApproval: value === "true" })}
                       >
                         <SelectTrigger>
                           <SelectValue />

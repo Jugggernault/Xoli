@@ -1,7 +1,7 @@
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
-import { MessageCircle, Target, Users, Zap } from "lucide-react"
+import { MessageCircle, Target, Users, Zap, ArrowRight, Star, TrendingUp, Shield, Building, MessageSquare, Clock } from "lucide-react"
 import Link from "next/link"
 
 const team = [
@@ -62,13 +62,22 @@ export default function AboutPage() {
       <Header />
 
       {/* Hero Section */}
-      <section className="pt-20 pb-16 bg-gradient-to-br from-gray-50 to-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br relative overflow-hidden">
+        {/* Background Elements 
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-br from-blue-400/20 via-blue-500/15 to-blue-600/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-20 w-80 h-80 bg-gradient-to-tl from-blue-400/20 via-blue-500/15 to-cyan-600/10 rounded-full blur-3xl animate-pulse" style={{animationDelay: '2s'}}></div>
+        </div>*/}
+        
+        <div className="container mx-auto z-10">
           <div className="text-center max-w-4xl mx-auto">
-            <h1 className="text-4xl md:text-6xl font-bold text-[#2a5c8c] mb-6">
-              Transformer la Communication d'Entreprise
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+              Transformer la{" "}
+              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent inline">
+                Communication d'Entreprise
+              </span> 
             </h1>
-            <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-600 mb-4 max-w-2xl mx-auto">
               Nous avons pour mission de rendre l'automatisation WhatsApp accessible à toutes les entreprises, en les
               aidant à établir des relations clients plus solides grâce à une conversation intelligente.
             </p>
@@ -76,25 +85,40 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Mission & Vision */}
+      {/* Mission & Vision 
       <section className="py-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-[#2a5c8c] mb-6">Notre Mission</h2>
-              <p className="text-lg text-gray-600 mb-6">
+        </div>
+      </section>
+
+      {/* Mission & Vision Cards */}
+      <section className="py-20 bg-gradient-to-br from-gray-50 to-blue-50">
+        <div className="container mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
+            {/* Mission Card */}
+            <div className="bg-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform">
+              <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl flex items-center justify-center mb-6">
+                <Target className="w-8 h-8 text-white" />
+              </div>
+              <h2 className="text-3xl font-bold text-gray-900 mb-6">Notre Mission</h2>
+              <p className="text-lg text-gray-600 leading-relaxed mb-6">
                 Démocratiser la communication d'entreprise en fournissant des outils d'automatisation WhatsApp puissants
                 et faciles à utiliser qui aident les entreprises de toutes tailles à offrir des expériences client
                 exceptionnelles.
               </p>
-              <p className="text-lg text-gray-600">
+              <p className="text-gray-600 leading-relaxed">
                 Nous pensons que chaque entreprise mérite d'avoir accès à des outils de communication de qualité
                 entreprise, quelle que soit sa taille ou son expertise technique.
               </p>
             </div>
-            <div className="bg-[#5a716a]/10 rounded-2xl p-8">
-              <h3 className="text-2xl font-bold text-[#2a5c8c] mb-4">Notre Vision</h3>
-              <p className="text-gray-600">
+
+            {/* Vision Card */}
+            <div className="bg-white rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform">
+              <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mb-6">
+                <TrendingUp className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-3xl font-bold text-gray-900 mb-6">Notre Vision</h3>
+              <p className="text-lg text-gray-600 leading-relaxed">
                 Un monde où les entreprises peuvent se concentrer sur ce qu'elles font de mieux tandis que
                 l'automatisation intelligente gère la communication client de manière transparente, créant des liens
                 significatifs à grande échelle.
@@ -105,12 +129,13 @@ export default function AboutPage() {
       </section>
 
       {/* Values */}
-      <section className="py-20 bg-gray-50">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-white">
+        <div className="container mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-[#2a5c8c] mb-4">Nos Valeurs</h2>
+            
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Les Principes Qui Nous Guident</h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Les principes qui guident tout ce que nous faisons
+              Les fondements de notre culture et de notre approche
             </p>
           </div>
 
@@ -118,12 +143,14 @@ export default function AboutPage() {
             {values.map((value, index) => {
               const Icon = value.icon
               return (
-                <div key={index} className="bg-white rounded-xl p-6 text-center">
-                  <div className="w-12 h-12 bg-[#2a5c8c] rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <Icon className="w-6 h-6 text-white" />
+                <div key={index} className="group">
+                  <div className="bg-white rounded-2xl p-6 text-center duration-500 transform ">
+                    <div className={`w-16 h-16 bg-gradient-to-r bg-[#2a5c8c] rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110`}>
+                      <Icon className="w-8 h-8 text-white" />
+                    </div>
+                    <h3 className="text-xl font-bold text-gray-900 mb-4">{value.title}</h3>
+                    <p className="text-gray-600 leading-relaxed">{value.description}</p>
                   </div>
-                  <h3 className="text-lg font-semibold text-[#2a5c8c] mb-3">{value.title}</h3>
-                  <p className="text-gray-600">{value.description}</p>
                 </div>
               )
             })}
@@ -132,10 +159,14 @@ export default function AboutPage() {
       </section>
 
       {/* Team */}
-      <section className="py-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-gradient-to-br from-gray-50 to-blue-50">
+        <div className="container">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-[#2a5c8c] mb-4">Rencontrez Notre Équipe</h2>
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-full px-6 py-3 border border-blue-500/20 mb-6">
+              <Users className="w-4 h-4 text-blue-600" />
+              <span className="text-sm font-semibold text-gray-700">Notre Équipe</span>
+            </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Rencontrez Notre Équipe</h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">Les personnes passionnées derrière XOLI</p>
           </div>
 
@@ -158,7 +189,7 @@ export default function AboutPage() {
 
       {/* CTA */}
       <section className="py-20 bg-[#2a5c8c]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="container mx-auto text-center">
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Prêt à Transformer Votre Entreprise ?</h2>
           <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
             Rejoignez les milliers d'entreprises qui utilisent déjà XOLI pour automatiser leur communication

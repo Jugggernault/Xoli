@@ -611,7 +611,7 @@ export default function BillingPage() {
                         <Label>Période de facturation</Label>
                         <Select
                           value={newPlan.billingPeriod}
-                          onValueChange={(value) => setNewPlan({ ...newPlan, billingPeriod: value as "monthly" | "yearly" })}
+                          onValueChange={(value: string) => setNewPlan({ ...newPlan, billingPeriod: value as "monthly" | "yearly" })}
                         >
                           <SelectTrigger>
                             <SelectValue />
@@ -665,14 +665,14 @@ export default function BillingPage() {
                     <div className="flex items-center space-x-2">
                       <Switch
                         checked={newPlan.isActive}
-                        onCheckedChange={(checked) => setNewPlan({ ...newPlan, isActive: checked })}
+                        onCheckedChange={(checked: boolean) => setNewPlan({ ...newPlan, isActive: checked })}
                       />
                       <Label>Plan actif</Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Switch
                         checked={newPlan.isPopular}
-                        onCheckedChange={(checked) => setNewPlan({ ...newPlan, isPopular: checked })}
+                        onCheckedChange={(checked: boolean) => setNewPlan({ ...newPlan, isPopular: checked })}
                       />
                       <Label>Plan populaire</Label>
                     </div>
