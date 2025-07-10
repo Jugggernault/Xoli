@@ -110,11 +110,6 @@ export function TestimonialsSection() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
           {/* Section Header */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
-              <Users className="w-4 h-4 text-primary" />
-              <span className="text-xs font-semibold text-gray-700">Témoignages Clients</span>
-            </div>
-
             <h2 className="text-xl md:text-3xl font-bold text-gray-900 mb-4 leading-tight">
               Ils Nous Font{" "}
               <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">

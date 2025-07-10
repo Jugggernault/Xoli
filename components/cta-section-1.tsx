@@ -20,11 +20,11 @@ export function CtaSection1() {
             <Link href="/signup">
               <Button
                 size="lg"
-                className="relative bg-primary text-white hover:bg-primary/90 px-8 py-4 text-lg rounded-xl font-bold shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
+                className="relative bg-primary text-white hover:bg-primary/90 px-4 md:px-8 py-3 md:py-4 text-base md:text-lg rounded-xl font-bold shadow-2xl hover:shadow-3xl transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
               >
                 <span className="relative z-10 flex items-center gap-2">
                   Commencer Gratuitement
-                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 md:w-5 h-4 md:h-5 transition-transform group-hover:translate-x-1" />
                 </span>
               </Button>
             </Link>

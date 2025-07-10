@@ -109,21 +109,21 @@ export function Footer() {
           </div>
 
           {/* Newsletter Section */}
-          <div className="bg-white/5 backdrop-blur-sm rounded-3xl p-8 mb-12 border border-white/10">
-            <div className="grid md:grid-cols-2 gap-8 items-center">
-              <div>
-                <h3 className="text-2xl font-bold text-white mb-4">Restez informé</h3>
-                <p className="text-gray-300">
+          <div className="bg-white/5 backdrop-blur-sm rounded-2xl md:rounded-3xl p-4 md:p-6 lg:p-8 mb-8 md:mb-12 border border-white/10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 lg:gap-8 items-center">
+              <div className="text-center md:text-left">
+                <h3 className="text-xl md:text-2xl font-bold text-white mb-2 md:mb-4">Restez informé</h3>
+                <p className="text-gray-300 text-sm md:text-base">
                   Recevez les dernières actualités, conseils et mises à jour produit directement dans votre boîte mail.
                 </p>
               </div>
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-2 md:gap-4">
                 <input
                     type="email"
                     placeholder="Votre adresse email"
-                    className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:border-primary"
+                    className="flex-1 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:border-primary text-sm md:text-base"
                 />
-                <button className="px-6 py-3 bg-primary rounded-xl font-semibold hover:scale-105 transition-transform duration-300">
+                <button className="px-4 md:px-6 py-2 md:py-3 bg-primary rounded-lg md:rounded-xl font-semibold hover:scale-105 transition-transform duration-300 text-sm md:text-base whitespace-nowrap">
                   S'abonner
                 </button>
               </div>
@@ -134,7 +134,7 @@ export function Footer() {
           <div className="border-t border-white/10 pt-8">
             <div className="flex flex-col md:flex-row justify-between items-center gap-4">
               <div className="text-gray-300">
-                © 2024 XOLI. Tous droits réservés.
+                © 2025 XOLI. Tous droits réservés.
               </div>
               <div className="flex space-x-8">
                 <Link href="/privacy" className="text-gray-300 hover:text-white transition-colors">

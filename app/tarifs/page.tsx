@@ -199,7 +199,7 @@ export default function TarifsPage() {
     return (
         <>
             <Header />
-            <div>
+            <div className={"pt-10 md:pt-0"}>
                 <PricingSection />
             </div>
             <Footer />

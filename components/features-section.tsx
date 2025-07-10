@@ -14,17 +14,15 @@ const IPhoneMockup = dynamic(
 const features = [
   {
     id: 1,
-    title: "IA Conversationnelle Avancée",
-    subtitle: "Réponses intelligentes basées sur votre expertise",
-    description:
-      "Notre IA analyse votre base de connaissances et génère des réponses contextuelles personnalisées pour chaque client, 24h/24 et 7j/7.",
-    icon: <Zap className="w-6 h-6" />,
-    color: "from-blue-500 to-primary",
-    gradient: "bg-gradient-to-br from-blue-50 to-primary/10",
+    title: "IA Conversationnelle",
+    subtitle: "Réponses automatiques 24h/24",
+    description: "Votre assistant virtuel répond à vos clients instantanément, même la nuit.",
+    color: "from-primary to-primary-dark",
+    gradient: "bg-gradient-to-br from-primary/5 to-primary/10",
     points: [
-      "Apprentissage continu de votre business",
-      "Réponses contextuelles en temps réel",
-      "Intégration native avec vos systèmes",
+      "Réponses instantanées",
+      "Toujours disponible",
+      "S'améliore avec le temps",
     ],
     phoneContent: {
       title: "Assistant IA",
@@ -33,57 +31,53 @@ const features = [
         { type: "received", text: "Bonjour, j'aimerais connaître vos services" },
         {
           type: "sent",
-          text: "Bonjour ! Je suis ravi de vous aider. Nous proposons des solutions d'automatisation WhatsApp pour les entreprises. Quel est votre secteur d'activité ?",
+          text: "Bonjour ! Je peux vous aider avec nos solutions WhatsApp. Quel est votre secteur ?",
         },
         { type: "received", text: "Je gère un restaurant" },
         {
           type: "sent",
-          text: "Parfait ! Pour les restaurants, nous pouvons automatiser les réservations, les commandes à emporter et le service client. Souhaitez-vous une démonstration ?",
+          text: "Parfait ! Nous automatisons les réservations et commandes. Intéressé par une démo ?",
         },
       ],
     },
   },
   {
     id: 2,
-    title: "Flux Conversationnels Intelligents",
-    subtitle: "Guidez vos clients vers la conversion",
-    description:
-      "Créez des parcours personnalisés avec notre éditeur visuel intuitif. Chaque interaction guide naturellement vers l'achat ou la réservation.",
-    icon: <Users className="w-6 h-6" />,
-    color: "from-secondary to-green-500",
-    gradient: "bg-gradient-to-br from-green-50 to-secondary/10",
-    points: ["Éditeur drag-and-drop visuel", "Branchements conditionnels avancés", "Boutons et menus interactifs"],
+    title: "Ventes Automatiques",
+    subtitle: "Convertit vos visiteurs en clients",
+    description: "Guidez automatiquement vos prospects vers l'achat sans intervention humaine.",
+    color: "from-secondary to-primary",
+    gradient: "bg-gradient-to-br from-secondary/5 to-primary/10",
+    points: ["Plus de ventes", "Zéro effort", "Résultats garantis"],
     phoneContent: {
       title: "Flux Intelligent",
       interface: "smartFlow",
       messages: [
         { type: "received", text: "Je veux commander un taxi" },
-        { type: "sent", text: "🚗 Parfait ! Où souhaitez-vous être pris en charge ?" },
+        { type: "sent", text: "🚗 Où souhaitez-vous être pris en charge ?" },
         { type: "received", text: "Aéroport de Cotonou" },
-        { type: "sent", text: "📍 Aéroport noté. Quelle est votre destination ?" },
+        { type: "sent", text: "📍 Destination ?" },
         { type: "received", text: "Centre-ville" },
-        { type: "sent", text: "✅ Course confirmée ! Un chauffeur sera là dans 10 minutes. Coût estimé: 3000 FCFA" },
+        { type: "sent", text: "✅ Taxi confirmé ! Arrivée dans 10 min. Coût: 3000 FCFA" },
       ],
     },
   },
   {
     id: 3,
-    title: "Sécurité & Conformité",
-    subtitle: "Protection maximale de vos données",
-    description:
-      "Sécurité de niveau entreprise avec chiffrement de bout en bout, conformité RGPD et contrôles d'accès granulaires pour protéger vos données sensibles.",
-    icon: <Shield className="w-6 h-6" />,
-    color: "from-purple-500 to-pink-500",
-    gradient: "bg-gradient-to-br from-purple-50 to-pink-50",
-    points: ["Chiffrement AES-256 de bout en bout", "Conformité RGPD et ISO 27001", "Audit de sécurité en temps réel"],
+    title: "100% Sécurisé",
+    subtitle: "Vos données protégées",
+    description: "Sécurité bancaire pour protéger vos conversations et données clients.",
+    color: "from-primary-dark to-secondary",
+    gradient: "bg-gradient-to-br from-primary/10 to-secondary/5",
+    points: ["Protection maximale", "Conformité RGPD", "Zéro risque"],
     phoneContent: {
       title: "Sécurité",
       interface: "security",
       messages: [
-        { type: "system", text: "🔒 Connexion sécurisée établie" },
+        { type: "system", text: "🔒 Connexion sécurisée" },
         { type: "system", text: "🛡️ Chiffrement activé" },
-        { type: "system", text: "✅ Conformité RGPD vérifiée" },
-        { type: "system", text: "📊 Audit de sécurité: OK" },
+        { type: "system", text: "✅ Conformité RGPD OK" },
+        { type: "system", text: "📊 Audit sécurité validé" },
       ],
     },
   },
@@ -138,10 +132,6 @@ export function FeaturesSection() {
     <section id="features" className="px-8 md:px-12 lg:px-16 py-20 md:py-32">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
-            <Sparkles className="w-4 h-4 text-primary animate-pulse" />
-            <span className="text-sm font-semibold text-gray-700">Fonctionnalités Avancées</span>
-          </div>
           <h2 className="text-xl md:text-3xl font-bold text-gray-900 mb-6 leading-tight">
             Automatisation{" "}
             <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent ">
@@ -155,7 +145,7 @@ export function FeaturesSection() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-20 items-start max-w-7xl mx-auto">
-          <div className="space-y-96 relative">
+          <div className="space-y-24 md:space-y-96 relative">
             {/* Connection Line */}
 
             {features.map((feature, idx) => (
@@ -164,26 +154,20 @@ export function FeaturesSection() {
                   ref={(el) => {
                     featureRefs.current[idx] = el
                   }}
-                  className={`relative p-8 rounded-3xl border-2 transition-all duration-500 ease-out bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20 shadow-lg ${centeredFeatures.includes(idx) ? 'scale-105' : 'scale-100'}`}
+                  className={`relative p-4 md:p-8 rounded-3xl border-2 transition-all duration-500 ease-out bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20 shadow-lg ${centeredFeatures.includes(idx) ? 'scale-105' : 'scale-100'}`}
                 >
                   {/* Removed indicator dot */}
 
                   <div className="flex items-start space-x-6">
-                    <div className="p-4 rounded-2xl bg-primary shadow-xl flex-shrink-0 transition-transform duration-500 text-white">
-                      {feature.icon}
-                    </div>
-
                     <div className="flex-1">
-                      <h3 className="text-2xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                      <p className="text-gray-600 mb-6 text-lg">{feature.subtitle}</p>
-                      <p className="text-gray-700 leading-relaxed text-base">{feature.description}</p>
-                      <div className="space-y-3 mt-4">
+                      <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2 md:mb-3">{feature.title}</h3>
+                      <p className="text-gray-600 mb-4 md:mb-6 text-base md:text-lg">{feature.subtitle}</p>
+                      <p className="text-gray-700 leading-relaxed text-sm md:text-base">{feature.description}</p>
+                      <div className="space-y-2 md:space-y-3 mt-3 md:mt-4">
                         {feature.points.map((point, i) => (
-                          <div key={i} className="flex items-center gap-4">
-                            <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-lg">
-                              <Check className="w-3 h-3 text-white" />
-                            </div>
-                            <span className="text-gray-600 font-medium">{point}</span>
+                          <div key={i} className="flex items-center gap-3 md:gap-4">
+                            <div className="w-2 h-2 rounded-full bg-primary"></div>
+                            <span className="text-gray-600 font-medium text-sm md:text-base">{point}</span>
                           </div>
                         ))}
                       </div>
@@ -191,17 +175,17 @@ export function FeaturesSection() {
                   </div>
                   {/* Render a line after each card except the last, as a child of the card */}
                   {idx < features.length - 1 && (
-                    <div className="absolute left-1/2 top-full transform -translate-x-1/2 w-1 h-96 bg-gradient-to-b from-primary via-secondary to-primary opacity-20 z-0" />
+                    <div className="absolute left-1/2 top-full transform -translate-x-1/2 w-1 h-12 md:h-96 bg-gradient-to-b from-primary via-secondary to-primary opacity-20 z-0" />
                   )}
                 </div>
               </React.Fragment>
             ))}
 
-            <div className="pt-16">
-              <Button className="bg-primary hover:scale-105 transition-all duration-300 text-white px-10 py-6 text-xl font-bold rounded-3xl">
-                <span className="flex items-center gap-3">
+            <div className="pt-8 md:pt-16">
+              <Button className="bg-primary hover:scale-105 transition-all duration-300 text-white px-6 md:px-10 py-4 md:py-6 text-lg md:text-xl font-bold rounded-xl w-full md:w-auto">
+                <span className="flex items-center gap-3 justify-center">
                   Essayer Maintenant
-                  <ArrowRight className="w-6 h-6" />
+                  <ArrowRight className="w-5 md:w-6 h-5 md:h-6" />
                 </span>
               </Button>
             </div>
@@ -214,7 +198,7 @@ export function FeaturesSection() {
                   <div className="w-full h-full flex flex-col bg-white overflow-hidden">
                     <div className="bg-primary px-4 py-4 flex items-center space-x-3 shadow-xl">
                       <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg">
-                        <div className="text-white text-sm">{currentFeature.icon}</div>
+                        <div className="text-white text-sm font-bold">XL</div>
                       </div>
                       <div>
                         <div className="text-white font-bold text-sm">{currentFeature.phoneContent.title}</div>

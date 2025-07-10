@@ -11,7 +11,6 @@ export function ContactSection() {
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
-    jobTitle: "",
     email: "",
     phone: "",
     countryCode: "+33",
@@ -45,37 +44,37 @@ export function ContactSection() {
   return (
       <section
           id="contact"
-          className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-white via-blue-50 to-primary/10 relative overflow-hidden"
+          className="px-4 md:px-8 lg:px-16 py-12 md:py-20 lg:py-32 bg-gradient-to-br from-white via-primary/5 to-secondary/10 relative overflow-hidden"
       >
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
           {/* Section Header */}
-          <div className="text-center mb-16">
-            <h2 className="text-2xl md:text-4xl font-bold text-primary mb-6 leading-tight">
+          <div className="text-center mb-8 md:mb-16">
+            <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-primary mb-4 md:mb-6 leading-tight">
               Boostez Votre
-              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent block">
               Succès Commercial
             </span>
             </h2>
-            <p className="text-xl text-secondary max-w-3xl mx-auto leading-relaxed">
+            <p className="text-base md:text-xl text-secondary max-w-3xl mx-auto leading-relaxed">
               Transformez votre communication WhatsApp dès aujourd'hui
             </p>
           </div>
 
           {/* Main Contact Card */}
           <div className="max-w-7xl mx-auto">
-            <div className="bg-white rounded-3xl shadow-2xl overflow-hidden border border-primary/10">
-              <div className="grid lg:grid-cols-2 min-h-[800px]">
+            <div className="bg-white rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden border border-primary/10">
+              <div className="grid lg:grid-cols-2">
                 {/* Left Side - Dark Section */}
-                <div className="bg-primary p-8 lg:p-12 flex flex-col justify-center relative overflow-hidden">
+                <div className="bg-primary p-4 md:p-6 lg:p-8 xl:p-12 flex flex-col justify-center relative overflow-hidden order-2 lg:order-1">
                   {/* Background Pattern */}
                   <div className="absolute inset-0 opacity-10">
-                    <div className="absolute top-20 left-20 w-64 h-64 bg-gradient-to-r from-primary/30 to-secondary/30 rounded-full blur-3xl"></div>
-                    <div className="absolute bottom-20 right-20 w-48 h-48 bg-gradient-to-l from-secondary/30 to-primary/30 rounded-full blur-3xl"></div>
+                    <div className="absolute top-10 md:top-20 left-10 md:left-20 w-32 md:w-64 h-32 md:h-64 bg-gradient-to-r from-primary/30 to-secondary/30 rounded-full blur-3xl"></div>
+                    <div className="absolute bottom-10 md:bottom-20 right-10 md:right-20 w-24 md:w-48 h-24 md:h-48 bg-gradient-to-l from-secondary/30 to-primary/30 rounded-full blur-3xl"></div>
                   </div>
 
-                  <div className="relative z-10 space-y-8">
+                  <div className="relative z-10 space-y-6 md:space-y-8">
                     <div>
-                      <h3 className="text-3xl lg:text-4xl font-bold text-white mb-6 leading-tight">
+                      <h3 className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-white mb-4 md:mb-6 leading-tight">
                         BOOSTEZ VOTRE
                         <br />
                         SUCCÈS COMMERCIAL
@@ -85,59 +84,57 @@ export function ContactSection() {
                     </div>
 
                     {/* Testimonial */}
-                    <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-                      <Quote className="w-8 h-8 text-primary mb-4" />
-                      <blockquote className="text-white/90 text-lg leading-relaxed mb-6">
+                    <div className="bg-white/10 backdrop-blur-sm rounded-xl md:rounded-2xl p-4 md:p-6 border border-white/20">
+                      <Quote className="w-6 md:w-8 h-6 md:h-8 text-white mb-3 md:mb-4" />
+                      <blockquote className="text-white/90 text-sm md:text-base lg:text-lg leading-relaxed mb-4 md:mb-6">
                         "Nous sommes ravis de notre partenariat avec XOLI pour automatiser notre service client WhatsApp.
-                        Leur solution nous permet d'offrir une expérience client exceptionnelle 24h/24, tout en libérant
-                        notre équipe pour se concentrer sur les ventes. Ensemble, nous construisons l'avenir de la
-                        communication d'entreprise."
+                        Leur solution nous permet d'offrir une expérience client exceptionnelle 24h/24."
                       </blockquote>
 
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center">
-                          <span className="text-white font-bold text-lg">M</span>
+                      <div className="flex items-center gap-3 md:gap-4">
+                        <div className="w-10 md:w-12 h-10 md:h-12 bg-gradient-to-r from-secondary to-primary rounded-full flex items-center justify-center">
+                          <span className="text-white font-bold text-base md:text-lg">M</span>
                         </div>
                         <div>
-                          <div className="text-white font-semibold">Marie Dubois</div>
-                          <div className="text-white/70 text-sm">Directrice Marketing, TechCorp</div>
+                          <div className="text-white font-semibold text-sm md:text-base">Marie Dubois</div>
+                          <div className="text-white/70 text-xs md:text-sm">Directrice Marketing, TechCorp</div>
                         </div>
                       </div>
 
                       {/* Rating */}
-                      <div className="flex items-center gap-1 mt-4">
+                      <div className="flex items-center gap-1 mt-3 md:mt-4">
                         {[...Array(5)].map((_, i) => (
-                            <Star key={i} className="w-4 h-4 text-yellow-400 fill-current" />
+                            <Star key={i} className="w-3 md:w-4 h-3 md:h-4 text-yellow-400 fill-current" />
                         ))}
-                        <span className="text-white/70 text-sm ml-2">5/5 - Excellent</span>
+                        <span className="text-white/70 text-xs md:text-sm ml-2">5/5 - Excellent</span>
                       </div>
                     </div>
 
                     {/* Trust Indicators */}
-                    <div className="grid grid-cols-3 gap-4 pt-4">
+                    <div className="grid grid-cols-3 gap-3 md:gap-4 pt-2 md:pt-4">
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-white">10k+</div>
-                        <div className="text-white/70 text-sm">Clients</div>
+                        <div className="text-lg md:text-xl lg:text-2xl font-bold text-white">10k+</div>
+                        <div className="text-white/70 text-xs md:text-sm">Clients</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-white">99.9%</div>
-                        <div className="text-white/70 text-sm">Uptime</div>
+                        <div className="text-lg md:text-xl lg:text-2xl font-bold text-white">99.9%</div>
+                        <div className="text-white/70 text-xs md:text-sm">Uptime</div>
                       </div>
                       <div className="text-center">
-                        <div className="text-2xl font-bold text-white">24/7</div>
-                        <div className="text-white/70 text-sm">Support</div>
+                        <div className="text-lg md:text-xl lg:text-2xl font-bold text-white">24/7</div>
+                        <div className="text-white/70 text-xs md:text-sm">Support</div>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Right Side - Form Section */}
-                <div className="p-8 lg:p-12 bg-primary/5">
-                  <form onSubmit={handleSubmit} className="space-y-6 h-full flex flex-col">
+                <div className="p-4 md:p-6 lg:p-8 xl:p-12 bg-primary/5 order-1 lg:order-2">
+                  <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4 lg:space-y-6 h-full flex flex-col">
                     {/* Personal Information */}
                     <div>
-                      <h4 className="text-lg font-semibold text-primary mb-4">Parlez-nous de vous</h4>
-                      <div className="grid grid-cols-2 gap-4 mb-4">
+                      <h4 className="text-sm md:text-base lg:text-lg font-semibold text-primary mb-2 md:mb-3 lg:mb-4">Parlez-nous de vous</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 lg:gap-4 mb-2 md:mb-3 lg:mb-4">
                         <div>
                           <Input
                               name="firstName"
@@ -145,7 +142,7 @@ export function ContactSection() {
                               placeholder="Prénom *"
                               value={formData.firstName}
                               onChange={handleInputChange}
-                              className="h-12 rounded-xl border-primary/20 focus:border-primary focus:ring-primary"
+                              className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 focus:border-primary focus:ring-primary text-xs md:text-sm lg:text-base px-2 md:px-3"
                               required
                           />
                         </div>
@@ -156,7 +153,7 @@ export function ContactSection() {
                               placeholder="Nom *"
                               value={formData.lastName}
                               onChange={handleInputChange}
-                              className="h-12 rounded-xl border-primary/20 focus:border-primary focus:ring-primary"
+                              className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 focus:border-primary focus:ring-primary text-xs md:text-sm lg:text-base px-2 md:px-3"
                               required
                           />
                         </div>
@@ -165,24 +162,24 @@ export function ContactSection() {
 
                     {/* Contact Information */}
                     <div>
-                      <h4 className="text-lg font-semibold text-primary mb-4">Comment vous joindre ?</h4>
-                      <div className="mb-4">
+                      <h4 className="text-sm md:text-base lg:text-lg font-semibold text-primary mb-2 md:mb-3 lg:mb-4">Comment vous joindre ?</h4>
+                      <div className="mb-2 md:mb-3 lg:mb-4">
                         <Input
                             name="email"
                             type="email"
                             placeholder="Email *"
                             value={formData.email}
                             onChange={handleInputChange}
-                            className="h-12 rounded-xl border-primary/20 focus:border-primary focus:ring-primary"
+                            className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 focus:border-primary focus:ring-primary text-xs md:text-sm lg:text-base px-2 md:px-3"
                             required
                         />
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1 md:gap-2">
                         <Select
                             value={formData.countryCode}
                             onValueChange={(value: string) => handleSelectChange("countryCode", value)}
                         >
-                          <SelectTrigger className="w-24 h-12 rounded-xl border-primary/20">
+                          <SelectTrigger className="w-16 md:w-20 lg:w-24 h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 text-xs md:text-sm lg:text-base px-1 md:px-2">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -199,7 +196,7 @@ export function ContactSection() {
                             placeholder="Téléphone *"
                             value={formData.phone}
                             onChange={handleInputChange}
-                            className="flex-1 h-12 rounded-xl border-primary/20 focus:border-primary focus:ring-primary"
+                            className="flex-1 h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 focus:border-primary focus:ring-primary text-xs md:text-sm lg:text-base px-2 md:px-3"
                             required
                         />
                       </div>
@@ -207,15 +204,15 @@ export function ContactSection() {
 
                     {/* Business Information */}
                     <div>
-                      <h4 className="text-lg font-semibold text-primary mb-4">Votre entreprise</h4>
-                      <div className="space-y-4">
+                      <h4 className="text-sm md:text-base lg:text-lg font-semibold text-primary mb-2 md:mb-3 lg:mb-4">Votre entreprise</h4>
+                      <div className="space-y-2 md:space-y-3 lg:space-y-4">
                         <Input
                             name="companyName"
                             type="text"
                             placeholder="Nom de l'entreprise *"
                             value={formData.companyName}
                             onChange={handleInputChange}
-                            className="h-12 rounded-xl border-primary/20 focus:border-primary focus:ring-primary"
+                            className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 focus:border-primary focus:ring-primary text-xs md:text-sm lg:text-base px-2 md:px-3"
                             required
                         />
 
@@ -223,7 +220,7 @@ export function ContactSection() {
                             value={formData.businessLocation}
                             onValueChange={(value: string) => handleSelectChange("businessLocation", value)}
                         >
-                          <SelectTrigger className="h-12 rounded-xl border-primary/20">
+                          <SelectTrigger className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 text-xs md:text-sm lg:text-base px-2 md:px-3">
                             <SelectValue placeholder="Localisation de votre entreprise *" />
                           </SelectTrigger>
                           <SelectContent>
@@ -239,7 +236,7 @@ export function ContactSection() {
                             value={formData.businessSize}
                             onValueChange={(value: string) => handleSelectChange("businessSize", value)}
                         >
-                          <SelectTrigger className="h-12 rounded-xl border-primary/20">
+                          <SelectTrigger className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 text-xs md:text-sm lg:text-base px-2 md:px-3">
                             <SelectValue placeholder="Taille de votre entreprise" />
                           </SelectTrigger>
                           <SelectContent>
@@ -254,13 +251,13 @@ export function ContactSection() {
 
                     {/* Additional Information */}
                     <div>
-                      <h4 className="text-lg font-semibold text-primary mb-4">En savoir plus</h4>
-                      <div className="space-y-4">
+                      <h4 className="text-sm md:text-base lg:text-lg font-semibold text-primary mb-2 md:mb-3 lg:mb-4">En savoir plus</h4>
+                      <div className="space-y-2 md:space-y-3 lg:space-y-4">
                         <Select
                             value={formData.productInterest}
                             onValueChange={(value: string) => handleSelectChange("productInterest", value)}
                         >
-                          <SelectTrigger className="h-12 rounded-xl border-primary/20">
+                          <SelectTrigger className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 text-xs md:text-sm lg:text-base px-2 md:px-3">
                             <SelectValue placeholder="Quels services vous intéressent ? *" />
                           </SelectTrigger>
                           <SelectContent>
@@ -276,7 +273,7 @@ export function ContactSection() {
                             value={formData.hearAbout}
                             onValueChange={(value: string) => handleSelectChange("hearAbout", value)}
                         >
-                          <SelectTrigger className="h-12 rounded-xl border-primary/20">
+                          <SelectTrigger className="h-9 md:h-10 lg:h-12 rounded-lg border-primary/20 text-xs md:text-sm lg:text-base px-2 md:px-3">
                             <SelectValue placeholder="Comment avez-vous entendu parler de nous ?" />
                           </SelectTrigger>
                           <SelectContent>
@@ -291,7 +288,7 @@ export function ContactSection() {
                     </div>
 
                     {/* Consent */}
-                    <div className="flex items-start space-x-3">
+                    <div className="flex items-start space-x-2">
                       <input
                           id="marketing-consent"
                           type="checkbox"
@@ -299,30 +296,30 @@ export function ContactSection() {
                           onChange={(e) =>
                               setFormData((prev) => ({ ...prev, marketingConsent: e.target.checked }))
                           }
-                          className="mt-1 h-4 w-4 rounded border-primary/20 text-primary focus:ring-primary focus:ring-2"
+                          className="mt-0.5 h-3 w-3 md:h-4 md:w-4 rounded border-primary/20 text-primary focus:ring-primary focus:ring-2"
                       />
-                      <label htmlFor="marketing-consent" className="text-sm text-secondary leading-relaxed">
+                      <label htmlFor="marketing-consent" className="text-xs md:text-sm text-secondary leading-relaxed">
                         J'accepte de recevoir des communications marketing de XOLI concernant leurs produits, services,
                         formations, événements et contenus.
                       </label>
                     </div>
 
                     {/* Submit Button */}
-                    <div className="">
+                    <div className="pt-1 md:pt-2 lg:pt-4">
                       <Button
                           type="submit"
-                          className="w-full bg-primary hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white py-4 text-lg font-semibold rounded-2xl"
+                          className="w-full bg-primary hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white py-2 md:py-3 lg:py-4 text-sm md:text-base lg:text-lg font-semibold rounded-lg md:rounded-xl lg:rounded-2xl"
                           size="lg"
                       >
                       <span className="flex items-center justify-center gap-2">
                         Envoyer la Demande
-                        <Send className="w-5 h-5" />
+                        <Send className="w-3 md:w-4 lg:w-5 h-3 md:h-4 lg:h-5" />
                       </span>
                       </Button>
                     </div>
 
                     {/* Privacy Notice */}
-                    <p className="text-xs text-secondary text-center">
+                    <p className="text-xs text-secondary text-center leading-relaxed">
                       En soumettant ce formulaire, j'ai lu et j'accepte la{" "}
                       <a href="/privacy" className="text-primary hover:underline">
                         Politique de Confidentialité
@@ -337,4 +334,3 @@ export function ContactSection() {
       </section>
   )
 }
- 
