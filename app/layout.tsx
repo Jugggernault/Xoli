@@ -6,6 +6,9 @@ import React from "react";
 export const metadata: Metadata = {
   title: "Accueil - XOLI",
   description: "Automatisez vos conversations WhatsApp et boostez votre service client.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 }
 const montserrat = Poppins({
   subsets: ['latin'],

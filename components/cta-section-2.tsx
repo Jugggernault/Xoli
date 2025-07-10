@@ -63,7 +63,7 @@ export function CtaSection2() {
                   <Link href="/signup" className="group">
                     <Button
                         size="lg"
-                        className="bg-gradient-to-r from-primary to-secondary hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white px-8 py-4 text-lg font-semibold rounded-2xl w-full sm:w-auto"
+                        className="bg-primary hover:shadow-2xl hover:scale-105 transition-all duration-300 text-white px-8 py-4 text-lg font-semibold rounded-2xl w-full sm:w-auto"
                     >
                     <span className="flex items-center gap-2">
                       Commencer Gratuitement
@@ -84,7 +84,7 @@ export function CtaSection2() {
             <div className="flex justify-center lg:justify-end">
               <div className="relative max-w-full">
                 {/* Main Card */}
-                <div className="w-80 sm:w-96 h-96 sm:h-[450px] bg-gradient-to-br from-primary via-primary to-secondary rounded-3xl p-8 text-white shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
+                <div className="w-80 sm:w-96 h-96 sm:h-[450px] bg-primary rounded-3xl p-8 text-white shadow-2xl transform rotate-2 hover:rotate-0 transition-all duration-500 hover:scale-105">
                   {/* Header */}
                   <div className="flex justify-between items-start mb-8">
                     <div>
@@ -137,11 +137,6 @@ export function CtaSection2() {
                     </div>
                   </div>
                 </div>
-
-                {/* Floating Elements */}
-                <div className="absolute -top-4 -right-4 w-8 h-8 bg-yellow-400 rounded-full shadow-lg animate-bounce"></div>
-                <div className="absolute -bottom-4 -left-4 w-6 h-6 bg-secondary rounded-full shadow-lg animate-pulse"></div>
-                <div className="absolute top-1/2 -left-6 w-4 h-4 bg-purple-400 rounded-full shadow-lg animate-ping"></div>
               </div>
             </div>
           </div>

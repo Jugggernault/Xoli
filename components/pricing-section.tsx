@@ -59,151 +59,169 @@ export function PricingSection() {
 
 			<div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
 				{/* Section Header */}
-				<div className="text-center mb-20">
-					{/*<div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
-						<Star className="w-4 h-4 text-primary animate-pulse" />
-						<span className="text-sm font-semibold text-gray-700">Tarification Transparente</span>
-					</div>*/}
-
-					<h2 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-						Choisissez Votre{" "}
-						<span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent inline">
-							Plan Parfait
-						</span>
+				<div className="text-center mb-16">
+					<h2 className="text-4xl md:text-6xl font-bold text-primary mb-4 leading-tight">
+						Automatisation. CRM. IA.
 					</h2>
-
-					<p className="text-xl text-gray-600 max-w-3xl mx-auto">
-						Des solutions adaptées à chaque étape de votre croissance, avec un essai gratuit de 14 jours.
+					<p className="text-xl text-secondary max-w-2xl mx-auto">
+						Des solutions adaptées à chaque étape de votre croissance.
 					</p>
 				</div>
 
-				{/* Pricing Cards */}
-				<div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
-					{plans.map((plan, index) => (
-						<div
-							key={index}
-							className={`relative rounded-2xl p-6 transition-all duration-500 hover:scale-105 group ${
-								plan.popular
-									? "bg-gradient-to-br from-primary to-secondary text-white shadow-2xl ring-4 ring-primary/20"
-									: "bg-white text-gray-900 shadow-xl border border-gray-200 hover:border-primary/30"
-							}`}
-						>
-							{/* Popular Badge */}
-							{plan.popular && (
-								<div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-									<div className="bg-white text-primary px-4 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
-										<Zap className="w-3 h-3" />
-										Plus Populaire
-									</div>
-								</div>
-							)}
-
-							{/* Plan Header */}
-							<div className="mb-6">
-								<h3 className={`text-xl font-bold mb-2 ${plan.popular ? "text-white" : "text-gray-900"}`}>
-									{plan.name}
-								</h3>
-								<p className={`mb-4 text-sm leading-relaxed ${plan.popular ? "text-blue-100" : "text-gray-600"}`}>
-									{plan.description}
-								</p>
-
-								<div className="flex items-baseline mb-2">
-								<span className={`text-4xl font-bold ${plan.popular ? "text-white" : "text-gray-900"}`}>
-									{plan.price}
-								</span>
-													<span className={`ml-2 text-base ${plan.popular ? "text-blue-100" : "text-gray-600"}`}>
-									{plan.currency} {plan.period}
-								</span>
-								</div>
+				<div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+					{/* Starter Plan */}
+					<div className="bg-white rounded-2xl shadow-lg p-8 flex flex-col justify-between border border-primary/10">
+						<div>
+							<h3 className="text-2xl font-bold text-primary mb-2">Starter</h3>
+							<p className="text-secondary mb-8">Pour débuter avec l'automatisation WhatsApp et le CRM IA.</p>
+							<div className="bg-primary/5 rounded-xl p-8 mb-6 flex flex-col items-center">
+								<div className="text-4xl font-bold text-primary mb-2">35 000 XOF</div>
+								<div className="text-secondary mb-6">/mois</div>
+								<Link href="/signup" className="w-full">
+									<Button className="w-full rounded-full bg-primary text-white text-lg font-semibold py-3 px-6 flex items-center justify-center gap-2 hover:bg-primary/90 transition">
+										Réserver une démo <ArrowRight className="w-5 h-5" />
+									</Button>
+								</Link>
+								<div className="text-secondary text-sm mt-4">WhatsApp IA, CRM basique, support email.</div>
 							</div>
+						</div>
+					</div>
 
-							{/* CTA Button */}
-							<Link href="/signup" className="block mb-6">
-								<Button
-									className={`w-full py-3 text-base font-semibold rounded-xl transition-all duration-300 group-hover:scale-105 ${
-										plan.popular
-											? "bg-white text-primary hover:bg-blue-50 shadow-lg hover:shadow-xl"
-											: `bg-gradient-to-r ${plan.color} text-white hover:shadow-xl`
-									}`}
-									size="lg"
-								>
-								<span className="flex items-center justify-center gap-2">
-									{plan.buttonText}
-									<ArrowRight className="w-4 h-4" />
-								</span>
+					{/* Growth Plan */}
+					<div className="bg-white rounded-2xl shadow-lg p-8 flex flex-col justify-between border border-primary/10">
+						<div>
+							<h3 className="text-2xl font-bold text-primary mb-2">Growth</h3>
+							<p className="text-secondary mb-8">Pour les entreprises en croissance qui veulent des fonctionnalités avancées.</p>
+							<div className="bg-primary/5 rounded-xl p-8 mb-6 flex flex-col items-center">
+								<div className="text-4xl font-bold text-primary mb-2">60 000 XOF</div>
+								<div className="text-secondary mb-6">/mois</div>
+								<Link href="/signup" className="w-full">
+									<Button className="w-full rounded-full bg-primary text-white text-lg font-semibold py-3 px-6 flex items-center justify-center gap-2 hover:bg-primary/90 transition">
+										Réserver une démo <ArrowRight className="w-5 h-5" />
+									</Button>
+								</Link>
+								<div className="text-secondary text-sm mt-4">Toutes les fonctionnalités Starter + analytics, intégrations, support prioritaire.</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				{/* Feature Comparison Table */}
+				<div className="mt-16 max-w-4xl mx-auto">
+					<h3 className="text-2xl font-bold text-primary mb-6 text-center">Comparatif des fonctionnalités</h3>
+					<div className="overflow-x-auto">
+						<table className="w-full border-collapse text-left">
+							<thead>
+								<tr className="bg-gray-100">
+									<th className="px-6 py-3 text-sm font-semibold text-gray-700 w-1/3">Fonctionnalité</th>
+									<th className="px-6 py-3 text-center text-sm font-semibold text-gray-700 w-1/3">
+										<div className="flex flex-col items-center gap-1">
+											<span className="text-base font-bold text-primary">Starter</span>
+											<span className="text-xl font-bold text-primary">35 000 XOF</span>
+											<span className="text-xs text-secondary mb-2">/mois</span>
+											<Link href="/signup" className="w-full">
+												<Button className="w-full rounded-full bg-primary text-white text-xs font-semibold py-2 px-4 flex items-center justify-center gap-2 hover:bg-primary/90 transition">
+													Réserver une démo <ArrowRight className="w-4 h-4" />
+												</Button>
+											</Link>
+										</div>
+									</th>
+									<th className="px-6 py-3 text-center text-sm font-semibold text-gray-700 w-1/3">
+										<div className="flex flex-col items-center gap-1">
+											<span className="text-base font-bold text-primary">Growth</span>
+											<span className="text-xl font-bold text-primary">60 000 XOF</span>
+											<span className="text-xs text-secondary mb-2">/mois</span>
+											<Link href="/signup" className="w-full">
+												<Button className="w-full rounded-full bg-primary text-white text-xs font-semibold py-2 px-4 flex items-center justify-center gap-2 hover:bg-primary/90 transition">
+													Réserver une démo <ArrowRight className="w-4 h-4" />
+												</Button>
+											</Link>
+										</div>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								{/* Réponses automatiques (IA contextuelle) */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Réponses automatiques (IA contextuelle)</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Reconnaissance des intentions (multi-intents) */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Reconnaissance des intentions (multi-intents)</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Moteur IA avec mémoire contextuelle (LLM) */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Moteur IA avec mémoire contextuelle (LLM)</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Import de base documentaire (PDF) pour RAG */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Import de base documentaire (PDF) pour RAG</td>
+									<td className="px-6 py-4 text-center text-gray-800">3 documents</td>
+									<td className="px-6 py-4 text-center text-gray-800">Illimité</td>
+								</tr>
+								{/* Flows interactifs avec boutons WhatsApp */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Flows interactifs avec boutons WhatsApp</td>
+									<td className="px-6 py-4 text-center text-gray-400">—</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Statistiques d’usage (KPI & répartition) */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Statistiques d’usage (KPI & répartition)</td>
+									<td className="px-6 py-4 text-center text-gray-800">Limité</td>
+									<td className="px-6 py-4 text-center text-gray-800">Avancé</td>
+								</tr>
+								{/* Synchronisation avec catalogue WhatsApp */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Synchronisation avec catalogue WhatsApp</td>
+									<td className="px-6 py-4 text-center text-gray-400">—</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Historique des conversations complet */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Historique des conversations complet</td>
+									<td className="px-6 py-4 text-center text-gray-800">7 jours</td>
+									<td className="px-6 py-4 text-center text-gray-800">30 jours</td>
+								</tr>
+								{/* Support prioritaire WhatsApp */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Support prioritaire WhatsApp</td>
+									<td className="px-6 py-4 text-center text-gray-400">—</td>
+									<td className="px-6 py-4 text-center"> <Check className="mx-auto text-primary w-5 h-5" /> </td>
+								</tr>
+								{/* Tableau de bord personnalisable */}
+								<tr className="hover:bg-gray-50">
+									<td className="px-6 py-4 text-sm text-gray-800">Tableau de bord personnalisable</td>
+									<td className="px-6 py-4 text-center text-gray-800">Basique</td>
+									<td className="px-6 py-4 text-center text-gray-800">Complet</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+
+				{/* Enterprise Plan - Full Width Card */}
+				<div className="bg-primary-dark rounded-2xl shadow-lg p-8 flex flex-col justify-between mt-10 max-w-4xl mx-auto">
+					<div>
+						<h3 className="text-2xl font-bold text-white mb-2">Enterprise</h3>
+						<p className="text-blue-100 mb-8">Pour les grandes entreprises avec des besoins avancés, intégrations personnalisées et accompagnement dédié.</p>
+						<div className="bg-primary/30 rounded-xl p-8 mb-6 flex flex-col items-center">
+							<div className="text-3xl font-bold text-white mb-2">Let's Talk</div>
+							<div className="text-blue-100 mb-6 text-base">Solutions sur mesure, accompagnement personnalisé</div>
+							<Link href="/contact" className="w-full">
+								<Button className="w-full rounded-full bg-cyan-400 text-primary-dark text-lg font-semibold py-3 px-6 flex items-center justify-center gap-2 hover:bg-cyan-300 transition">
+									Book a demo <ArrowRight className="w-5 h-5" />
 								</Button>
 							</Link>
-
-							{/* Features List */}
-							<ul className="space-y-3">
-								{plan.features.map((feature, featureIndex) => (
-									<li key={featureIndex} className="flex items-start space-x-2">
-										<div
-											className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-												plan.popular ? "bg-white/20" : `bg-gradient-to-r ${plan.color}`
-											}`}
-										>
-											<Check className={`w-2.5 h-2.5 ${plan.popular ? "text-white" : "text-white"}`} />
-										</div>
-										<span className={`text-sm leading-relaxed ${plan.popular ? "text-blue-50" : "text-gray-700"}`}>
-											{feature}
-										</span>
-									</li>
-								))}
-							</ul>
-
-							{/* Background Gradient */}
-							{!plan.popular && (
-								<div
-									className={`absolute inset-0 bg-gradient-to-br ${plan.bgGradient} rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10`}
-								></div>
-							)}
-						</div>
-					))}
-				</div>
-
-				{/* Enterprise Section */}
-				<div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-3xl p-4 mb-6 md:p-6 text-center max-w-4xl mx-auto">
-					<div className="mb-6">
-						<h3 className="text-3xl font-bold text-white mb-4">Solution Enterprise</h3>
-						<p className="text-gray-300 text-lg leading-relaxed max-w-2xl mx-auto">
-							Pour les grandes entreprises avec des besoins spécifiques : intégrations avancées, volumes importants,
-							accompagnement dédié et SLA personnalisé.
-						</p>
-					</div>
-
-					<div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-6">
-						<div className="text-white/80 text-lg">Tarification sur mesure</div>
-						<div className="flex items-center gap-2 text-gray-400">
-							<div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-							<span>Démo personnalisée incluse</span>
+							<div className="text-blue-100 text-sm mt-4">Plateforme avancée, gestion de compte dédiée.</div>
 						</div>
 					</div>
-
-					<Link href="/contact">
-						<Button
-							className="bg-white text-gray-900 hover:bg-gray-100 px-8 py-4 text-lg font-semibold rounded-2xl shadow-lg transition-all duration-300 hover:scale-105"
-							size="lg"
-						>
-						<span className="flex items-center gap-2">
-							Contactez-nous
-							<ArrowRight className="w-5 h-5" />
-						</span>
-						</Button>
-					</Link>
-				</div>
-
-				{/* Bottom Note */}
-				<div className="text-center">
-					<p className="text-gray-600 mb-4 text-lg">
-						Tous les plans incluent un essai gratuit de 14 jours. Aucune carte de crédit requise.
-					</p>
-					<p className="text-sm text-gray-500">
-						Des questions sur nos tarifs ?{" "}
-						<Link href="/contact" className="text-primary hover:underline font-medium">
-							Notre équipe est là pour vous aider
-						</Link>
-					</p>
 				</div>
 			</div>
 		</section>

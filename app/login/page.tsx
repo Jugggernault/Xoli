@@ -35,7 +35,7 @@ export default function LoginPage() {
       <Header />
 
       {/* Ajout de pt-20 pour dégager l'espace sous le header */}
-      <div className="flex-grow flex items-center mb-8 justify-center p-4 pt-20 md:pt-24">
+      <div className="flex-grow flex items-center mb-20 justify-center p-4 pt-32 md:pt-40">
         <div className="max-w-md w-full space-y-8">
           <div className="bg-white rounded-2xl shadow-xl p-8">
             <form onSubmit={handleSubmit} className="space-y-6">
@@ -102,14 +102,7 @@ export default function LoginPage() {
                 Se Connecter
               </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full flex items-center justify-center gap-2 border-gray-300 hover:bg-gray-50"
-              >
-                <MessageCircle size={18} className="text-green-600" />
-                <span>Continuer avec WhatsApp</span>
-              </Button>
+              {/* Removed WhatsApp login button */}
 
               <div className="text-center text-sm text-gray-600">
                 Pas encore de compte ?{" "}

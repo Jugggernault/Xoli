@@ -17,17 +17,17 @@ export function Header() {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center justify-center">
             <Image
-                src={"logo.jpg"}
+                src={"/horizontal.svg"}
                 alt={"Logo Xoli"}
-                width={80}
-                height={80}
-                className="rounded-lg"
+                width={100}
+                height={28}
+                className="cursor-pointer"
                 onClick={()=> router.push("/")}
             />
           </div>
 
           <nav className="hidden md:flex items-center space-x-8">
-            <Link href="#features" className="text-sm text-gray-600 hover:text-[#2a5c8c] transition-colors">
+            <Link href="/#features" className="text-sm text-gray-600 hover:text-[#2a5c8c] transition-colors">
               Fonctionnalités
             </Link>
             <Link href="/tarifs" className="text-sm text-gray-600 hover:text-[#2a5c8c] transition-colors">

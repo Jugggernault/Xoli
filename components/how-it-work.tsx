@@ -59,7 +59,7 @@ const steps = [
 export function HowItWorksSection() {
   const sectionRef = useRef<HTMLDivElement>(null)
   const [visibleSteps, setVisibleSteps] = useState<number[]>([])
-  const [activeStep, setActiveStep] = useState(0)
+  // const [activeStep, setActiveStep] = useState(0) // Remove this
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -78,15 +78,16 @@ export function HowItWorksSection() {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % steps.length)
-    }, 4000)
-    return () => clearInterval(interval)
-  }, [])
+  // Remove the interval effect for activeStep
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     setActiveStep((prev) => (prev + 1) % steps.length)
+  //   }, 4000)
+  //   return () => clearInterval(interval)
+  // }, [])
 
   return (
-    <section ref={sectionRef} className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-white relative">
+    <section ref={sectionRef} className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-blue-50  relative">
       {/* Header */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center mb-20">
         <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
@@ -135,11 +136,7 @@ export function HowItWorksSection() {
               {/* Step Card */}
               <div className={`${isLeft ? 'lg:order-1 lg:w-5/12' : 'lg:order-2 lg:w-5/12'} step-item`} data-step={idx}>
                 <div
-                  className={`relative p-8 rounded-3xl border-2 transition-all duration-500 hover:scale-105 ${
-                    activeStep === idx
-                      ? `bg-gradient-to-br ${step.bgColor} border-primary/30 shadow-2xl`
-                      : 'bg-white border-gray-200 hover:border-primary/30 hover:shadow-xl'
-                  }`}
+                  className={`relative p-8 rounded-3xl border-2 transition-all duration-500 hover:scale-105 bg-white border-gray-200 hover:border-primary/30 hover:shadow-xl`}
                 >
                   <div className="absolute -top-4 -left-4 w-12 h-12 bg-white rounded-full border-4 border-gray-100 flex items-center justify-center shadow-lg">
                     <span className="text-lg font-bold text-primary">{step.id}</span>
@@ -188,7 +185,7 @@ export function HowItWorksSection() {
             <polyline points="19 12 12 19 5 12" />
           </svg>
           <Link href="/signup">
-            <Button size="lg" className="bg-gradient-to-r from-primary to-secondary text-white px-8 py-4 rounded-2xl">
+            <Button size="lg" className="bg-primary text-white px-8 py-4 rounded-2xl">
               Démarrer Maintenant
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>

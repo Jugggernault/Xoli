@@ -40,7 +40,7 @@ export default function HomePage() {
         gsap.registerPlugin(ScrollTrigger)
 
         // Configuration GSAP pour éviter les conflits
-        gsap.set("*", { clearProps: "all" })
+        // gsap.set("*", { clearProps: "all" }) // This was breaking Tailwind/React positioning, so it's commented out
 
         // Rafraîchir ScrollTrigger sur redimensionnement (important pour mobile)
         ScrollTrigger.addEventListener("refreshInit", () => {
@@ -213,6 +213,7 @@ export default function HomePage() {
                 ref={el => {
                     if (el) sectionsRef.current[0] = el
                 }}
+                className="relative"
             >
                 <HeroSection />
             </div>

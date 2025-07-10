@@ -27,6 +27,7 @@ const config: Config = {
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "#2a5c8c",
+          dark: "#1e4066",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {

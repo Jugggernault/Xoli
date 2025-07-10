@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Check, ArrowRight, Shield, Zap, Users, Sparkles } from "lucide-react"
 import dynamic from "next/dynamic"
+import React from "react"
 
 const IPhoneMockup = dynamic(
   () => import("react-device-mockup").then((mod) => mod.IPhoneMockup),
@@ -109,8 +110,6 @@ export function FeaturesSection() {
           if (ref) {
             const rect = ref.getBoundingClientRect()
             const featureCenter = rect.top + rect.height / 2
-            
-            // Check if feature is in the center area of the screen
             if (Math.abs(featureCenter - screenCenter) < rect.height / 2) {
               newCenteredFeatures.push(index)
               setActiveFeature(index)
@@ -119,11 +118,11 @@ export function FeaturesSection() {
         })
 
         setCenteredFeatures(newCenteredFeatures)
-      }, 16) // ~60fps debounce
+      }, 16)
     }
 
     window.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll() // Initial check
+    handleScroll()
 
     return () => {
       window.removeEventListener('scroll', handleScroll)
@@ -136,7 +135,7 @@ export function FeaturesSection() {
   const currentFeature = features[activeFeature]
 
   return (
-    <section id="features" className="px-8 md:px-12 lg:px-16 py-20 md:py-32 bg-gradient-to-br from-gray-50 via-white to-blue-50">
+    <section id="features" className="px-8 md:px-12 lg:px-16 py-20 md:py-32">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-20">
           <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full px-6 py-3 border border-primary/20 mb-6">
@@ -156,67 +155,50 @@ export function FeaturesSection() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-20 items-start max-w-7xl mx-auto">
-          <div className="space-y-20 relative">
+          <div className="space-y-96 relative">
             {/* Connection Line */}
-            <div className="absolute left-8 top-0 bottom-0 w-1 bg-gradient-to-b from-primary via-secondary to-primary opacity-20">
-              {/* Animated dots with better positioning */}
-              <div className="absolute top-1/3 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-primary rounded-full animate-pulse shadow-lg"></div>
-              <div className="absolute top-2/3 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-secondary rounded-full animate-pulse shadow-lg" style={{animationDelay: '1.5s'}}></div>
-            </div>
 
             {features.map((feature, idx) => (
-              <div
-                key={feature.id}
-                ref={(el) => {
-                  featureRefs.current[idx] = el
-                }}
-                className={`relative p-8 rounded-3xl border-2 transition-all duration-500 ease-out ${
-                  idx === activeFeature
-                    ? `${feature.gradient} border-primary/30 shadow-2xl scale-105`
-                    : "bg-white/70 border-gray-200 hover:border-primary/20 hover:shadow-lg"
-                } ${
-                  centeredFeatures.includes(idx) ? 'scale-105' : 'scale-100'
-                }`}
-              >
-                {/* Feature indicator dot */}
-                <div className={`absolute -left-12 top-1/2 transform -translate-y-1/2 w-6 h-6 rounded-full border-4 transition-all duration-500 ${
-                  centeredFeatures.includes(idx) 
-                    ? `bg-gradient-to-r ${feature.color} border-white shadow-lg scale-125` 
-                    : 'bg-white border-gray-300'
-                }`}>
-                  {centeredFeatures.includes(idx) && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-primary to-secondary rounded-full animate-ping opacity-75"></div>
-                  )}
-                </div>
+              <React.Fragment key={feature.id}>
+                <div
+                  ref={(el) => {
+                    featureRefs.current[idx] = el
+                  }}
+                  className={`relative p-8 rounded-3xl border-2 transition-all duration-500 ease-out bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20 shadow-lg ${centeredFeatures.includes(idx) ? 'scale-105' : 'scale-100'}`}
+                >
+                  {/* Removed indicator dot */}
 
-                <div className="flex items-start space-x-6">
-                  <div className={`p-4 rounded-2xl bg-gradient-to-r ${feature.color} shadow-xl flex-shrink-0 transition-transform duration-500 ${
-                    centeredFeatures.includes(idx) ? 'scale-110' : 'scale-100'
-                  }`}>
-                    <div className="text-white">{feature.icon}</div>
-                  </div>
+                  <div className="flex items-start space-x-6">
+                    <div className="p-4 rounded-2xl bg-primary shadow-xl flex-shrink-0 transition-transform duration-500 text-white">
+                      {feature.icon}
+                    </div>
 
-                  <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                    <p className="text-gray-600 mb-6 text-lg">{feature.subtitle}</p>
-                    <p className="text-gray-700 leading-relaxed text-base">{feature.description}</p>
-                    <div className="space-y-3 mt-4">
-                      {feature.points.map((point, i) => (
-                        <div key={i} className="flex items-center gap-4">
-                          <div className={`w-5 h-5 rounded-full bg-gradient-to-r ${feature.color} flex items-center justify-center shadow-lg`}>
-                            <Check className="w-3 h-3 text-white" />
+                    <div className="flex-1">
+                      <h3 className="text-2xl font-bold text-gray-900 mb-3">{feature.title}</h3>
+                      <p className="text-gray-600 mb-6 text-lg">{feature.subtitle}</p>
+                      <p className="text-gray-700 leading-relaxed text-base">{feature.description}</p>
+                      <div className="space-y-3 mt-4">
+                        {feature.points.map((point, i) => (
+                          <div key={i} className="flex items-center gap-4">
+                            <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shadow-lg">
+                              <Check className="w-3 h-3 text-white" />
+                            </div>
+                            <span className="text-gray-600 font-medium">{point}</span>
                           </div>
-                          <span className="text-gray-600 font-medium">{point}</span>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   </div>
+                  {/* Render a line after each card except the last, as a child of the card */}
+                  {idx < features.length - 1 && (
+                    <div className="absolute left-1/2 top-full transform -translate-x-1/2 w-1 h-96 bg-gradient-to-b from-primary via-secondary to-primary opacity-20 z-0" />
+                  )}
                 </div>
-              </div>
+              </React.Fragment>
             ))}
 
             <div className="pt-16">
-              <Button className={`bg-gradient-to-r ${currentFeature.color} hover:scale-105 transition-all duration-300 text-white px-10 py-6 text-xl font-bold rounded-3xl`}>
+              <Button className="bg-primary hover:scale-105 transition-all duration-300 text-white px-10 py-6 text-xl font-bold rounded-3xl">
                 <span className="flex items-center gap-3">
                   Essayer Maintenant
                   <ArrowRight className="w-6 h-6" />
@@ -225,12 +207,12 @@ export function FeaturesSection() {
             </div>
           </div>
 
-          <div className="lg:block hidden sticky top-16 self-start">
+          <div className="lg:block hidden sticky top-32 self-start">
             <div className="relative w-72 h-[500px] mx-auto">
               <div className="relative z-10 transform transition-transform duration-500 hover:scale-105">
                 <IPhoneMockup screenWidth={260} screenType={"island"} frameColor={"#1a1a1a"}>
                   <div className="w-full h-full flex flex-col bg-white overflow-hidden">
-                    <div className={`bg-gradient-to-r ${currentFeature.color} px-4 py-4 flex items-center space-x-3 shadow-xl`}>
+                    <div className="bg-primary px-4 py-4 flex items-center space-x-3 shadow-xl">
                       <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg">
                         <div className="text-white text-sm">{currentFeature.icon}</div>
                       </div>
@@ -252,7 +234,7 @@ export function FeaturesSection() {
                           <div
                             className={`max-w-[85%] px-3 py-2 rounded-xl text-xs font-medium shadow-lg transition-all duration-300 ${
                               msg.type === "sent"
-                                ? `bg-gradient-to-r ${currentFeature.color} text-white border border-white/20`
+                                ? `bg-primary text-white border border-white/20`
                                 : msg.type === "system"
                                 ? "bg-gradient-to-r from-blue-50 to-indigo-50 text-gray-800 border-2 border-blue-200/50"
                                 : "bg-white text-gray-800 border border-gray-100"

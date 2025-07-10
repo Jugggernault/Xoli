@@ -1,9 +1,10 @@
 import Link from "next/link"
 import { Twitter, Linkedin, Github, Instagram, Sparkles, ArrowRight } from 'lucide-react'
+import Image from "next/image"
 
 export function Footer() {
   return (
-      <footer className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white relative overflow-hidden">
+      <footer className="bg-primary-dark text-white relative overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
           <div className="absolute top-20 left-20 w-96 h-96 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
@@ -21,12 +22,7 @@ export function Footer() {
             {/* Company Info */}
             <div className="md:col-span-2 space-y-6">
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-primary to-secondary rounded-xl flex items-center justify-center shadow-lg">
-                  <Sparkles className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                XOLI
-              </span>
+                <Image src="/vertical.svg" alt="XOLI Logo" width={120} height={120} />
               </div>
 
               <p className="text-gray-300 text-lg leading-relaxed max-w-md">
@@ -127,7 +123,7 @@ export function Footer() {
                     placeholder="Votre adresse email"
                     className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:border-primary"
                 />
-                <button className="px-6 py-3 bg-gradient-to-r from-primary to-secondary rounded-xl font-semibold hover:scale-105 transition-transform duration-300">
+                <button className="px-6 py-3 bg-primary rounded-xl font-semibold hover:scale-105 transition-transform duration-300">
                   S'abonner
                 </button>
               </div>
