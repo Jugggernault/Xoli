@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,50 +13,50 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
+import { toast } from 'sonner'
+import { countryList } from '@/lib/country-list'
+import { sectorList } from '@/lib/sector-list'
 
 export default function CompanyPage() {
   const [isEditing, setIsEditing] = useState(false)
   const [activeTab, setActiveTab] = useState("general")
-  const [companyData, setCompanyData] = useState({
-    name: "TechFlow Solutions",
-    industry: "Technologie",
-    description: "Une entreprise innovante spécialisée dans les solutions logicielles pour les PME.",
-    website: "https://techflow-solutions.com",
-    email: "contact@techflow-solutions.com",
-    phone: "+33 1 23 45 67 89",
-    address: "123 Avenue des Champs-Élysées, 75008 Paris, France",
-    employees: "50-100",
-    founded: "2018",
-    revenue: "5M-10M €",
-    logo: "/placeholder.svg?height=80&width=80",
-  })
+  const [companyData, setCompanyData] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
 
-  const [catalog, setCatalog] = useState([
-    {
-      id: 1,
-      name: "Solution CRM Premium",
-      category: "Logiciel",
-      price: "299€/mois",
-      description: "Solution complète de gestion de la relation client",
-    },
-    {
-      id: 2,
-      name: "Consultation Stratégique",
-      category: "Service",
-      price: "150€/heure",
-      description: "Accompagnement personnalisé pour la transformation digitale",
-    },
-    {
-      id: 3,
-      name: "Formation Équipe",
-      category: "Formation",
-      price: "2500€",
-      description: "Formation complète de votre équipe aux nouveaux outils",
-    },
-  ])
+  useEffect(() => {
+    const fetchCompany = async () => {
+      setLoading(true)
+      setError("")
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+        const res = await fetch("/api/company", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Erreur lors du chargement des infos entreprise")
+        setCompanyData(data)
+      } catch (e: any) {
+        setError(e.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchCompany()
+  }, [])
 
-  const [isEditingCatalog, setIsEditingCatalog] = useState(false)
-  const [editingCatalogItem, setEditingCatalogItem] = useState<any>(null)
+  // Services de l'entreprise - maintenant dynamiques
+  const [services, setServices] = useState<any[]>([])
+  const [loadingServices, setLoadingServices] = useState(false)
+
+  // État pour le service sélectionné (pour l'affichage)
+  const [selectedService, setSelectedService] = useState<any>(null)
+
+  // État pour le nouveau service
   const [newCatalogItem, setNewCatalogItem] = useState({
     name: "",
     category: "",
@@ -64,36 +64,13 @@ export default function CompanyPage() {
     description: "",
   })
 
-  // Documents de l'entreprise
-  const [documents, setDocuments] = useState([
-    {
-      id: 1,
-      name: "Extrait Kbis",
-      description: "Extrait d'immatriculation de la société",
-      dateAdded: "2024-02-15",
-      fileSize: "1.2 MB",
-      fileType: "application/pdf",
-      url: "/documents/extrait-kbis.pdf"
-    },
-    {
-      id: 2,
-      name: "Certificat ISO 9001",
-      description: "Certification de management de la qualité",
-      dateAdded: "2024-03-10",
-      fileSize: "850 KB",
-      fileType: "application/pdf",
-      url: "/documents/certification-iso.pdf"
-    },
-    {
-      id: 3,
-      name: "Plaquette commerciale",
-      description: "Présentation des produits et services",
-      dateAdded: "2024-04-05",
-      fileSize: "3.5 MB",
-      fileType: "application/pdf",
-      url: "/documents/plaquette-commerciale.pdf"
-    }
-  ])
+  // États pour l'ajout/modification/suppression de services
+  const [isEditingCatalog, setIsEditingCatalog] = useState(false)
+  const [editingCatalogItem, setEditingCatalogItem] = useState<any>(null)
+
+  // Documents de l'entreprise - maintenant dynamiques
+  const [documents, setDocuments] = useState<any[]>([])
+  const [loadingDocuments, setLoadingDocuments] = useState(false)
 
   // État pour le document sélectionné (pour l'affichage)
   const [selectedDocument, setSelectedDocument] = useState<any>(null)
@@ -104,6 +81,70 @@ export default function CompanyPage() {
     description: "",
     file: null as File | null
   })
+
+  // États pour l'upload de documents
+  const [showAddDocumentModal, setShowAddDocumentModal] = useState(false)
+  const [uploadingDocument, setUploadingDocument] = useState(false)
+
+  // États pour la confirmation de suppression
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [serviceToDelete, setServiceToDelete] = useState<any>(null)
+
+  // Nouveau useEffect pour charger les services
+  useEffect(() => {
+    const fetchServices = async () => {
+      setLoadingServices(true)
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+        const res = await fetch("/api/company/services", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Erreur lors du chargement des services")
+        setServices(data.services || [])
+      } catch (e: any) {
+        console.error('Erreur chargement services:', e)
+        toast.error('Erreur lors du chargement des services')
+      } finally {
+        setLoadingServices(false)
+      }
+    }
+
+    // Charger les services seulement si on est sur l'onglet catalog
+    if (activeTab === "catalog") {
+      fetchServices()
+    }
+  }, [activeTab])
+
+  // Nouveau useEffect pour charger les documents
+  useEffect(() => {
+    const fetchDocuments = async () => {
+      setLoadingDocuments(true)
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+        const res = await fetch("/api/company/documents", {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Erreur lors du chargement des documents")
+        setDocuments(data.documents || [])
+      } catch (e: any) {
+        console.error('Erreur chargement documents:', e)
+        toast.error('Erreur lors du chargement des documents')
+      } finally {
+        setLoadingDocuments(false)
+      }
+    }
+
+    // Charger les documents seulement si on est sur l'onglet documents
+    if (activeTab === "documents") {
+      fetchDocuments()
+    }
+  }, [activeTab])
 
   // Fonction pour obtenir le nom de la page active
   const getActivePageName = () => {
@@ -117,6 +158,11 @@ export default function CompanyPage() {
       default:
         return "Données de l'Entreprise"
     }
+  }
+
+  // Gestion de la sélection d'un service pour visualisation
+  const handleServiceSelect = (service: any) => {
+    setSelectedService(service)
   }
 
   // Gestion de la sélection d'un document pour visualisation
@@ -159,10 +205,88 @@ export default function CompanyPage() {
     if (fileInput) fileInput.value = ""
   }
 
-  const handleSave = () => {
+  // Fonction pour gérer l'upload de document
+  const handleUploadDocument = async () => {
+    if (!newDocument.name || !newDocument.file) {
+      toast.error('Veuillez remplir le nom et sélectionner un fichier')
+      return
+    }
+
+    setUploadingDocument(true)
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const formData = new FormData()
+      formData.append('file', newDocument.file)
+      formData.append('name', newDocument.name)
+      formData.append('description', newDocument.description)
+
+      const res = await fetch('/api/company/documents', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: formData
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de l\'upload')
+
+      toast.success('Document uploadé avec succès !')
+      setShowAddDocumentModal(false)
+      setNewDocument({ name: "", description: "", file: null })
+      
+      // Recharger la liste des documents
+      if (activeTab === "documents") {
+        const documentsRes = await fetch("/api/company/documents", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const documentsData = await documentsRes.json()
+        if (documentsRes.ok) {
+          setDocuments(documentsData.documents || [])
+        }
+      }
+    } catch (error: any) {
+      console.error('Erreur upload:', error)
+      toast.error(error.message || 'Erreur lors de l\'upload')
+    } finally {
+      setUploadingDocument(false)
+    }
+  }
+
+  // Fonction pour gérer la sélection de fichier
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validation du type de fichier
+      const allowedTypes = ['application/pdf', 'text/plain']
+      if (!allowedTypes.includes(file.type)) {
+        toast.error('Seuls les fichiers PDF et TXT sont acceptés')
+        return
+      }
+      
+      setNewDocument(prev => ({ ...prev, file }))
+    }
+  }
+
+  const handleSave = async () => {
     setIsEditing(false)
-    // Ici on sauvegarderait les données
-    console.log("Données sauvegardées:", companyData)
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const res = await fetch('/api/company', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(companyData)
+      })
+      const result = await res.json()
+      if (!res.ok) throw new Error(result.error || 'Erreur lors de la sauvegarde')
+      setCompanyData(result.tenant)
+      toast.success('Informations de l\'entreprise sauvegardées !')
+    } catch (e: any) {
+      toast.error(e.message || 'Erreur lors de la sauvegarde')
+    }
   }
 
   const handleCancel = () => {
@@ -170,36 +294,246 @@ export default function CompanyPage() {
     // Ici on restaurerait les données originales
   }
 
-  const handleEditCatalogItem = (item: any) => {
-    setEditingCatalogItem(item)
-    setIsEditingCatalog(true)
+  // Fonction pour créer un nouveau service
+  const handleAddService = async () => {
+    if (!newCatalogItem.name || !newCatalogItem.category || !newCatalogItem.price || !newCatalogItem.description) {
+      toast.error('Veuillez remplir tous les champs')
+      return
+    }
+
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const res = await fetch('/api/company/services', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: newCatalogItem.name,
+          category: newCatalogItem.category,
+          price: newCatalogItem.price,
+          description: newCatalogItem.description
+        })
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la création')
+
+      toast.success('Service créé avec succès !')
+      setIsEditingCatalog(false)
+      setNewCatalogItem({ name: "", category: "", price: "", description: "" })
+      
+      // Recharger la liste des services
+      if (activeTab === "catalog") {
+        const servicesRes = await fetch("/api/company/services", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const servicesData = await servicesRes.json()
+        if (servicesRes.ok) {
+          setServices(servicesData.services || [])
+        }
+      }
+    } catch (error: any) {
+      console.error('Erreur création service:', error)
+      toast.error(error.message || 'Erreur lors de la création')
+    }
   }
 
-  const handleSaveCatalogItem = () => {
-    if (editingCatalogItem) {
-      setCatalog(catalog.map(item => 
-        item.id === editingCatalogItem.id ? editingCatalogItem : item
-      ))
+  // Fonction pour modifier un service
+  const handleSaveService = async () => {
+    if (!editingCatalogItem || !editingCatalogItem.name || !editingCatalogItem.category || !editingCatalogItem.price || !editingCatalogItem.description) {
+      toast.error('Veuillez remplir tous les champs')
+      return
     }
+
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const res = await fetch('/api/company/services', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          id: editingCatalogItem._id,
+          name: editingCatalogItem.name,
+          category: editingCatalogItem.category,
+          price: editingCatalogItem.price,
+          description: editingCatalogItem.description
+        })
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la modification')
+
+      toast.success('Service modifié avec succès !')
     setIsEditingCatalog(false)
     setEditingCatalogItem(null)
-  }
-
-  const handleAddCatalogItem = () => {
-    if (newCatalogItem.name && newCatalogItem.category && newCatalogItem.price) {
-      const newItem = {
-        id: Date.now(),
-        ...newCatalogItem
+      
+      // Recharger la liste des services
+      if (activeTab === "catalog") {
+        const servicesRes = await fetch("/api/company/services", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const servicesData = await servicesRes.json()
+        if (servicesRes.ok) {
+          setServices(servicesData.services || [])
+        }
       }
-      setCatalog([...catalog, newItem])
-      setNewCatalogItem({
-        name: "",
-        category: "",
-        price: "",
-        description: "",
-      })
+    } catch (error: any) {
+      console.error('Erreur modification service:', error)
+      toast.error(error.message || 'Erreur lors de la modification')
     }
   }
+
+  // Fonction pour supprimer un service
+  const handleDeleteService = async (serviceId: string) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer ce service ?')) return
+
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const res = await fetch(`/api/company/services?id=${serviceId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la suppression')
+
+      toast.success('Service supprimé avec succès !')
+      
+      // Recharger la liste des services
+      if (activeTab === "catalog") {
+        const servicesRes = await fetch("/api/company/services", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const servicesData = await servicesRes.json()
+        if (servicesRes.ok) {
+          setServices(servicesData.services || [])
+        }
+      }
+    } catch (error: any) {
+      console.error('Erreur suppression service:', error)
+      toast.error(error.message || 'Erreur lors de la suppression')
+    }
+  }
+
+  // Fonction pour ouvrir le popup de confirmation
+  const handleDeleteClick = (service: any) => {
+    setServiceToDelete(service)
+    setShowDeleteConfirm(true)
+  }
+
+  // Fonction pour confirmer la suppression
+  const handleConfirmDelete = async () => {
+    if (!serviceToDelete) return
+
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const res = await fetch(`/api/company/services?id=${serviceToDelete._id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur lors de la suppression')
+
+      toast.success('Service supprimé avec succès !')
+      setShowDeleteConfirm(false)
+      setServiceToDelete(null)
+      
+      // Recharger la liste des services
+      if (activeTab === "catalog") {
+        const servicesRes = await fetch("/api/company/services", {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        const servicesData = await servicesRes.json()
+        if (servicesRes.ok) {
+          setServices(servicesData.services || [])
+        }
+      }
+    } catch (error: any) {
+      console.error('Erreur suppression service:', error)
+      toast.error(error.message || 'Erreur lors de la suppression')
+    }
+  }
+
+  // Handler pour le bouton "Changer le logo"
+  const handleLogoButtonClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  // Handler pour l'input file
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingLogo(true)
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('xoli_token') : null
+      const formData = new FormData()
+      formData.append('file', file)
+      const res = await fetch('/api/upload-logo', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        body: formData
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Erreur upload logo')
+      // Mettre à jour le logo dans le state (et PATCH /api/company si besoin)
+      setCompanyData((prev: any) => ({ ...prev, logo: data.url }))
+      // Optionnel : PATCH pour sauvegarder dans la fiche
+      await fetch('/api/company', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ ...companyData, logo: data.url })
+      })
+    } catch (e) {
+      alert('Erreur lors de l\'upload du logo')
+    } finally {
+      setUploadingLogo(false)
+    }
+  }
+
+  // Loader et gestion d'erreur
+  if (loading) {
+    return <DashboardLayout><div className="flex items-center justify-center h-64">Chargement...</div></DashboardLayout>
+  }
+  if (error) {
+    return <DashboardLayout><div className="flex items-center justify-center h-64 text-red-500">{error}</div></DashboardLayout>
+  }
+
+  // Les valeurs par défaut si jamais l'API ne retourne pas tout
+  const defaultData = {
+    name: "Entreprise",
+    industry: "",
+    description: "",
+    logo: "/placeholder.svg?height=80&width=80",
+    website: "",
+    email: "",
+    phone: "",
+    address: "",
+    employees: "",
+    founded: "",
+    revenue: "",
+    catalog: [],
+    documents: [],
+    city: "",
+    postal_code: "",
+    country: ""
+  }
+  const data = { ...defaultData, ...companyData }
+
+  console.log('companyData:', companyData)
 
   return (
     <DashboardLayout>
@@ -220,9 +554,19 @@ export default function CompanyPage() {
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Données de l'Entreprise</h1>
-            <p className="text-sm sm:text-base text-gray-600">Gérez les informations et le catalogue de votre entreprise</p>
+          <div className="flex items-center space-x-4">
+            {/* Logo de l'entreprise */}
+            {data.logo && data.logo !== "/placeholder.svg" && (
+              <img
+                src={data.logo}
+                alt="Logo entreprise"
+                className="w-12 h-12 rounded-lg object-cover border shadow-sm"
+              />
+            )}
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Données de l'Entreprise</h1>
+              <p className="text-sm sm:text-base text-gray-600">Gérez les informations et le catalogue de votre entreprise</p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isEditing ? (
@@ -266,16 +610,23 @@ export default function CompanyPage() {
                   {/* Logo */}
                   <div className="flex flex-col items-center space-y-4">
                     <img
-                      src={companyData.logo || "/placeholder.svg"}
+                      src={data.logo || "/placeholder.svg"}
                       alt="Logo entreprise"
                       className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg object-cover border"
                     />
                     {isEditing && (
-                      <Button variant="outline" size="sm" className="flex items-center space-x-2">
+                      <Button variant="outline" size="sm" className="flex items-center space-x-2" onClick={handleLogoButtonClick} disabled={uploadingLogo}>
                         <Upload className="w-4 h-4" />
-                        <span className="text-xs sm:text-sm">Changer le logo</span>
+                        <span className="text-xs sm:text-sm">{uploadingLogo ? 'Upload...' : 'Changer le logo'}</span>
                       </Button>
                     )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={fileInputRef}
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
                   </div>
 
                   {/* Basic Info */}
@@ -285,22 +636,26 @@ export default function CompanyPage() {
                         <label className="block text-sm font-medium text-gray-700 mb-2">Nom de l'entreprise</label>
                         {isEditing ? (
                           <Input
-                            value={companyData.name}
+                            value={data.name}
                             onChange={(e) => setCompanyData({ ...companyData, name: e.target.value })}
                           />
                         ) : (
-                          <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.name}</p>
+                          <p className="text-gray-900 font-semibold text-sm sm:text-base">{data.name}</p>
                         )}
                       </div>
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Secteur d'activité</label>
                         {isEditing ? (
-                          <Input
-                            value={companyData.industry}
-                            onChange={(e) => setCompanyData({ ...companyData, industry: e.target.value })}
-                          />
+                          <Select value={data.industry} onValueChange={value => setCompanyData({ ...companyData, industry: value })}>
+                            <SelectTrigger><SelectValue placeholder="Sélectionner un secteur" /></SelectTrigger>
+                            <SelectContent>
+                              {sectorList.map(option => (
+                                <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         ) : (
-                          <Badge variant="secondary" className="text-xs sm:text-sm">{companyData.industry}</Badge>
+                          <Badge variant="secondary" className="text-xs sm:text-sm">{sectorList.find(opt => opt.value === data.industry)?.label || data.industry}</Badge>
                         )}
                       </div>
                     </div>
@@ -309,12 +664,12 @@ export default function CompanyPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
                       {isEditing ? (
                         <Textarea
-                          value={companyData.description}
+                          value={data.description}
                           onChange={(e) => setCompanyData({ ...companyData, description: e.target.value })}
                           rows={3}
                         />
                       ) : (
-                        <p className="text-gray-600 text-sm sm:text-base">{companyData.description}</p>
+                        <p className="text-gray-600 text-sm sm:text-base">{data.description}</p>
                       )}
                     </div>
                   </div>
@@ -337,14 +692,14 @@ export default function CompanyPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Site web</label>
                       {isEditing ? (
                         <Input
-                          value={companyData.website}
+                          value={data.website}
                           onChange={(e) => setCompanyData({ ...companyData, website: e.target.value })}
                         />
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Globe className="w-4 h-4 text-gray-400" />
-                          <a href={companyData.website} className="text-[#2a5c8c] hover:underline text-sm sm:text-base">
-                            {companyData.website}
+                          <a href={data.website} className="text-[#2a5c8c] hover:underline text-sm sm:text-base">
+                            {data.website}
                           </a>
                         </div>
                       )}
@@ -354,13 +709,13 @@ export default function CompanyPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
                       {isEditing ? (
                         <Input
-                          value={companyData.email}
+                          value={data.email}
                           onChange={(e) => setCompanyData({ ...companyData, email: e.target.value })}
                         />
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Mail className="w-4 h-4 text-gray-400" />
-                          <span className="text-sm sm:text-base">{companyData.email}</span>
+                          <span className="text-sm sm:text-base">{data.email}</span>
                         </div>
                       )}
                     </div>
@@ -369,30 +724,43 @@ export default function CompanyPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
                       {isEditing ? (
                         <Input
-                          value={companyData.phone}
+                          value={data.phone}
                           onChange={(e) => setCompanyData({ ...companyData, phone: e.target.value })}
                         />
                       ) : (
                         <div className="flex items-center space-x-2">
                           <Phone className="w-4 h-4 text-gray-400" />
-                          <span className="text-sm sm:text-base">{companyData.phone}</span>
+                          <span className="text-sm sm:text-base">{data.phone}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div>
+                  <div className="mb-6">
                     <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
                     {isEditing ? (
-                      <Textarea
-                        value={companyData.address}
-                        onChange={(e) => setCompanyData({ ...companyData, address: e.target.value })}
-                        rows={4}
-                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <Input placeholder="Ville" value={data.city} onChange={e => setCompanyData({ ...companyData, city: e.target.value })} />
+                        </div>
+                        <div>
+                          <Input placeholder="Code postal" value={data.postal_code} onChange={e => setCompanyData({ ...companyData, postal_code: e.target.value })} />
+                        </div>
+                        <div>
+                          <Select value={companyData.country || ""} onValueChange={value => setCompanyData({ ...companyData, country: value })}>
+                            <SelectTrigger><SelectValue placeholder="Sélectionner un pays" /></SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(countryList).map(([code, name]) => (
+                                <SelectItem key={code} value={code}>{name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
                     ) : (
                       <div className="flex items-start space-x-2">
                         <MapPin className="w-4 h-4 text-gray-400 mt-1" />
-                        <span className="text-gray-600 text-sm sm:text-base">{companyData.address}</span>
+                        <span className="text-gray-600 text-sm sm:text-base">{[data.city,countryList[data.country] || data.country].filter(Boolean).join(', ')}</span>
                       </div>
                     )}
                   </div>
@@ -414,11 +782,11 @@ export default function CompanyPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">Nombre d'employés</label>
                     {isEditing ? (
                       <Input
-                        value={companyData.employees}
+                        value={data.employees}
                         onChange={(e) => setCompanyData({ ...companyData, employees: e.target.value })}
                       />
                     ) : (
-                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.employees}</p>
+                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{data.employees}</p>
                     )}
                   </div>
 
@@ -426,13 +794,13 @@ export default function CompanyPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">Année de création</label>
                     {isEditing ? (
                       <Input
-                        value={companyData.founded}
+                        value={data.founded}
                         onChange={(e) => setCompanyData({ ...companyData, founded: e.target.value })}
                       />
                     ) : (
                       <div className="flex items-center space-x-2">
                         <Calendar className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm sm:text-base">{companyData.founded}</span>
+                        <span className="text-sm sm:text-base">{data.founded}</span>
                       </div>
                     )}
                   </div>
@@ -441,11 +809,11 @@ export default function CompanyPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-2">Chiffre d'affaires</label>
                     {isEditing ? (
                       <Input
-                        value={companyData.revenue}
+                        value={data.revenue}
                         onChange={(e) => setCompanyData({ ...companyData, revenue: e.target.value })}
                       />
                     ) : (
-                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{companyData.revenue}</p>
+                      <p className="text-gray-900 font-semibold text-sm sm:text-base">{data.revenue}</p>
                     )}
                   </div>
                 </div>
@@ -483,32 +851,49 @@ export default function CompanyPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {catalog.map((item) => (
-                    <div key={item.id} className="border rounded-lg p-4 hover:bg-gray-50">
+                  {loadingServices ? (
+                    <div className="flex items-center justify-center h-32">Chargement des services...</div>
+                  ) : services.length === 0 ? (
+                    <p className="text-center text-gray-500">Aucun service trouvé pour cette entreprise.</p>
+                  ) : (
+                    services.map((service) => (
+                      <div key={service._id} className="border rounded-lg p-4 hover:bg-gray-50">
                       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div className="flex-1 space-y-2">
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <h3 className="font-semibold text-gray-900 text-base sm:text-lg">{item.name}</h3>
+                              <h3 className="font-semibold text-gray-900 text-base sm:text-lg">{service.name}</h3>
                             <Badge variant="secondary" className="w-fit text-xs sm:text-sm">
-                              {item.category}
+                                {service.category}
                             </Badge>
-                            <span className="text-[#2a5c8c] font-semibold text-sm sm:text-base">{item.price}</span>
+                              <span className="text-[#2a5c8c] font-semibold text-sm sm:text-base">{service.price}</span>
                           </div>
-                          <p className="text-gray-600 text-sm sm:text-base">{item.description}</p>
+                            <p className="text-gray-600 text-sm sm:text-base">{service.description}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button 
                             variant="ghost" 
                             size="sm"
-                            onClick={() => handleEditCatalogItem(item)}
+                              onClick={() => {
+                                setEditingCatalogItem(service)
+                                setIsEditingCatalog(true)
+                              }}
                             className="text-xs sm:text-sm"
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteClick(service)}
+                              className="text-xs sm:text-sm"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
                         </div>
                       </div>
                     </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -597,13 +982,14 @@ export default function CompanyPage() {
                     onClick={() => {
                       setIsEditingCatalog(false)
                       setEditingCatalogItem(null)
+                      setNewCatalogItem({ name: "", category: "", price: "", description: "" })
                     }}
                   >
                     Annuler
                   </Button>
                   <Button
                     className="bg-[#2a5c8c]"
-                    onClick={editingCatalogItem ? handleSaveCatalogItem : handleAddCatalogItem}
+                    onClick={editingCatalogItem ? handleSaveService : handleAddService}
                   >
                     {editingCatalogItem ? "Sauvegarder" : "Ajouter"}
                   </Button>
@@ -623,7 +1009,7 @@ export default function CompanyPage() {
                   <Button 
                     className="bg-[#2a5c8c] text-sm" 
                     size="sm"
-                    onClick={() => setSelectedDocument(null)}
+                    onClick={() => setShowAddDocumentModal(true)}
                   >
                     Ajouter un Document
                   </Button>
@@ -632,10 +1018,22 @@ export default function CompanyPage() {
               <CardContent>
                 {selectedDocument ? (
                   <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">{selectedDocument.name}</h3>
-                    <p className="text-gray-600 text-sm sm:text-base">{selectedDocument.description}</p>
-                    <p className="text-sm text-gray-400">Ajouté le {selectedDocument.dateAdded}</p>
-                    <p className="text-sm text-gray-400">Taille du fichier: {selectedDocument.fileSize}</p>
+                    <h3 className="text-lg font-semibold">{selectedDocument.name || selectedDocument.doc_id}</h3>
+                    <p className="text-gray-600 text-sm sm:text-base">
+                      {selectedDocument.description || 'Aucune description'}
+                    </p>
+                    <p className="text-sm text-gray-400">
+                      Ajouté le {new Date(selectedDocument.created_at).toLocaleDateString('fr-FR')}
+                    </p>
+                    <p className="text-sm text-gray-400">
+                      Nombre de segments: {selectedDocument.chunk_count}
+                    </p>
+                    <p className="text-sm text-gray-400">
+                      Document ID: {selectedDocument.doc_id}
+                    </p>
+                    <p className="text-sm text-gray-400">
+                      Phone Number ID: {selectedDocument.phone_number_id}
+                    </p>
                     <a 
                       href={selectedDocument.url} 
                       target="_blank" 
@@ -655,21 +1053,32 @@ export default function CompanyPage() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {documents.map((doc) => (
-                      <div 
-                        key={doc.id} 
+                    {loadingDocuments ? (
+                      <div className="flex items-center justify-center h-32">Chargement des documents...</div>
+                    ) : documents.length === 0 ? (
+                      <p className="text-center text-gray-500">Aucun document trouvé pour cette entreprise.</p>
+                    ) : (
+                      documents.map((doc) => (
+                        <div 
+                          key={doc._id} 
                         className="border rounded-lg p-4 hover:bg-gray-50 cursor-pointer" 
                         onClick={() => handleDocumentSelect(doc)}
                       >
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <h3 className="font-semibold text-gray-900 text-base sm:text-lg">{doc.name}</h3>
-                            <p className="text-gray-600 text-sm sm:text-base">{doc.description}</p>
-                            <p className="text-sm text-gray-400">Ajouté le {doc.dateAdded}</p>
+                              <h4 className="font-medium text-gray-900">{doc.name || doc.doc_id}</h4>
+                              <p className="text-sm text-gray-600 mt-1">
+                                {doc.description || 'Aucune description'}
+                              </p>
+                              <p className="text-sm text-gray-500 mt-1">
+                                {doc.chunk_count} segment(s) • Ajouté le {new Date(doc.created_at).toLocaleDateString('fr-FR')}
+                              </p>
                           </div>
+                            <ChevronRight className="w-4 h-4 text-gray-400" />
                         </div>
                       </div>
-                    ))}
+                      ))
+                    )}
                   </div>
                 )}
                 {!selectedDocument && (
@@ -714,6 +1123,99 @@ export default function CompanyPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Modal pour l'ajout de document */}
+      <Dialog open={showAddDocumentModal} onOpenChange={setShowAddDocumentModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajouter un document</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Nom du document *</Label>
+              <Input
+                value={newDocument.name}
+                onChange={(e) => setNewDocument(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="Ex: Contrat commercial"
+              />
+            </div>
+            <div>
+              <Label>Description</Label>
+              <Textarea
+                value={newDocument.description}
+                onChange={(e) => setNewDocument(prev => ({ ...prev, description: e.target.value }))}
+                placeholder="Description du document..."
+                rows={3}
+              />
+            </div>
+            <div>
+              <Label>Fichier * (PDF ou TXT)</Label>
+              <Input
+                type="file"
+                accept=".pdf,.txt"
+                onChange={handleFileSelect}
+              />
+              {newDocument.file && (
+                <p className="text-sm text-gray-600 mt-1">
+                  Fichier sélectionné: {newDocument.file.name}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-end space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowAddDocumentModal(false)
+                setNewDocument({ name: "", description: "", file: null })
+              }}
+            >
+              Annuler
+            </Button>
+            <Button
+              className="bg-[#2a5c8c]"
+              onClick={handleUploadDocument}
+              disabled={uploadingDocument}
+            >
+              {uploadingDocument ? 'Upload en cours...' : 'Uploader'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de confirmation de suppression */}
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmer la suppression</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-gray-600">
+              Êtes-vous sûr de vouloir supprimer le service "{serviceToDelete?.name}" ?
+            </p>
+            <p className="text-sm text-gray-500">
+              Cette action est irréversible.
+            </p>
+          </div>
+          <div className="flex justify-end space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowDeleteConfirm(false)
+                setServiceToDelete(null)
+              }}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDelete}
+            >
+              Supprimer
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   )
 }

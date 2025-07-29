@@ -45,6 +45,7 @@ import {
   History,
 } from "lucide-react"
 import Image from "next/image"
+import { useAuth } from "@/hooks/use-auth"
 
 const navigation = [
   {
@@ -85,6 +86,7 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children }: DashboardLayoutProps) {
   const pathname = usePathname()
+  const { user, logout } = useAuth()
 
   return (
     <SidebarProvider>
@@ -140,7 +142,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <DropdownMenuTrigger asChild>
                     <SidebarMenuButton className="w-full mx-2">
                       <User className="w-4 h-4" />
-                      <span className="text-sm">John Doe</span>
+                      <span className="text-sm">{user?.companyName || 'Entreprise'}</span>
                     </SidebarMenuButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="top" className="w-56">
@@ -155,7 +157,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                       Paramètres
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem>
+                    <DropdownMenuItem onClick={logout}>
                       <LogOut className="w-4 h-4 mr-2" />
                       Déconnexion
                     </DropdownMenuItem>
@@ -184,8 +186,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenuContent className="w-56" align="end">
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">John Doe</p>
-                      <p className="text-xs leading-none text-muted-foreground">john@company.com</p>
+                      <p className="text-sm font-medium leading-none">{user?.companyName || 'Entreprise'}</p>
+                      <p className="text-xs leading-none text-muted-foreground">{user?.email || 'email@company.com'}</p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
@@ -198,7 +200,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     Paramètres
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={logout}>
                     <LogOut className="w-4 h-4 mr-2" />
                     Déconnexion
                   </DropdownMenuItem>

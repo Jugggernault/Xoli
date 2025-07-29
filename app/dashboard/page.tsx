@@ -5,10 +5,12 @@ import { DashboardLayout } from "@/components/dashboard-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { MessageCircle, Users, TrendingUp, DollarSign, Clock, CheckCircle } from "lucide-react"
+import { useAuth } from "@/hooks/use-auth"
 import Link from "next/link"
 
 export default function DashboardPage() {
   const [timeRange, setTimeRange] = useState("7d")
+  const { user, isAuthenticated, loading } = useAuth()
 
   const metrics = [
     {
@@ -72,14 +74,37 @@ export default function DashboardPage() {
     },
   ]
 
+  // Rediriger si non authentifié
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2a5c8c]"></div>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  if (!isAuthenticated) {
+    window.location.href = '/login'
+    return null
+  }
+
   return (
     <DashboardLayout>
       <div className="space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Tableau de Bord</h1>
-            <p className="text-gray-600">Bon retour ! Voici ce qui se passe avec votre automatisation WhatsApp.</p>
+            <h1 className="text-3xl font-bold text-gray-900">
+              Tableau de Bord - {user?.companyName}
+            </h1>
+            <p className="text-gray-600">
+              Bon retour ! Voici ce qui se passe avec votre automatisation WhatsApp.
+            </p>
+            <p className="text-sm text-gray-500 mt-1">
+              Connecté en tant que {user?.email}
+            </p>
           </div>
           <div className="flex items-center space-x-2">
             <Button

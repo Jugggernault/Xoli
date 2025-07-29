@@ -1,0 +1,17 @@
+export const countryList: Record<string, string> = {
+  SN: "Sénégal",
+  CI: "Côte d'Ivoire",
+  ML: "Mali",
+  BF: "Burkina Faso",
+  TG: "Togo",
+  BJ: "Bénin",
+  FR: "France",
+  CM: "Cameroun",
+  GN: "Guinée",
+  NE: "Niger",
+  NG: "Nigeria",
+  MA: "Maroc",
+  DZ: "Algérie",
+  TN: "Tunisie",
+  US: "États-Unis",
+} 

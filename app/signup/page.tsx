@@ -7,10 +7,14 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { MessageCircle, ChevronRight, ChevronLeft, Upload, Check } from "lucide-react"
+import { MessageCircle, ChevronRight, ChevronLeft, Upload, Check, AlertCircle, XCircle, CheckCircle2 } from "lucide-react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useDocumentUpload } from "@/hooks/use-document-upload"
+import { useUniqueCheck } from "@/hooks/use-unique-check"
+import { useAuth } from "@/hooks/use-auth"
+import { toast } from "sonner"
 
 const steps = [
   { id: 1, title: "Informations de l'Entreprise", description: "Parlez-nous de votre entreprise" },
@@ -65,6 +69,14 @@ function SignupSteps({ steps, currentStep }: SignupStepsProps) {
 
 export default function SignupPage() {
   const [currentStep, setCurrentStep] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [signupSuccess, setSignupSuccess] = useState(false)
+  const [signupError, setSignupError] = useState("")
+  
+  const { uploadMultipleDocuments, uploading: uploadingDocs, uploadProgress } = useDocumentUpload()
+  const { checkUnique, clearErrors, checking: checkingUnique, errors: uniqueErrors } = useUniqueCheck()
+  const { login } = useAuth()
+  
   const [formData, setFormData] = useState({
     // Step 1
     companyName: "",
@@ -82,13 +94,95 @@ export default function SignupPage() {
     integrations: [] as string[],
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSignupError("")
+    
+    // Vérification finale avant de passer à l'étape suivante
+    if (currentStep === 1) {
+      // Vérifier l'unicité avant de passer à l'étape 2
+      const uniqueCheck = await checkUnique(formData.email, formData.phone)
+      if (uniqueCheck?.hasErrors) {
+        const errors = []
+        if (uniqueCheck.email.exists) errors.push('Email déjà utilisé')
+        if (uniqueCheck.phone.exists) errors.push('Numéro de téléphone déjà utilisé')
+        
+        toast.error(`Impossible de continuer : ${errors.join(', ')}`)
+        return
+      }
+    }
+    
     if (currentStep < 3) {
+      clearErrors() // Effacer les erreurs d'unicité
       setCurrentStep(currentStep + 1)
     } else {
       // Complete signup
-      console.log("Signup complete:", formData)
+      await handleSignup()
+    }
+  }
+
+  const handleSignup = async () => {
+    setIsSubmitting(true)
+    setSignupError("")
+
+    try {
+      // 1. Créer le tenant
+      const signupResponse = await fetch('/api/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      })
+
+      const signupData = await signupResponse.json()
+
+      if (!signupResponse.ok) {
+        throw new Error(signupData.error || 'Erreur lors de l\'inscription')
+      }
+
+      const tenant = signupData.tenant
+      const token = signupData.token
+      
+      // Connecter l'utilisateur avec le token JWT
+      login(token)
+      
+      // 2. Upload des documents si présents
+      if (formData.documents && formData.documents.length > 0) {
+        toast.info('Upload des documents en cours...')
+        
+        // Utiliser le numéro de téléphone comme phone_number_id temporaire
+        const phoneNumberId = formData.phone.replace(/\D/g, '') // Enlever les caractères non-numériques
+        
+        const uploadResults = await uploadMultipleDocuments(formData.documents, phoneNumberId)
+        
+        const successCount = uploadResults.filter(r => r.success).length
+        const errorCount = uploadResults.filter(r => !r.success).length
+        
+        if (successCount > 0) {
+          toast.success(`${successCount} document(s) uploadé(s) avec succès`)
+        }
+        
+        if (errorCount > 0) {
+          toast.error(`${errorCount} document(s) n'ont pas pu être uploadés`)
+        }
+      }
+
+      // 3. Afficher le succès et rediriger après un délai
+      setSignupSuccess(true)
+      toast.success('Compte créé avec succès !')
+      
+      // Rediriger après 3 secondes pour laisser le temps de voir le succès
+      setTimeout(() => {
+        window.location.href = '/dashboard'
+      }, 3000)
+
+    } catch (error) {
+      console.error('Erreur lors de l\'inscription:', error)
+      setSignupError(error instanceof Error ? error.message : 'Erreur lors de l\'inscription')
+      toast.error('Erreur lors de l\'inscription')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -98,14 +192,49 @@ export default function SignupPage() {
       ...prev,
       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }))
+
+    // Vérification d'unicité pour email et téléphone
+    if (name === 'email' || name === 'phone') {
+      // Effacer les erreurs précédentes
+      clearErrors()
+      
+      // Attendre un peu avant de vérifier (debounce)
+      setTimeout(async () => {
+        if (name === 'email' && value.length > 3 && value.includes('@')) {
+          await checkUnique(value, formData.phone)
+        } else if (name === 'phone' && value.length > 8) {
+          await checkUnique(formData.email, value)
+        }
+      }, 800) // Augmenté le délai pour une meilleure UX
+    }
   }
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
+    if (e.target.files && e.target.files.length > 0) {
+      const files = Array.from(e.target.files)
+      
+      // Validation des types de fichiers
+      const allowedTypes = ['application/pdf', 'text/plain']
+      const validFiles = files.filter(file => allowedTypes.includes(file.type))
+      const invalidFiles = files.filter(file => !allowedTypes.includes(file.type))
+      
+      if (invalidFiles.length > 0) {
+        toast.error(`${invalidFiles.length} fichier(s) non supporté(s). Seuls les fichiers PDF et TXT sont acceptés.`)
+      }
+      
+      if (validFiles.length > 0) {
       setFormData((prev) => ({
         ...prev,
-        documents: Array.from(e.target.files!),
-      }))
+          documents: validFiles,
+        }))
+        
+        if (validFiles.length !== files.length) {
+          toast.info(`${validFiles.length} fichier(s) valide(s) ajouté(s)`)
+        }
+      }
+      
+      // Réinitialiser l'input pour permettre la sélection du même fichier
+      e.target.value = ''
     }
   }
 
@@ -225,6 +354,7 @@ export default function SignupPage() {
                         <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
                           Numéro de téléphone *
                         </label>
+                        <div className="relative">
                         <Input
                           id="phone"
                           name="phone"
@@ -233,7 +363,38 @@ export default function SignupPage() {
                           value={formData.phone}
                           onChange={handleChange}
                           placeholder="+221 77 123 45 67"
-                        />
+                            className={`pr-10 ${
+                              uniqueErrors?.phone?.exists 
+                                ? "border-red-500 focus:border-red-500" 
+                                : formData.phone.length > 8 && !uniqueErrors?.phone?.exists && !checkingUnique
+                                ? "border-green-500 focus:border-green-500"
+                                : ""
+                            }`}
+                          />
+                          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                            {checkingUnique && formData.phone.length > 8 && (
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                            )}
+                            {!checkingUnique && formData.phone.length > 8 && uniqueErrors?.phone?.exists && (
+                              <XCircle className="h-4 w-4 text-red-500" />
+                            )}
+                            {!checkingUnique && formData.phone.length > 8 && !uniqueErrors?.phone?.exists && (
+                              <CheckCircle2 className="h-4 w-4 text-green-500" />
+                            )}
+                          </div>
+                        </div>
+                        {uniqueErrors?.phone?.exists && (
+                          <div className="flex items-center mt-1 text-red-500 text-sm">
+                            <XCircle className="h-4 w-4 mr-1" />
+                            <span>{uniqueErrors.phone.message}</span>
+                          </div>
+                        )}
+                        {!checkingUnique && formData.phone.length > 8 && !uniqueErrors?.phone?.exists && (
+                          <div className="flex items-center mt-1 text-green-500 text-sm">
+                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <span>Numéro disponible</span>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center mt-7">
                         <input
@@ -254,6 +415,7 @@ export default function SignupPage() {
                       <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                         Adresse e-mail *
                       </label>
+                      <div className="relative">
                       <Input
                         id="email"
                         name="email"
@@ -262,7 +424,38 @@ export default function SignupPage() {
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="admin@votreentreprise.com"
-                      />
+                          className={`pr-10 ${
+                            uniqueErrors?.email?.exists 
+                              ? "border-red-500 focus:border-red-500" 
+                              : formData.email.length > 3 && formData.email.includes('@') && !uniqueErrors?.email?.exists && !checkingUnique
+                              ? "border-green-500 focus:border-green-500"
+                              : ""
+                          }`}
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                          {checkingUnique && formData.email.length > 3 && formData.email.includes('@') && (
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+                          )}
+                          {!checkingUnique && formData.email.length > 3 && formData.email.includes('@') && uniqueErrors?.email?.exists && (
+                            <XCircle className="h-4 w-4 text-red-500" />
+                          )}
+                          {!checkingUnique && formData.email.length > 3 && formData.email.includes('@') && !uniqueErrors?.email?.exists && (
+                            <CheckCircle2 className="h-4 w-4 text-green-500" />
+                          )}
+                        </div>
+                      </div>
+                      {uniqueErrors?.email?.exists && (
+                        <div className="flex items-center mt-1 text-red-500 text-sm">
+                          <XCircle className="h-4 w-4 mr-1" />
+                          <span>{uniqueErrors.email.message}</span>
+                        </div>
+                      )}
+                      {!checkingUnique && formData.email.length > 3 && formData.email.includes('@') && !uniqueErrors?.email?.exists && (
+                        <div className="flex items-center mt-1 text-green-500 text-sm">
+                          <CheckCircle2 className="h-4 w-4 mr-1" />
+                          <span>Email disponible</span>
+                        </div>
+                      )}
                     </div>
 
                     <div>
@@ -288,10 +481,15 @@ export default function SignupPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-2">
                         Télécharger les documents de l'entreprise
                       </label>
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                      <div 
+                        className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center"
+                      >
                         <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
                         <p className="text-gray-600 mb-2">
-                          Téléchargez l'enregistrement de l'entreprise, les licences, etc.
+                          Téléchargez l'enregistrement de l'entreprise, les licences, etc. (PDF et TXT uniquement)
+                        </p>
+                        <p className="text-sm text-gray-500 mb-4">
+                          Cliquez ici ou sur le bouton ci-dessous pour sélectionner vos fichiers
                         </p>
                         <input
                           type="file"
@@ -299,17 +497,51 @@ export default function SignupPage() {
                           onChange={handleFileUpload}
                           className="hidden"
                           id="documents"
-                          accept=".pdf,.doc,.docx,.jpg,.png"
+                          accept=".pdf,.txt"
+                          aria-label="Sélectionner des fichiers"
                         />
-                        <label htmlFor="documents">
-                          <Button type="button" variant="outline" className="cursor-pointer">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          className="cursor-pointer hover:bg-gray-50"
+                          onClick={() => {
+                            const fileInput = document.getElementById('documents') as HTMLInputElement
+                            if (fileInput) {
+                              fileInput.click()
+                            }
+                          }}
+                        >
                             Choisir des fichiers
                           </Button>
-                        </label>
-                        {formData.documents && (
-                          <p className="text-sm text-gray-500 mt-2">
-                            {formData.documents.length} fichier(s) sélectionné(s)
+                        {formData.documents && formData.documents.length > 0 && (
+                          <div className="mt-4">
+                            <p className="text-sm text-green-600 mb-2 font-medium">
+                              ✅ {formData.documents.length} fichier(s) sélectionné(s)
                           </p>
+                            <div className="space-y-2 max-h-32 overflow-y-auto">
+                              {Array.from(formData.documents).map((file, index) => (
+                                <div key={index} className="flex items-center justify-between bg-green-50 p-2 rounded border border-green-200">
+                                  <span className="text-sm text-gray-700 truncate">{file.name}</span>
+                                  <span className="text-xs text-gray-500 ml-2">
+                                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {uploadingDocs && (
+                          <div className="mt-4">
+                            <div className="w-full bg-gray-200 rounded-full h-2">
+                              <div 
+                                className="bg-[#2a5c8c] h-2 rounded-full transition-all duration-300"
+                                style={{ width: `${uploadProgress}%` }}
+                              ></div>
+                            </div>
+                            <p className="text-sm text-gray-600 mt-2">
+                              Upload en cours... {Math.round(uploadProgress)}%
+                            </p>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -334,6 +566,73 @@ export default function SignupPage() {
 
                 {currentStep === 3 && (
                   <div className="text-center space-y-6">
+                    {isSubmitting ? (
+                      // État de chargement
+                      <div className="space-y-6">
+                        <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                        </div>
+                        <div>
+                          <h3 className="text-2xl font-bold text-gray-900 mb-2">Création de votre compte...</h3>
+                          <p className="text-gray-600">
+                            Nous créons votre compte et configurons votre espace de travail.
+                          </p>
+                        </div>
+                        <div className="bg-blue-50 rounded-lg p-6">
+                          <h4 className="font-semibold text-blue-900 mb-3">En cours :</h4>
+                          <ul className="text-left space-y-2 text-blue-700">
+                            <li className="flex items-center space-x-2">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                              <span>Création du compte entreprise</span>
+                            </li>
+                            {formData.documents && formData.documents.length > 0 && (
+                              <li className="flex items-center space-x-2">
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                                <span>Upload des documents ({formData.documents.length} fichier(s))</span>
+                              </li>
+                            )}
+                            <li className="flex items-center space-x-2">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                              <span>Configuration de l'espace de travail</span>
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                    ) : signupSuccess ? (
+                      // État de succès final
+                      <div className="space-y-6">
+                        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                          <Check className="w-8 h-8 text-green-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-2xl font-bold text-gray-900 mb-2">Compte créé avec succès !</h3>
+                          <p className="text-gray-600">
+                            Votre compte a été créé avec succès. Redirection vers votre dashboard dans quelques secondes...
+                          </p>
+                        </div>
+                        <div className="bg-green-50 rounded-lg p-6">
+                          <h4 className="font-semibold text-green-900 mb-3">✅ Compte activé</h4>
+                          <ul className="text-left space-y-2 text-green-700">
+                            <li className="flex items-center space-x-2">
+                              <Check className="w-4 h-4 text-green-600" />
+                              <span>Compte entreprise créé</span>
+                            </li>
+                            {formData.documents && formData.documents.length > 0 && (
+                              <li className="flex items-center space-x-2">
+                                <Check className="w-4 h-4 text-green-600" />
+                                <span>Documents uploadés</span>
+                              </li>
+                            )}
+                            <li className="flex items-center space-x-2">
+                              <Check className="w-4 h-4 text-green-600" />
+                              <span>Espace de travail configuré</span>
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                    ) : (
+                      // État initial de l'étape 3
+                      <div className="space-y-6">
                     <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
                       <Check className="w-8 h-8 text-green-600" />
                     </div>
@@ -360,6 +659,18 @@ export default function SignupPage() {
                           <span>Importez vos contacts clients</span>
                         </li>
                       </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Error Display */}
+                {signupError && (
+                  <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <AlertCircle className="w-5 h-5 text-red-500" />
+                      <p className="text-red-700">{signupError}</p>
                     </div>
                   </div>
                 )}
@@ -372,6 +683,7 @@ export default function SignupPage() {
                       variant="outline"
                       onClick={() => setCurrentStep(currentStep - 1)}
                       className="flex items-center space-x-2"
+                      disabled={isSubmitting}
                     >
                       <ChevronLeft className="w-4 h-4" />
                       <span>Précédent</span>
@@ -382,14 +694,26 @@ export default function SignupPage() {
                     <Button
                       type="submit"
                       className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white ml-auto flex items-center space-x-2"
+                      disabled={isSubmitting}
                     >
                       <span>Continuer</span>
                       <ChevronRight className="w-4 h-4" />
                     </Button>
                   ) : (
-                    <Link href="/dashboard" className="ml-auto">
-                      <Button className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white">Connectez votre compte WhatsApp</Button>
-                    </Link>
+                    <Button 
+                      type="submit"
+                      className="bg-[#2a5c8c] hover:bg-[#2a5c8c]/90 text-white ml-auto"
+                      disabled={isSubmitting || uploadingDocs}
+                    >
+                      {isSubmitting ? (
+                        <div className="flex items-center space-x-2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          <span>Création en cours...</span>
+                        </div>
+                      ) : (
+                        'Créer mon compte'
+                      )}
+                    </Button>
                   )}
                 </div>
               </form>
@@ -409,6 +733,8 @@ export default function SignupPage() {
         </div>
       </div>
       <Footer/>
+      {/* Toaster pour les notifications */}
+      <div id="toaster" />
     </div>
   )
 }

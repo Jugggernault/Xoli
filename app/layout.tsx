@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 import { Poppins } from 'next/font/google'
 import React from "react";
+import { AuthProvider } from '@/hooks/use-auth'
 
 export const metadata: Metadata = {
   title: "Accueil - XOLI",
@@ -22,7 +23,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={montserrat.className}>
-      <body className="">{children}</body>
+      <body className="">
+        <AuthProvider>
+          {children}
+        </AuthProvider>
+      </body>
     </html>
   )
 }
