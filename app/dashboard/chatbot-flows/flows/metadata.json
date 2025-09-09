@@ -1,0 +1,6 @@
+{
+  "name": "WhatsApp Flows Builder",
+  "description": "A visual drag-and-drop editor to create interactive conversational flows for WhatsApp. Design, preview, and export your workflows with ease.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

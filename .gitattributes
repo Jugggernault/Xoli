@@ -1,0 +1,142 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Explicitly declare text files you want to always be normalized and converted
+# to native line endings on checkout.
+*.ts text
+*.tsx text
+*.js text
+*.jsx text
+*.json text
+*.css text
+*.scss text
+*.sass text
+*.less text
+*.html text
+*.htm text
+*.xml text
+*.md text
+*.txt text
+*.yml text
+*.yaml text
+*.toml text
+*.ini text
+*.cfg text
+*.conf text
+*.properties text
+*.gitignore text
+*.gitattributes text
+
+# Declare files that will always have CRLF line endings on checkout (Windows specific)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Declare files that will always have LF line endings on checkout (Unix specific)
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.dockerfile text eol=lf
+
+# Denote all files that should not have line endings normalized, should not be
+# merged, and should not show a diff.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.webp binary
+*.bmp binary
+*.tiff binary
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.ppt binary
+*.pptx binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.7z binary
+*.rar binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.app binary
+*.deb binary
+*.rpm binary
+*.msi binary
+*.dmg binary
+*.iso binary
+*.jar binary
+*.war binary
+*.ear binary
+*.class binary
+*.pyc binary
+*.pyo binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.otf binary
+*.mp3 binary
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.wmv binary
+*.flv binary
+*.webm binary
+*.wav binary
+*.ogg binary
+
+# Treat lock files as binary to avoid merge conflicts
+package-lock.json binary
+yarn.lock binary
+pnpm-lock.yaml binary
+
+# Git LFS (Large File Storage) - uncomment if using LFS
+# *.psd filter=lfs diff=lfs merge=lfs -text
+# *.ai filter=lfs diff=lfs merge=lfs -text
+# *.sketch filter=lfs diff=lfs merge=lfs -text
+
+# Language specific configurations
+# Node.js
+package.json text
+*.npmrc text
+.nvmrc text
+
+# TypeScript
+tsconfig.json text
+*.d.ts text
+
+# Next.js
+next.config.* text
+next-env.d.ts text
+
+# ESLint & Prettier
+.eslintrc* text
+.prettierrc* text
+.editorconfig text
+
+# Tailwind CSS
+tailwind.config.* text
+postcss.config.* text
+
+# Testing
+*.spec.ts text
+*.test.ts text
+*.spec.js text
+*.test.js text
+playwright.config.* text
+jest.config.* text
+
+# Environment files
+.env* text
+
+# Documentation
+README* text
+CHANGELOG* text
+LICENSE* text
+CONTRIBUTING* text

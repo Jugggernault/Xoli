@@ -1,10 +1,12 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import { gsap } from "gsap"
 import { Button } from "@/components/ui/button"
 import { Check, ArrowRight, Shield, Zap, Users, Sparkles } from "lucide-react"
 import dynamic from "next/dynamic"
 import React from "react"
+import Link from "next/link"
 
 const IPhoneMockup = dynamic(
   () => import("react-device-mockup").then((mod) => mod.IPhoneMockup),
@@ -88,6 +90,7 @@ export function FeaturesSection() {
   const [centeredFeatures, setCenteredFeatures] = useState<number[]>([])
   const featureRefs = useRef<(HTMLDivElement | null)[]>([])
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleScroll = () => {
@@ -125,6 +128,32 @@ export function FeaturesSection() {
       }
     }
   }, [])
+
+  useEffect(() => {
+    const container = messagesContainerRef.current
+    if (container) {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          container.children,
+          {
+            opacity: 0,
+            y: 30,
+            scale: 0.9,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.6,
+            ease: "power3.out",
+            stagger: 0.2,
+            overwrite: "auto",
+          }
+        )
+      }, container)
+      return () => ctx.revert()
+    }
+  }, [activeFeature])
 
   const currentFeature = features[activeFeature]
 
@@ -182,12 +211,14 @@ export function FeaturesSection() {
             ))}
 
             <div className="pt-8 md:pt-16">
-              <Button className="bg-primary hover:scale-105 transition-all duration-300 text-white px-6 md:px-10 py-4 md:py-6 text-lg md:text-xl font-bold rounded-xl w-full md:w-auto">
-                <span className="flex items-center gap-3 justify-center">
-                  Essayer Maintenant
-                  <ArrowRight className="w-5 md:w-6 h-5 md:h-6" />
-                </span>
-              </Button>
+              <Link href="/signup">
+                <Button className="bg-primary hover:scale-105 transition-all duration-300 text-white px-6 md:px-10 py-4 md:py-6 text-lg md:text-xl font-bold rounded-xl w-full md:w-auto">
+                  <span className="flex items-center gap-3 justify-center">
+                    Essayer Maintenant
+                    <ArrowRight className="w-5 md:w-6 h-5 md:h-6" />
+                  </span>
+                </Button>
+              </Link>
             </div>
           </div>
 
@@ -208,12 +239,11 @@ export function FeaturesSection() {
                         </div>
                       </div>
                     </div>
-                    <div className="p-4 flex-1 space-y-3 bg-gradient-to-b from-gray-50 to-white overflow-auto">
+                    <div ref={messagesContainerRef} className="p-4 flex-1 space-y-3 bg-gradient-to-b from-gray-50 to-white overflow-auto">
                       {currentFeature.phoneContent.messages.map((msg, i) => (
                         <div
                           key={i}
                           className={`flex ${msg.type === "sent" ? "justify-end" : "justify-start"}`}
-                          style={{ animation: `slideInMessage 0.6s ease-out ${i * 0.2}s both` }}
                         >
                           <div
                             className={`max-w-[85%] px-3 py-2 rounded-xl text-xs font-medium shadow-lg transition-all duration-300 ${
@@ -235,13 +265,6 @@ export function FeaturesSection() {
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        @keyframes slideInMessage {
-          from { opacity: 0; transform: translateY(30px) scale(0.9); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-      `}</style>
     </section>
   )
 }

@@ -1,53 +1,65 @@
 "use client"
-import { Card, Title, Text, Tab, TabList, TabGroup, TabPanel, TabPanels, BarChart, AreaChart, DonutChart } from "@tremor/react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useState } from "react"
 import { DashboardLayout } from "@/components/dashboard-layout"
 import { Button } from "@/components/ui/button"
-import { Calendar, Download, TrendingUp, Users, MessageCircle, DollarSign, ChevronRight, Home } from "lucide-react"
+import { 
+  Calendar, 
+  Download, 
+  TrendingUp, 
+  Users, 
+  MessageCircle, 
+  DollarSign, 
+  ChevronRight, 
+  Home 
+} from "lucide-react"
 import Link from "next/link"
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend
+} from "recharts"
 
 const conversationsData = [
-  { date: "2024-01", conversations: 2890 },
-  { date: "2024-02", conversations: 2756 },
-  { date: "2024-03", conversations: 3322 },
-  { date: "2024-04", conversations: 3470 },
-  { date: "2024-05", conversations: 3479 },
-  { date: "2024-06", conversations: 3129 },
+  { date: "Jan 2024", conversations: 2890 },
+  { date: "Fév 2024", conversations: 2756 },
+  { date: "Mar 2024", conversations: 3322 },
+  { date: "Avr 2024", conversations: 3470 },
+  { date: "Mai 2024", conversations: 3479 },
+  { date: "Juin 2024", conversations: 3129 },
 ]
 
 const hourlyData = [
-  { hour: "00:00", messages: 23 },
-  { hour: "01:00", messages: 12 },
-  { hour: "02:00", messages: 8 },
-  { hour: "03:00", messages: 5 },
-  { hour: "04:00", messages: 3 },
-  { hour: "05:00", messages: 4 },
-  { hour: "06:00", messages: 15 },
-  { hour: "07:00", messages: 45 },
-  { hour: "08:00", messages: 89 },
-  { hour: "09:00", messages: 120 },
-  { hour: "10:00", messages: 156 },
-  { hour: "11:00", messages: 178 },
-  { hour: "12:00", messages: 145 },
-  { hour: "13:00", messages: 167 },
-  { hour: "14:00", messages: 189 },
-  { hour: "15:00", messages: 234 },
-  { hour: "16:00", messages: 198 },
-  { hour: "17:00", messages: 167 },
-  { hour: "18:00", messages: 145 },
-  { hour: "19:00", messages: 98 },
-  { hour: "20:00", messages: 67 },
-  { hour: "21:00", messages: 45 },
-  { hour: "22:00", messages: 34 },
-  { hour: "23:00", messages: 28 },
+  { hour: "00h", messages: 23 },
+  { hour: "02h", messages: 12 },
+  { hour: "04h", messages: 8 },
+  { hour: "06h", messages: 15 },
+  { hour: "08h", messages: 89 },
+  { hour: "10h", messages: 156 },
+  { hour: "12h", messages: 145 },
+  { hour: "14h", messages: 189 },
+  { hour: "16h", messages: 198 },
+  { hour: "18h", messages: 145 },
+  { hour: "20h", messages: 67 },
+  { hour: "22h", messages: 34 },
 ]
 
 const requestTypes = [
-  { name: "Support", value: 45 },
-  { name: "Ventes", value: 25 },
-  { name: "Livraison", value: 15 },
-  { name: "Réservation", value: 10 },
-  { name: "Autre", value: 5 },
+  { name: "Support", value: 45, color: "#2a5c8c" },
+  { name: "Ventes", value: 25, color: "#4f46e5" },
+  { name: "Livraison", value: 15, color: "#7c3aed" },
+  { name: "Réservation", value: 10, color: "#db2777" },
+  { name: "Autre", value: 5, color: "#ea580c" },
 ]
 
 const costData = [
@@ -59,8 +71,11 @@ const costData = [
   { month: "Juin", cost: 313 },
 ]
 
+// Couleurs personnalisées
+const COLORS = ["#2a5c8c", "#4f46e5", "#7c3aed", "#db2777", "#ea580c"]
+
 export default function AnalyticsPage() {
-  const [selectedView, setSelectedView] = useState(0)
+  const [selectedView, setSelectedView] = useState("overview")
   const [timeRange, setTimeRange] = useState("7d")
 
   return (
@@ -114,152 +129,187 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <TabGroup>
-          <TabList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto">
-            <Tab className="text-xs sm:text-sm py-2 px-3">Vue d'ensemble</Tab>
-            <Tab className="text-xs sm:text-sm py-2 px-3">Conversations</Tab>
-            <Tab className="text-xs sm:text-sm py-2 px-3">Coûts</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel>
-              <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <Card className="bg-white shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <Title className="text-sm sm:text-base">Conversations Totales</Title>
-                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
-                    </div>
-                    <div className="p-2 bg-blue-50 rounded-lg">
-                      <MessageCircle className="h-5 w-5 sm:h-6 sm:w-6 text-[#2a5c8c]" />
-                    </div>
-                  </div>
-                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">3,129</Text>
-                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+        {/* Tabs */}
+        <div className="border-b border-gray-200">
+          <nav className="flex space-x-8">
+            {[
+              { id: "overview", label: "Vue d'ensemble" },
+              { id: "conversations", label: "Conversations" },
+              { id: "costs", label: "Coûts" }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setSelectedView(tab.id)}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  selectedView === tab.id
+                    ? "border-[#2a5c8c] text-[#2a5c8c]"
+                    : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {/* Content */}
+        {selectedView === "overview" && (
+          <div className="space-y-6">
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Conversations Totales</CardTitle>
+                  <MessageCircle className="h-4 w-4 text-[#2a5c8c]" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">3,129</div>
+                  <p className="text-xs text-green-600 flex items-center">
+                    <TrendingUp className="h-3 w-3 mr-1" />
                     ↑ 12% vs mois dernier
-                  </Text>
-                </Card>
+                  </p>
+                </CardContent>
+              </Card>
 
-                <Card className="bg-white shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <Title className="text-sm sm:text-base">Coût Moyen par Conversation</Title>
-                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
-                    </div>
-                    <div className="p-2 bg-green-50 rounded-lg">
-                      <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
-                    </div>
-                  </div>
-                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">$0.10</Text>
-                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Coût Moyen par Conversation</CardTitle>
+                  <DollarSign className="h-4 w-4 text-green-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">$0.10</div>
+                  <p className="text-xs text-green-600 flex items-center">
+                    <TrendingUp className="h-3 w-3 mr-1" />
                     ↓ 5% vs mois dernier
-                  </Text>
-                </Card>
+                  </p>
+                </CardContent>
+              </Card>
 
-                <Card className="bg-white shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <Title className="text-sm sm:text-base">Taux de Satisfaction</Title>
-                      <Text className="text-xs sm:text-sm">Ce mois-ci</Text>
-                    </div>
-                    <div className="p-2 bg-purple-50 rounded-lg">
-                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-purple-600" />
-                    </div>
-                  </div>
-                  <Text className="mt-2 text-2xl sm:text-3xl font-bold">92%</Text>
-                  <Text className="mt-2 text-xs sm:text-sm text-green-500 flex items-center">
-                    <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Taux de Satisfaction</CardTitle>
+                  <Users className="h-4 w-4 text-purple-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">92%</div>
+                  <p className="text-xs text-green-600 flex items-center">
+                    <TrendingUp className="h-3 w-3 mr-1" />
                     ↑ 3% vs mois dernier
-                  </Text>
-                </Card>
-              </div>
-
-              <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
-                <Card className="bg-white shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <Title className="text-sm sm:text-base">Heures d'Activité</Title>
-                    <div className="p-2 bg-blue-50 rounded-lg">
-                      <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-[#2a5c8c]" />
-                    </div>
-                  </div>
-                  <AreaChart
-                    className="mt-4 h-48 sm:h-72"
-                    data={hourlyData}
-                    index="hour"
-                    categories={["messages"]}
-                    colors={["#2a5c8c", "#4f46e5"]}
-                    showLegend={false}
-                    showGridLines={false}
-                    showAnimation={true}
-                  />
-                </Card>
-
-                <Card className="bg-white shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <Title className="text-sm sm:text-base">Types de Demandes</Title>
-                    <div className="p-2 bg-purple-50 rounded-lg">
-                      <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
-                    </div>
-                  </div>
-                  <DonutChart
-                    className="mt-4 h-48 sm:h-72"
-                    data={requestTypes}
-                    category="value"
-                    index="name"
-                    colors={["#2a5c8c", "#4f46e5", "#7c3aed", "#db2777", "#ea580c", "#16a34a"]}
-                    showAnimation={true}
-                    showLabel={true}
-                    variant="pie"
-                  />
-                </Card>
-              </div>
-            </TabPanel>
-
-            <TabPanel>
-              <Card className="bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <Title className="text-sm sm:text-base">Évolution des Conversations</Title>
-                  <div className="p-2 bg-blue-50 rounded-lg">
-                    <TrendingUp className="h-5 w-5 text-[#2a5c8c]" />
-                  </div>
-                </div>
-                <BarChart
-                  className="mt-4 h-48 sm:h-72"
-                  data={conversationsData}
-                  index="date"
-                  categories={["conversations"]}
-                  colors={["#2a5c8c", "#4f46e5", "#7c3aed"]}
-                  showLegend={false}
-                  showGridLines={false}
-                  showAnimation={true}
-                />
+                  </p>
+                </CardContent>
               </Card>
-            </TabPanel>
+            </div>
 
-            <TabPanel>
-              <Card className="bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                  <Title className="text-sm sm:text-base">Coûts Mensuels</Title>
-                  <div className="p-2 bg-green-50 rounded-lg">
-                    <DollarSign className="h-5 w-5 text-green-600" />
-                  </div>
-                </div>
-                <AreaChart
-                  className="mt-4 h-48 sm:h-72"
-                  data={costData}
-                  index="month"
-                  categories={["cost"]}
-                  colors={["#16a34a", "#22c55e", "#4ade80"]}
-                  showLegend={false}
-                  showGridLines={false}
-                  valueFormatter={(value) => `$${value}`}
-                  showAnimation={true}
-                />
+            {/* Charts */}
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-[#2a5c8c]" />
+                    Heures d'Activité
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={hourlyData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="hour" />
+                      <YAxis />
+                      <Tooltip />
+                      <Area 
+                        type="monotone" 
+                        dataKey="messages" 
+                        stroke="#2a5c8c" 
+                        fill="#2a5c8c" 
+                        fillOpacity={0.3}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
               </Card>
-            </TabPanel>
-          </TabPanels>
-        </TabGroup>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageCircle className="h-5 w-5 text-purple-600" />
+                    Types de Demandes
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={requestTypes}
+                        cx="50%"
+                        cy="50%"
+                        labelLine={false}
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        outerRadius={80}
+                        fill="#8884d8"
+                        dataKey="value"
+                      >
+                        {requestTypes.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {selectedView === "conversations" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-[#2a5c8c]" />
+                Évolution des Conversations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={400}>
+                <BarChart data={conversationsData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="conversations" fill="#2a5c8c" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+
+        {selectedView === "costs" && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-green-600" />
+                Coûts Mensuels
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={400}>
+                <AreaChart data={costData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip formatter={(value) => [`$${value}`, "Coût"]} />
+                  <Area 
+                    type="monotone" 
+                    dataKey="cost" 
+                    stroke="#16a34a" 
+                    fill="#16a34a" 
+                    fillOpacity={0.3}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </DashboardLayout>
   )

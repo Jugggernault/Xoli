@@ -12,6 +12,7 @@ import { Building2, MapPin, Phone, Mail, Globe, Users, Calendar, Upload, Edit, S
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { LocationPicker } from "@/components/ui/location-picker"
 import Link from "next/link"
 import { toast } from 'sonner'
 import { countryList } from '@/lib/country-list'
@@ -568,28 +569,16 @@ export default function CompanyPage() {
               <p className="text-sm sm:text-base text-gray-600">Gérez les informations et le catalogue de votre entreprise</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isEditing ? (
-              <>
-                <Button variant="outline" size="sm" onClick={handleCancel} className="flex items-center space-x-2">
-                  <X className="w-4 h-4" />
-                  <span>Annuler</span>
-                </Button>
-                <Button onClick={handleSave} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
-                  <Save className="w-4 h-4" />
-                  <span>Sauvegarder</span>
-                </Button>
-              </>
-            ) : (
-              <Button onClick={() => setIsEditing(true)} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
-                <Edit className="w-4 h-4" />
-                <span>Modifier</span>
-              </Button>
-            )}
-          </div>
+
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <Tabs value={activeTab} onValueChange={(value) => {
+          // Réinitialiser le mode édition quand on change d'onglet
+          if (isEditing) {
+            setIsEditing(false)
+          }
+          setActiveTab(value)
+        }} className="space-y-6">
           <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto">
             <TabsTrigger value="general" className="text-xs sm:text-sm py-2 px-3">Informations Générales</TabsTrigger>
             <TabsTrigger value="catalog" className="text-xs sm:text-sm py-2 px-3">Catalogue de Services</TabsTrigger>
@@ -597,6 +586,27 @@ export default function CompanyPage() {
           </TabsList>
 
           <TabsContent value="general" className="space-y-6">
+            {/* Actions buttons for General Information tab */}
+            <div className="flex justify-end gap-2 mb-4">
+              {isEditing ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={handleCancel} className="flex items-center space-x-2">
+                    <X className="w-4 h-4" />
+                    <span>Annuler</span>
+                  </Button>
+                  <Button onClick={handleSave} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
+                    <Save className="w-4 h-4" />
+                    <span>Sauvegarder</span>
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={() => setIsEditing(true)} size="sm" className="bg-[#2a5c8c] flex items-center space-x-2">
+                  <Edit className="w-4 h-4" />
+                  <span>Modifier</span>
+                </Button>
+              )}
+            </div>
+            
             {/* Company Overview */}
             <Card>
               <CardHeader>
@@ -737,33 +747,102 @@ export default function CompanyPage() {
                   </div>
 
                   <div className="mb-6">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Adresse & Localisation</label>
                     {isEditing ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                          <Input placeholder="Ville" value={data.city} onChange={e => setCompanyData({ ...companyData, city: e.target.value })} />
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div>
+                            <Input placeholder="Ville" value={data.city} onChange={e => setCompanyData({ ...companyData, city: e.target.value })} />
+                          </div>
+                          <div>
+                            <Input placeholder="Code postal" value={data.postal_code} onChange={e => setCompanyData({ ...companyData, postal_code: e.target.value })} />
+                          </div>
+                          <div>
+                            <Select value={companyData.country || ""} onValueChange={value => setCompanyData({ ...companyData, country: value })}>
+                              <SelectTrigger><SelectValue placeholder="Sélectionner un pays" /></SelectTrigger>
+                              <SelectContent>
+                                {Object.entries(countryList).map(([code, name]) => (
+                                  <SelectItem key={code} value={code}>{name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
-                        <div>
-                          <Input placeholder="Code postal" value={data.postal_code} onChange={e => setCompanyData({ ...companyData, postal_code: e.target.value })} />
-                        </div>
-                        <div>
-                          <Select value={companyData.country || ""} onValueChange={value => setCompanyData({ ...companyData, country: value })}>
-                            <SelectTrigger><SelectValue placeholder="Sélectionner un pays" /></SelectTrigger>
-                            <SelectContent>
-                              {Object.entries(countryList).map(([code, name]) => (
-                                <SelectItem key={code} value={code}>{name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                        
+                        {/* Section localisation GPS intégrée */}
+                        <div className="border-t pt-4">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Localisation précise (optionnel)
+                          </label>
+                          <LocationPicker
+                            value={data.latitude && data.longitude ? {
+                              latitude: data.latitude,
+                              longitude: data.longitude,
+                              description: data.location_description || ''
+                            } : null}
+                            onChange={(location) => {
+                              if (location) {
+                                setCompanyData({
+                                  ...companyData,
+                                  latitude: location.latitude,
+                                  longitude: location.longitude,
+                                  location_description: location.description
+                                })
+                              } else {
+                                setCompanyData({
+                                  ...companyData,
+                                  latitude: undefined,
+                                  longitude: undefined,
+                                  location_description: undefined
+                                })
+                              }
+                            }}
+                          />
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-start space-x-2">
-                        <MapPin className="w-4 h-4 text-gray-400 mt-1" />
-                        <span className="text-gray-600 text-sm sm:text-base">{[data.city,countryList[data.country] || data.country].filter(Boolean).join(', ')}</span>
+                      <div className="space-y-3">
+                        <div className="flex items-start space-x-2">
+                          <MapPin className="w-4 h-4 text-gray-400 mt-1" />
+                          <span className="text-gray-600 text-sm sm:text-base">
+                            {[data.city, countryList[data.country] || data.country].filter(Boolean).join(', ')}
+                          </span>
+                        </div>
+                        
+                        {data.latitude && data.longitude && (
+                          <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                            <div className="flex items-start space-x-2">
+                              <MapPin className="w-4 h-4 text-green-600 mt-1" />
+                              <div className="flex-1">
+                                <div className="text-green-800 font-medium text-sm">Localisation précise disponible</div>
+                                {data.location_description && (
+                                  <div className="text-green-700 text-xs mt-1 italic">
+                                    "{data.location_description}"
+                                  </div>
+                                )}
+                                <div className="text-green-600 text-xs mt-1">
+                                  {data.latitude.toFixed(6)}, {data.longitude.toFixed(6)}
+                                </div>
+                              </div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const url = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`
+                                  window.open(url, '_blank')
+                                }}
+                                className="text-xs bg-white hover:bg-green-50"
+                              >
+                                Voir sur la carte
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
+
+
                 </div>
               </CardContent>
             </Card>

@@ -1,0 +1,187 @@
+/* Adaptation du style WhatsApp Flows au design du site */
+
+/* Variables CSS pour les couleurs du site */
+:root {
+  --site-primary: #2a5c8c;
+  --site-primary-hover: #1e4a6b;
+  --site-primary-light: rgba(42, 92, 140, 0.1);
+  --site-bg: #f8fafc;
+  --site-card-bg: #ffffff;
+  --site-border: #e2e8f0;
+  --site-text-primary: #1f2937;
+  --site-text-secondary: #6b7280;
+  --site-text-muted: #9ca3af;
+}
+
+/* Adaptation de la sidebar flows */
+.flows-sidebar {
+  background: var(--site-card-bg) !important;
+  border-right: 1px solid var(--site-border) !important;
+  color: var(--site-text-primary) !important;
+}
+
+/* Headers et titres */
+.flows-sidebar h3,
+.flows-sidebar h4 {
+  color: var(--site-text-primary) !important;
+  font-weight: 600 !important;
+}
+
+.flows-sidebar h5 {
+  color: var(--site-text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+/* Boutons principaux */
+.flows-sidebar button[class*="bg-green"],
+.flows-sidebar button[style*="background-color"],
+.flows-primary-btn {
+  background-color: var(--site-primary) !important;
+  border-color: var(--site-primary) !important;
+  color: white !important;
+}
+
+.flows-sidebar button[class*="bg-green"]:hover,
+.flows-sidebar button[style*="background-color"]:hover,
+.flows-primary-btn:hover {
+  background-color: var(--site-primary-hover) !important;
+  border-color: var(--site-primary-hover) !important;
+}
+
+/* Boutons secondaires */
+.flows-sidebar button[class*="bg-gray"],
+.flows-secondary-btn {
+  background-color: #f1f5f9 !important;
+  border-color: var(--site-border) !important;
+  color: var(--site-text-secondary) !important;
+}
+
+.flows-sidebar button[class*="bg-gray"]:hover,
+.flows-secondary-btn:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Inputs et formulaires */
+.flows-sidebar input,
+.flows-sidebar textarea,
+.flows-sidebar select {
+  border-color: var(--site-border) !important;
+  background-color: var(--site-card-bg) !important;
+  color: var(--site-text-primary) !important;
+  border-radius: 0.5rem !important;
+  font-size: 0.875rem !important;
+}
+
+.flows-sidebar input:focus,
+.flows-sidebar textarea:focus,
+.flows-sidebar select:focus {
+  border-color: var(--site-primary) !important;
+  box-shadow: 0 0 0 3px var(--site-primary-light) !important;
+  outline: none !important;
+}
+
+/* Labels */
+.flows-sidebar label {
+  color: var(--site-text-secondary) !important;
+  font-weight: 500 !important;
+  font-size: 0.875rem !important;
+}
+
+/* Canvas principal */
+.flows-canvas {
+  background-color: var(--site-bg) !important;
+}
+
+/* Cards et panneaux */
+.flows-sidebar > div[class*="bg-"],
+.flows-card {
+  background-color: var(--site-card-bg) !important;
+  border: 1px solid var(--site-border) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06) !important;
+}
+
+/* États hover des éléments interactifs */
+.flows-sidebar [class*="hover:bg-gray"] {
+  transition: all 0.2s ease !important;
+}
+
+.flows-sidebar [class*="hover:bg-gray"]:hover {
+  background-color: var(--site-primary-light) !important;
+}
+
+/* Éléments actifs */
+.flows-active,
+.flows-sidebar .bg-sky-100 {
+  background-color: var(--site-primary-light) !important;
+  color: var(--site-primary) !important;
+  border-color: var(--site-primary) !important;
+}
+
+/* Text colors */
+.flows-sidebar .text-gray-500 {
+  color: var(--site-text-muted) !important;
+}
+
+.flows-sidebar .text-gray-600 {
+  color: var(--site-text-secondary) !important;
+}
+
+.flows-sidebar .text-gray-700,
+.flows-sidebar .text-gray-800 {
+  color: var(--site-text-primary) !important;
+}
+
+/* Couleurs des accents verts remplacées par la couleur du site */
+.flows-sidebar .text-green-600,
+.flows-sidebar .text-green-500 {
+  color: var(--site-primary) !important;
+}
+
+.flows-sidebar .border-green-500,
+.flows-sidebar .focus\\:ring-green-500,
+.flows-sidebar .focus\\:border-green-500 {
+  border-color: var(--site-primary) !important;
+}
+
+/* Screen nodes dans le canvas */
+.flows-screen-node {
+  background-color: var(--site-card-bg) !important;
+  border: 2px solid var(--site-border) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+}
+
+.flows-screen-node.selected {
+  border-color: var(--site-primary) !important;
+  box-shadow: 0 0 0 3px var(--site-primary-light) !important;
+}
+
+.flows-screen-node:hover {
+  border-color: var(--site-primary) !important;
+}
+
+/* Adaptation du header de la sidebar */
+.flows-sidebar-header {
+  background-color: var(--site-card-bg) !important;
+  border-bottom: 1px solid var(--site-border) !important;
+  padding: 1rem !important;
+}
+
+/* Scrollbar pour la sidebar flows */
+.flows-sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.flows-sidebar-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Améliorer les transitions */
+.flows-sidebar * {
+  transition: colors 0.2s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+}

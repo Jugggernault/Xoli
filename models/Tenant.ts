@@ -18,6 +18,7 @@ export interface ITenant extends Document {
   // Location information
   latitude?: number
   longitude?: number
+  location_description?: string
   address?: string
   city?: string
   country?: string
@@ -63,6 +64,7 @@ const TenantSchema: Schema = new Schema({
   // Location information
   latitude: { type: Number },
   longitude: { type: Number },
+  location_description: { type: String },
   address: { type: String },
   city: { type: String },
   country: { type: String },

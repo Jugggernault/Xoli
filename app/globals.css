@@ -6,6 +6,42 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Styles personnalisés pour Tremor */
+.tremor-Chart-root {
+  color: inherit;
+}
+
+.tremor-AreaChart-area,
+.tremor-BarChart-bar,
+.tremor-DonutChart-slice {
+  fill: currentColor;
+}
+
+/* Forcer les couleurs des graphiques */
+[data-testid="chart-1"] {
+  color: #2a5c8c !important;
+}
+
+[data-testid="chart-2"] {
+  color: #4f46e5 !important;
+}
+
+[data-testid="chart-3"] {
+  color: #7c3aed !important;
+}
+
+[data-testid="chart-4"] {
+  color: #db2777 !important;
+}
+
+[data-testid="chart-5"] {
+  color: #ea580c !important;
+}
+
+[data-testid="chart-6"] {
+  color: #16a34a !important;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -91,4 +127,16 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Scrollbar complètement invisible pour la sidebar */
+.sidebar-scroll {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* Internet Explorer 10+ */
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+  width: 0;
+  height: 0;
 }

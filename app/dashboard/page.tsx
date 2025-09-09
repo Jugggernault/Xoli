@@ -194,31 +194,33 @@ export default function DashboardPage() {
               <CardTitle>Actions Rapides</CardTitle>
               <CardDescription>Tâches courantes et raccourcis</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <Link href="/dashboard/broadcast">
-                <Button className="w-full justify-start bg-[#2a5c8c] hover:bg-[#2a5c8c]/90">
-                  <MessageCircle className="w-4 h-4 mr-2" />
-                  Envoyer un Message Groupé
-                </Button>
-              </Link>
-              <Link href="/dashboard/contacts">
-                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                  <Users className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                  Ajouter un Contact
-                </Button>
-              </Link>
-              <Link href="/dashboard/analytics">
-                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                  <TrendingUp className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                  Voir les Analytiques
-                </Button>
-              </Link>
-              <Link href="/dashboard/message-templates">
-                <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
-                  <Clock className="w-4 h-4 mr-2 text-[#2a5c8c]" />
-                  Planifier un Message
-                </Button>
-              </Link>
+            <CardContent>
+              <div className="flex flex-col gap-3">
+                <Link href="/dashboard/broadcast">
+                  <Button className="w-full justify-start bg-[#2a5c8c] hover:bg-[#2a5c8c]/90">
+                    <MessageCircle className="w-4 h-4 mr-2" />
+                    Envoyer un Message Groupé
+                  </Button>
+                </Link>
+                <Link href="/dashboard/contacts">
+                  <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                    <Users className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                    Ajouter un Contact
+                  </Button>
+                </Link>
+                <Link href="/dashboard/analytics">
+                  <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                    <TrendingUp className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                    Voir les Analytiques
+                  </Button>
+                </Link>
+                <Link href="/dashboard/message-templates">
+                  <Button variant="outline" className="w-full justify-start text-[#2a5c8c] hover:bg-[#2a5c8c]/10">
+                    <Clock className="w-4 h-4 mr-2 text-[#2a5c8c]" />
+                    Planifier un Message
+                  </Button>
+                </Link>
+              </div>
             </CardContent>
           </Card>
         </div>
