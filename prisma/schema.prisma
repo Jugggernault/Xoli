@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client"
+  previewFeatures = ["postgresqlExtensions"]
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  extensions = [vector]
+}
+
+// ==========================================
+// Better Auth Models
+// ==========================================
+
+model User {
+  id            String       @id @default(cuid())
+  name          String
+  email         String       @unique
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  members       Member[]
+  invitations   Invitation[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String?      @unique
+  logo        String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  members     Member[]
+  invitations Invitation[]
+
+  // --- Tenant Extension (Xoli) ---
+  description       String?
+  isActive          Boolean  @default(true)
+  
+  // WhatsApp Integration
+  phoneNumberId     String?  @unique // Used to identify tenant from webhook
+  businessAccountId String?
+  whatsappToken     String?
+  
+  // Location
+  latitude          Float?
+  longitude         Float?
+  address           String?
+  city              String?
+  country           String?
+  postalCode        String?
+  
+  // Contact Info (for escalation)
+  contactName       String?
+  contactPhone      String?
+  contactEmail      String?
+  contactWebsite    String?
+
+  // Relations
+  customers         Customer[]
+  conversations     Conversation[]
+  documents         Document[]
+  documentChunks    DocumentChunk[]
+
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  email          String
+  role           String?
+  status         String
+  expiresAt      DateTime
+  inviterId      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  inviter        User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@map("invitation")
+}
+
+// ==========================================
+// CRM & Chat Models
+// ==========================================
+
+model Customer {
+  id             String       @id @default(cuid())
+  organizationId String
+  phoneNumber    String       // WhatsApp phone number (sender_id)
+  name           String?
+  email          String?
+  tags           String[]
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+
+  @@unique([organizationId, phoneNumber])
+  @@map("customer")
+}
+
+model Conversation {
+  id             String       @id @default(cuid())
+  organizationId String
+  customerId     String
+  status         String       @default("active") // active, closed
+  summary        String?      // Buffer memory summary
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages       Message[]
+
+  @@map("conversation")
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  role           String       // user, assistant, system
+  content        String
+  messageType    String       @default("text") // text, image, etc.
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("message")
+}
+
+// ==========================================
+// RAG / Vector Store Models
+// ==========================================
+
+model Document {
+  id             String       @id @default(cuid())
+  organizationId String
+  title          String
+  content        String?      // Optional full content
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  chunks         DocumentChunk[]
+
+  @@map("document")
+}
+
+model DocumentChunk {
+  id             String       @id @default(cuid())
+  organizationId String
+  documentId     String
+  content        String
+  embedding      Unsupported("vector(1024)")? // Voyage AI dimension (voyage-large-2-instruct)
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  document       Document     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_chunk")
+}
