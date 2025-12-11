@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@genkit-ai/core';
 import { ai } from './index';
 import { updateSummary } from '@/lib/memory';
 

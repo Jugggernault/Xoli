@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
         // Prepare history for agent (reverse chronological from DB, need chronological for LLM)
         // DB returns desc (newest first), so we reverse it.
-        const history = conversation.messages.slice().reverse().map(m => ({
+        const history = conversation.messages.slice().reverse().map((m: { role: string; content: string }) => ({
             role: m.role as 'user' | 'assistant' | 'system',
             content: m.content,
         }));
@@ -91,7 +91,12 @@ export async function POST(req: NextRequest) {
             businessId: businessId,
             history: history,
             summary: conversation.summary || undefined,
-            tenantInfo: tenant,
+            tenantInfo: {
+                name: tenant.name,
+                address: tenant.address,
+                contactName: tenant.contactName,
+                contactPhone: tenant.contactPhone,
+            },
         });
 
         // 6. Send Response via Python Backend
@@ -145,7 +150,7 @@ export async function POST(req: NextRequest) {
     }
 }
 
-async function sendToPythonBackend(baseUrl: string, payload: any) {
+async function sendToPythonBackend(baseUrl: string, payload: Record<string, unknown>) {
     try {
         const res = await fetch(`${baseUrl}/api/whatsapp/send`, {
             method: 'POST',

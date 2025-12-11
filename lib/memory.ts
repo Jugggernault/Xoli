@@ -1,15 +1,35 @@
-import { PrismaClient } from '@prisma/client';
+// Dynamic import to avoid build-time issues
+let prisma: object | null = null;
 
-const prisma = new PrismaClient();
+const getPrisma = () => {
+    if (!prisma) {
+        throw new Error('Prisma client not initialized');
+    }
+    return prisma;
+};
+
+export const initializePrisma = async () => {
+    if (!prisma) {
+        try {
+            const { PrismaClient } = await import('@prisma/client');
+            prisma = new PrismaClient();
+        } catch (error) {
+            console.warn('Could not initialize Prisma client:', error);
+            throw error;
+        }
+    }
+    return prisma;
+};
 
 export async function getTenantByPhoneId(phoneNumberId: string) {
-    return prisma.organization.findUnique({
+    return getPrisma().organization.findUnique({
         where: { phoneNumberId },
     });
 }
 
 export async function getOrCreateCustomer(organizationId: string, phoneNumber: string, name?: string) {
-    let customer = await prisma.customer.findUnique({
+    const prismaClient = getPrisma();
+    let customer = await prismaClient.customer.findUnique({
         where: {
             organizationId_phoneNumber: {
                 organizationId,
@@ -19,7 +39,7 @@ export async function getOrCreateCustomer(organizationId: string, phoneNumber: s
     });
 
     if (!customer) {
-        customer = await prisma.customer.create({
+        customer = await prismaClient.customer.create({
             data: {
                 organizationId,
                 phoneNumber,
@@ -31,8 +51,9 @@ export async function getOrCreateCustomer(organizationId: string, phoneNumber: s
 }
 
 export async function getActiveConversation(organizationId: string, customerId: string) {
+    const prismaClient = getPrisma();
     // Find the most recent active conversation
-    let conversation = await prisma.conversation.findFirst({
+    let conversation = await prismaClient.conversation.findFirst({
         where: {
             organizationId,
             customerId,
@@ -48,7 +69,7 @@ export async function getActiveConversation(organizationId: string, customerId: 
     });
 
     if (!conversation) {
-        conversation = await prisma.conversation.create({
+        conversation = await prismaClient.conversation.create({
             data: {
                 organizationId,
                 customerId,
@@ -61,8 +82,8 @@ export async function getActiveConversation(organizationId: string, customerId: 
     return conversation;
 }
 
-export async function saveMessage(conversationId: string, role: string, content: string, messageType: string = 'text', metadata: any = {}) {
-    return prisma.message.create({
+export async function saveMessage(conversationId: string, role: string, content: string, messageType: string = 'text', metadata: Record<string, unknown> = {}) {
+    return getPrisma().message.create({
         data: {
             conversationId,
             role,
@@ -74,7 +95,7 @@ export async function saveMessage(conversationId: string, role: string, content:
 }
 
 export async function updateSummary(conversationId: string, summary: string) {
-    return prisma.conversation.update({
+    return getPrisma().conversation.update({
         where: { id: conversationId },
         data: { summary },
     });

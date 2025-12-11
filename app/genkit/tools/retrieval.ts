@@ -1,12 +1,14 @@
-import { z } from 'zod';
+import { z } from '@genkit-ai/core';
 import { ai } from '../index';
 
-// Lazy load Prisma to avoid import-time issues with tsx
-let prisma: any;
+// Import Prisma using module approach
+import * as prismaModule from '@prisma/client';
+const PrismaClient = (prismaModule as unknown as { PrismaClient?: typeof prismaModule.default }).PrismaClient || prismaModule.default;
+
+let prisma: object | null = null;
 
 const getPrisma = async () => {
     if (!prisma) {
-        const { PrismaClient } = await import('@prisma/client');
         prisma = new PrismaClient();
     }
     return prisma;
@@ -55,7 +57,7 @@ export const retrieveDocuments = ai.defineTool(
             z.object({
                 content: z.string(),
                 score: z.number(),
-                metadata: z.any(),
+                metadata: z.record(z.any()),
             })
         ),
     },
@@ -87,7 +89,7 @@ export const retrieveDocuments = ai.defineTool(
       `;
 
             // Cast results to expected type (Prisma returns unknown)
-            return (results as any[]).map(r => ({
+            return (results as unknown as Array<{ content: string; score: number; metadata: Record<string, unknown> }>).map(r => ({
                 content: r.content,
                 score: r.score,
                 metadata: r.metadata,

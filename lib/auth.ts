@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { PrismaClient } from "@prisma/client";
+import * as prismaModule from "@prisma/client";
 import { organization } from "better-auth/plugins";
 
+const PrismaClient = (prismaModule as unknown as { PrismaClient?: typeof prismaModule.default }).PrismaClient || prismaModule.default;
 const prisma = new PrismaClient();
 
 export const auth = betterAuth({

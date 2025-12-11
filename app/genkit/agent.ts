@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@genkit-ai/core';
 import { ai } from './index';
 import { retrieveDocuments } from './tools/retrieval';
 
@@ -56,11 +56,16 @@ export const agentFlow = ai.defineFlow(
                 content: z.string(),
             })),
             summary: z.string().optional(),
-            tenantInfo: z.any(), // Pass tenant info as object
+            tenantInfo: z.object({
+                name: z.string().optional(),
+                address: z.string().optional(),
+                contactName: z.string().optional(),
+                contactPhone: z.string().optional(),
+            }),
         }),
         outputSchema: AgentOutputSchema,
     },
-    async ({ text, userId, businessId, history, summary, tenantInfo }) => {
+    async ({ text, businessId, history, summary, tenantInfo }) => {
 
         // Construct system prompt
         const systemPrompt = `
@@ -89,18 +94,30 @@ ${history.map(m => `${m.role}: ${m.content}`).join('\n')}
 User: ${text}
 `;
 
-        // Call the model
-        const response = await ai.generate({
-            model: 'googleai/gemini-1.5-flash',
-            prompt: systemPrompt,
-            tools: [retrieveDocuments],
-            output: { schema: AgentOutputSchema },
-            config: {
-                maxOutputTokens: 500, // Limit output length (text + JSON structure)
-                temperature: 0.7,
-            },
-        });
+        try {
+            // Call the model
+            const response = await ai.generate({
+                model: 'googleai/gemini-1.5-flash',
+                prompt: systemPrompt,
+                tools: [retrieveDocuments],
+                output: { schema: AgentOutputSchema },
+                config: {
+                    maxOutputTokens: 500, // Limit output length (text + JSON structure)
+                    temperature: 0.7,
+                },
+            });
 
-        return response.output;
+            // Ensure we always return a valid response
+            return response.output || {
+                message_text: 'I apologize, but I encountered an issue processing your request. Please try again or contact support if the problem persists.',
+                components: []
+            };
+        } catch (error) {
+            console.error('Agent flow error:', error);
+            return {
+                message_text: 'I apologize, but I encountered an issue processing your request. Please try again or contact support if the problem persists.',
+                components: []
+            };
+        }
     }
 );
