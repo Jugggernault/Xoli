@@ -1,0 +1,304 @@
+"use client"
+
+import * as React from "react"
+import {
+    LayoutDashboard,
+    MessageSquare,
+    Zap,
+    Building2,
+    Bell,
+    Plus,
+    ChevronLeft,
+    ChevronRight,
+    HelpCircle,
+    BarChart3,
+    Send,
+    Users2,
+    FileText,
+    MapPin,
+    ClipboardList,
+    MessageCircle,
+    BookOpen,
+    FolderOpen,
+    ChevronsUpDown,
+    BadgeCheck,
+    CreditCard,
+    LogOut,
+    Sparkles,
+} from "lucide-react"
+
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuShortcut,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+} from "@/components/ui/avatar"
+
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarTrigger,
+    SidebarGroup,
+    SidebarGroupContent,
+    SidebarGroupLabel,
+} from "@/components/ui/sidebar"
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+
+// Tier 1 navigation icons
+const railItems = [
+    { id: "apercu", label: "Aperçu", icon: LayoutDashboard, href: "/dashboard/analytics" },
+    { id: "communication", label: "Communication", icon: MessageSquare, href: "/dashboard/messages" },
+    { id: "automatisation", label: "Automatisation", icon: Zap, href: "/dashboard/flows" },
+    { id: "library", label: "Library", icon: BookOpen, href: "/dashboard/kb/guides" },
+    { id: "entreprise", label: "Entreprise", icon: Building2, href: "/dashboard/company" },
+]
+
+// Secondary navigation items based on active tier
+const secondaryNav: Record<string, any[]> = {
+    apercu: [
+        { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },
+    ],
+    communication: [
+        { title: "Messages", url: "/dashboard/messages", icon: MessageCircle },
+        { title: "Broadcast", url: "/dashboard/broadcast", icon: Send },
+        { title: "Contacts", url: "/dashboard/contacts", icon: Users2 },
+    ],
+    automatisation: [
+        { title: "Chatbot Flows", url: "/dashboard/flows", icon: ClipboardList },
+        { title: "Message Templates", url: "/dashboard/templates", icon: FileText },
+    ],
+    library: [
+        { title: "Guides", url: "/dashboard/kb/guides", icon: BookOpen },
+        { title: "Resources", url: "/dashboard/kb/resources", icon: FolderOpen },
+    ],
+    entreprise: [
+        { title: "Company", url: "/dashboard/company", icon: Building2 },
+        { title: "Locations", url: "/dashboard/locations", icon: MapPin },
+        { title: "User Actions", url: "/dashboard/user-actions", icon: ClipboardList },
+        { title: "Documents", url: "/dashboard/documents", icon: FileText },
+    ],
+}
+
+// Sample teams
+const teams = [
+    {
+        name: "Acme Inc",
+        logo: Building2,
+        plan: "Enterprise",
+    },
+    {
+        name: "Acme Corp.",
+        logo: Zap,
+        plan: "Startup",
+    },
+    {
+        name: "Evil Corp.",
+        logo: FolderOpen,
+        plan: "Free",
+    },
+]
+
+export function AppSidebar() {
+    const pathname = usePathname()
+    const [activeTab, setActiveTab] = React.useState("apercu")
+    const [activeTeam, setActiveTeam] = React.useState(teams[0])
+
+    // Sync active tab with pathname
+    React.useEffect(() => {
+        for (const [key, items] of Object.entries(secondaryNav)) {
+            if (items.some(item => pathname.startsWith(item.url))) {
+                setActiveTab(key)
+                return
+            }
+        }
+        // Default to apercu if no match
+        if (pathname.startsWith("/dashboard")) {
+            // Find which rail item href matches best
+            const railIdx = railItems.findIndex(item => pathname.startsWith(item.href))
+            if (railIdx !== -1) setActiveTab(railItems[railIdx].id)
+        }
+    }, [pathname])
+
+    return (
+        <Sidebar variant="inset" collapsible="icon" className="">
+            <div className="flex h-full w-max group-data-[state=collapsed]:w-full group-data-[state=collapsed]:bg-muted/90">
+                {/* Tier 1: Left Rail */}
+                <div className="flex w-[--sidebar-width-icon] flex-col items-center bg-muted/90 p-1 gap-4">
+                    <div className="mb-4">
+                        <Link href="/">
+                            <img src="/xoli_icon_64.png" alt="Xoli" className="size-8 object-contain" />
+                        </Link>
+                    </div>
+
+                    <div className="flex flex-1 flex-col gap-4 bg-muted">
+                        {railItems.map((item) => {
+                            const Icon = item.icon
+                            const isActive = activeTab === item.id
+                            return (
+                                <Tooltip key={item.id}>
+                                    <TooltipTrigger
+                                        className={cn(
+                                            "size-10 rounded-lg flex items-center justify-center transition-colors border",
+                                            isActive
+                                                ? "bg-white text-primary shadow-sm border-border"
+                                                : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent"
+                                        )}
+                                        onClick={() => setActiveTab(item.id)}
+                                    >
+                                        <Icon className="size-5" />
+                                    </TooltipTrigger>
+                                    <TooltipContent side="right">
+                                        <p>{item.label}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            )
+                        })}
+                    </div>
+
+                    <div className="flex flex-col gap-4 mt-auto">
+                        <div className="size-10 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted">
+                            <SidebarTrigger className="size-5" />
+                        </div>
+                        <div className="size-10 rounded-full border bg-muted flex items-center justify-center overflow-hidden">
+                            <img
+                                src="https://github.com/shadcn.png"
+                                alt="User"
+                                className="size-full object-cover"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Tier 2: Secondary Sidebar */}
+                <div className="flex-1 flex flex-col w-60 group-data-[state=collapsed]:hidden">
+                    <SidebarHeader className="px-4 py-3 h-15 flex flex-row items-center justify-between">
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <SidebarMenuButton
+                                                size="lg"
+                                                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                                            />
+                                        }
+                                    >
+                                        <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                                            <activeTeam.logo className="size-4" />
+                                        </div>
+                                        <div className="grid flex-1 text-left text-sm leading-tight">
+                                            <span className="truncate font-semibold">
+                                                {activeTeam.name}
+                                            </span>
+                                            <span className="truncate text-xs">
+                                                {activeTeam.plan}
+                                            </span>
+                                        </div>
+                                        <ChevronsUpDown className="ml-auto" />
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                        className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                                        align="start"
+                                        side="bottom"
+                                        sideOffset={4}
+                                    >
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel className="text-xs text-muted-foreground">
+                                                Teams
+                                            </DropdownMenuLabel>
+                                            {teams.map((team, index) => (
+                                                <DropdownMenuItem
+                                                    key={team.name}
+                                                    onClick={() => setActiveTeam(team)}
+                                                    className="gap-2 p-2"
+                                                >
+                                                    <div className="flex size-6 items-center justify-center rounded-sm border">
+                                                        <team.logo className="size-4 shrink-0" />
+                                                    </div>
+                                                    {team.name}
+                                                    <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuGroup>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem className="gap-2 p-2">
+                                            <div className="flex size-6 items-center justify-center rounded-md border bg-background">
+                                                <Plus className="size-4" />
+                                            </div>
+                                            <div className="font-medium text-muted-foreground">Add team</div>
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarHeader>
+
+                    <SidebarContent className="p-4">
+                        <SidebarGroup>
+                            <SidebarGroupContent>
+
+                                <SidebarMenu>
+                                    {secondaryNav[activeTab]?.map((item) => {
+                                        const isActive = pathname === item.url
+                                        const Icon = item.icon
+                                        return (
+                                            <SidebarMenuItem key={item.title}>
+                                                <SidebarMenuButton
+                                                    isActive={isActive}
+                                                    className={cn(
+                                                        "px-3 py-2 rounded-lg text-sm transition-colors",
+                                                        isActive
+                                                            ? "bg-primary/10 text-primary font-medium"
+                                                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                                    )}
+                                                    render={(props) => (
+                                                        <Link href={item.url} {...props} className={cn("flex items-center gap-3", props.className)}>
+                                                            <Icon className="size-4" />
+                                                            <span>{item.title}</span>
+                                                        </Link>
+                                                    )}
+                                                />
+                                            </SidebarMenuItem>
+                                        )
+                                    })}
+                                </SidebarMenu>
+                            </SidebarGroupContent>
+                        </SidebarGroup>
+                    </SidebarContent>
+
+                    <SidebarFooter className="p-4 border-t">
+                        <Link
+                            href="#"
+                            className="flex items-center gap-2 text-sm text-primary hover:underline px-2"
+                        >
+                            <HelpCircle className="size-4" />
+                            <span>Help & Support</span>
+                        </Link>
+                    </SidebarFooter>
+                </div>
+            </div>
+        </Sidebar>
+    )
+}
