@@ -59,8 +59,8 @@ export default function Footer() {
       </div>
 
       {/* Large Brand Text */}
-      <div className="mt-16 w-full flex justify-center overflow-hidden pointer-events-none select-none">
-        <h1 className="text-[28vw] leading-[0.7] font-gluten font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-foreground to-background/0 transform translate-y-[10%] scale-x-125">
+      <div className="w-full flex justify-center pointer-events-none select-none">
+        <h1 className="text-[28vw] leading-[0.9] font-gluten font-bold text-transparent bg-clip-text bg-linear-to-b from-foreground to-background/0 transform translate-y-[47%] scale-x-125 pb-4">
           xoli
         </h1>
       </div>

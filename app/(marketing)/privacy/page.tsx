@@ -1,13 +1,13 @@
 import Link from "next/link"
-import { 
-  ArrowLeft, 
-  user, 
-  Clock, 
-  Calendar, 
-  Share2, 
-  Linkedin, 
-  Twitter, 
-  Facebook, 
+import {
+  ArrowLeft,
+  User,
+  Clock,
+  Calendar,
+  Share2,
+  Linkedin,
+  Twitter,
+  Facebook,
   ArrowUp,
   Info
 } from "lucide-react"
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
 
           {/* Article Content */}
           <div className="space-y-12 text-lg leading-relaxed text-muted-foreground">
-            
+
             {/* Intro */}
             <section id="introduction" className="space-y-4">
               <h2 className="text-2xl font-bold text-foreground scroll-mt-24">Introduction</h2>
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
               <p>
                 Voici comment nous utilisons les différentes catégories de données :
               </p>
-              
+
               <div className="my-8 overflow-hidden rounded-xl border border-border">
                 <table className="w-full text-sm text-left">
                   <thead className="bg-muted text-muted-foreground font-medium uppercase text-xs">
@@ -134,40 +134,40 @@ export default function PrivacyPage() {
 
         {/* Sidebar */}
         <aside className="hidden lg:block space-y-12">
-            {/* Table of Contents */}
-            <div className="sticky top-24 space-y-8">
-                <div>
-                    <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Sur cette page</h3>
-                    <nav className="space-y-3 text-sm border-l border-border ml-1">
-                        <a href="#introduction" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Introduction</a>
-                        <a href="#collection" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Collecte des Données</a>
-                        <a href="#data-usage" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Utilisation</a>
-                        <a href="#security" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Sécurité</a>
-                    </nav>
-                </div>
-
-                {/* Share */}
-                <div>
-                    <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Partager</h3>
-                    <div className="flex gap-2">
-                        <Button variant="outline" size="icon" className="size-8 rounded-full">
-                            <Twitter className="size-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="size-8 rounded-full">
-                            <Linkedin className="size-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="size-8 rounded-full">
-                            <Share2 className="size-4" />
-                        </Button>
-                    </div>
-                </div>
-
-                {/* Back to top */}
-                <Button variant="ghost" className="w-full justify-between group pl-0 hover:bg-transparent hover:text-primary">
-                    <span className="uppercase tracking-wider text-xs font-semibold">Retour en haut</span>
-                    <ArrowUp className="size-4 group-hover:-translate-y-1 transition-transform" />
-                </Button>
+          {/* Table of Contents */}
+          <div className="sticky top-24 space-y-8">
+            <div>
+              <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Sur cette page</h3>
+              <nav className="space-y-3 text-sm border-l border-border ml-1">
+                <a href="#introduction" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Introduction</a>
+                <a href="#collection" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Collecte des Données</a>
+                <a href="#data-usage" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Utilisation</a>
+                <a href="#security" className="block pl-4 text-muted-foreground hover:text-foreground border-l border-transparent hover:border-foreground -ml-px transition-colors">Sécurité</a>
+              </nav>
             </div>
+
+            {/* Share */}
+            <div>
+              <h3 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Partager</h3>
+              <div className="flex gap-2">
+                <Button variant="outline" size="icon" className="size-8 rounded-full">
+                  <Twitter className="size-4" />
+                </Button>
+                <Button variant="outline" size="icon" className="size-8 rounded-full">
+                  <Linkedin className="size-4" />
+                </Button>
+                <Button variant="outline" size="icon" className="size-8 rounded-full">
+                  <Share2 className="size-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Back to top */}
+            <Button variant="ghost" className="w-full justify-between group pl-0 hover:bg-transparent hover:text-primary">
+              <span className="uppercase tracking-wider text-xs font-semibold">Retour en haut</span>
+              <ArrowUp className="size-4 group-hover:-translate-y-1 transition-transform" />
+            </Button>
+          </div>
         </aside>
       </div>
     </div>
