@@ -4,41 +4,41 @@ import { Button } from "@/components/ui/button"
 import { UserPlus, Mail, Shield } from "lucide-react"
 
 const team = [
-    { name: "Alice Martin", email: "alice@acme.com", role: "Owner", status: "Active" },
-    { name: "Bob Dupont", email: "bob@acme.com", role: "Manager", status: "Active" },
-    { name: "Charlie Nkosi", email: "charlie@acme.com", role: "Agent", status: "Active" },
-    { name: "Diana Santos", email: "diana@acme.com", role: "Viewer", status: "Pending" },
+    { name: "Alice Martin", email: "alice@acme.com", role: "Propriétaire", status: "Actif" },
+    { name: "Bob Dupont", email: "bob@acme.com", role: "Manager", status: "Actif" },
+    { name: "Charlie Nkosi", email: "charlie@acme.com", role: "Agent", status: "Actif" },
+    { name: "Diana Santos", email: "diana@acme.com", role: "Observateur", status: "En attente" },
 ]
 
 export default function TeamPage() {
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Team" subtitle="Manage team members and permissions" />
+            <TopNav title="Équipe" subtitle="Gérez les membres de l'équipe et les permissions" />
 
             <div className="flex-1 p-6 space-y-6">
                 {/* Header */}
                 <div className="flex justify-between items-center">
                     <p className="text-muted-foreground">
-                        Invite team members and assign roles to control access
+                        Invitez des membres et assignez des rôles pour contrôler l'accès
                     </p>
                     <Button>
                         <UserPlus className="w-4 h-4 mr-2" />
-                        Invite Member
+                        Inviter un Membre
                     </Button>
                 </div>
 
                 {/* Roles Info */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Role Permissions</CardTitle>
+                        <CardTitle>Permissions des Rôles</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-4 md:grid-cols-4">
                             {[
-                                { role: "Owner", desc: "Full access to all features" },
-                                { role: "Manager", desc: "Manage team and settings" },
-                                { role: "Agent", desc: "Handle tickets and messages" },
-                                { role: "Viewer", desc: "Read-only access" },
+                                { role: "Propriétaire", desc: "Accès complet à toutes les fonctionnalités" },
+                                { role: "Manager", desc: "Gérer l'équipe et les paramètres" },
+                                { role: "Agent", desc: "Traitement des tickets et messages" },
+                                { role: "Observateur", desc: "Accès en lecture seule" },
                             ].map((item) => (
                                 <div key={item.role} className="p-3 border rounded-lg">
                                     <div className="flex items-center gap-2 mb-1">
@@ -55,7 +55,7 @@ export default function TeamPage() {
                 {/* Team Members */}
                 <Card>
                     <CardHeader>
-                        <CardTitle>Team Members</CardTitle>
+                        <CardTitle>Membres de l'Équipe</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
@@ -73,11 +73,11 @@ export default function TeamPage() {
                                     </div>
                                     <div className="flex items-center gap-4">
                                         <span className="text-sm font-medium">{member.role}</span>
-                                        <span className={`text-xs px-2 py-1 rounded ${member.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                                        <span className={`text-xs px-2 py-1 rounded ${member.status === 'Actif' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
                                             }`}>
                                             {member.status}
                                         </span>
-                                        <Button variant="outline" size="sm">Edit</Button>
+                                        <Button variant="outline" size="sm">Éditer</Button>
                                     </div>
                                 </div>
                             ))}

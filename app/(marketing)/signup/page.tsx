@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
+import { toast } from "sonner"
+
 export default function SignupPage() {
     const router = useRouter()
     const [firstName, setFirstName] = useState("")
@@ -18,39 +20,66 @@ export default function SignupPage() {
     const [isOrg, setIsOrg] = useState(false)
     const [orgName, setOrgName] = useState("")
     const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
 
     const handleSignup = async () => {
         setLoading(true)
-        setError(null)
         try {
-            await authClient.signUp.email({
+            const { data, error } = await authClient.signUp.email({
                 email,
                 password,
                 name: `${firstName} ${lastName}`,
             })
-            
+
+            if (error) {
+                toast.error("Erreur lors de l'inscription", {
+                    description: error.message || "Une erreur est survenue lors de l'inscription"
+                })
+                return
+            }
+
             if (isOrg && orgName) {
-                await authClient.organization.create({
+                const orgResult = await authClient.organization.create({
                     name: orgName,
                     slug: orgName.toLowerCase().replace(/\s+/g, '-'),
                 })
+                if (orgResult.error) {
+                    toast.error("Erreur lors de la création de l'organisation", {
+                        description: orgResult.error.message || "Le compte a été créé mais l'organisation n'a pas pu être ajoutée"
+                    })
+                }
             }
-            
+
+            toast.success("Compte créé avec succès", {
+                description: "Bienvenue sur Xoli !"
+            })
             router.push("/dashboard")
         } catch (err: any) {
-            setError(err.message || "Une erreur est survenue lors de l'inscription")
+            toast.error("Erreur lors de l'inscription", {
+                description: err.message || "Une erreur inattendue est survenue"
+            })
         } finally {
             setLoading(false)
         }
     }
 
     const handleGoogleSignup = async () => {
-        await authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/dashboard" // Redirect to dashboard after signup
-        })
+        try {
+            const { error } = await authClient.signIn.social({
+                provider: "google",
+                callbackURL: "/dashboard"
+            })
+            if (error) {
+                toast.error("Erreur de connexion Google", {
+                    description: error.message || "Impossible de s'inscrire avec Google"
+                })
+            }
+        } catch (err: any) {
+            toast.error("Erreur de connexion Google", {
+                description: err.message || "Une erreur inattendue est survenue"
+            })
+        }
     }
+
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-muted/50">
@@ -63,23 +92,23 @@ export default function SignupPage() {
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     <div className="flex gap-4">
-                         <div className="flex items-center space-x-2">
-                            <input 
-                                type="radio" 
-                                id="individual" 
-                                name="accountType" 
-                                checked={!isOrg} 
+                        <div className="flex items-center space-x-2">
+                            <input
+                                type="radio"
+                                id="individual"
+                                name="accountType"
+                                checked={!isOrg}
                                 onChange={() => setIsOrg(false)}
                                 className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
                             />
                             <Label htmlFor="individual">Particulier</Label>
                         </div>
                         <div className="flex items-center space-x-2">
-                            <input 
-                                type="radio" 
-                                id="organization" 
-                                name="accountType" 
-                                checked={isOrg} 
+                            <input
+                                type="radio"
+                                id="organization"
+                                name="accountType"
+                                checked={isOrg}
                                 onChange={() => setIsOrg(true)}
                                 className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
                             />
@@ -91,20 +120,20 @@ export default function SignupPage() {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="first-name">Prénom</Label>
-                                <Input 
-                                    id="first-name" 
-                                    placeholder="Max" 
-                                    required 
+                                <Input
+                                    id="first-name"
+                                    placeholder="Max"
+                                    required
                                     value={firstName}
                                     onChange={(e) => setFirstName(e.target.value)}
                                 />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="last-name">Nom</Label>
-                                <Input 
-                                    id="last-name" 
-                                    placeholder="Robinson" 
-                                    required 
+                                <Input
+                                    id="last-name"
+                                    placeholder="Robinson"
+                                    required
                                     value={lastName}
                                     onChange={(e) => setLastName(e.target.value)}
                                 />
@@ -115,10 +144,10 @@ export default function SignupPage() {
                     {isOrg && (
                         <div className="grid gap-2">
                             <Label htmlFor="org-name">Nom de l'organisation</Label>
-                            <Input 
-                                id="org-name" 
-                                placeholder="Acme Inc." 
-                                required 
+                            <Input
+                                id="org-name"
+                                placeholder="Acme Inc."
+                                required
                                 value={orgName}
                                 onChange={(e) => setOrgName(e.target.value)}
                             />
@@ -127,27 +156,27 @@ export default function SignupPage() {
 
                     <div className="grid gap-2">
                         <Label htmlFor="email">Email</Label>
-                        <Input 
-                            id="email" 
-                            type="email" 
-                            placeholder="m@example.com" 
-                            required 
+                        <Input
+                            id="email"
+                            type="email"
+                            placeholder="m@example.com"
+                            required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password">Mot de passe</Label>
-                        <Input 
-                            id="password" 
-                            type="password" 
-                            required 
+                        <Input
+                            id="password"
+                            type="password"
+                            required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
-                    
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
+
+
 
                     <Button className="w-full" onClick={handleSignup} disabled={loading}>
                         {loading ? "Création en cours..." : "Créer un compte"}

@@ -3,18 +3,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BookOpen, Clock } from "lucide-react"
 
 const guides = [
-    { title: "Getting Started with Xoli", category: "Onboarding", readTime: "5 min" },
-    { title: "WhatsApp Integration Guide", category: "Integration", readTime: "10 min" },
-    { title: "Building Your First Flow", category: "Flows", readTime: "8 min" },
-    { title: "Understanding Knowledge Base", category: "KB Management", readTime: "6 min" },
-    { title: "Analytics and Reporting", category: "Analytics", readTime: "7 min" },
-    { title: "Team Management Best Practices", category: "Team", readTime: "5 min" },
+    { title: "Bien débuter avec Xoli", category: "Démarrage", readTime: "5 min" },
+    { title: "Guide d'Intégration WhatsApp", category: "Intégration", readTime: "10 min" },
+    { title: "Créer votre premier flux", category: "Flux", readTime: "8 min" },
+    { title: "Comprendre la Base de Connaissances", category: "Gestion KB", readTime: "6 min" },
+    { title: "Analytique et Rapports", category: "Analytique", readTime: "7 min" },
+    { title: "Bonnes Pratiques de Gestion d'Équipe", category: "Équipe", readTime: "5 min" },
 ]
 
 export default function GuidesPage() {
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Guides" subtitle="Learn how to use Xoli effectively" />
+            <TopNav title="Guides" subtitle="Apprenez à utiliser Xoli efficacement" />
 
             <div className="flex-1 p-6">
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

@@ -71,32 +71,32 @@ const railItems = [
     { id: "apercu", label: "Aperçu", icon: LayoutDashboard, href: "/dashboard/analytics" },
     { id: "communication", label: "Communication", icon: MessageSquare, href: "/dashboard/messages" },
     { id: "automatisation", label: "Automatisation", icon: Zap, href: "/dashboard/flows" },
-    { id: "library", label: "Library", icon: BookOpen, href: "/dashboard/kb/guides" },
+    { id: "library", label: "Bibliothèque", icon: BookOpen, href: "/dashboard/kb/guides" },
     { id: "entreprise", label: "Entreprise", icon: Building2, href: "/dashboard/company" },
 ]
 
 // Secondary navigation items based on active tier
 const secondaryNav: Record<string, any[]> = {
     apercu: [
-        { title: "Analytics", url: "/dashboard/analytics", icon: BarChart3 },
+        { title: "Analytique", url: "/dashboard/analytics", icon: BarChart3 },
     ],
     communication: [
         { title: "Messages", url: "/dashboard/messages", icon: MessageCircle },
-        { title: "Broadcast", url: "/dashboard/broadcast", icon: Send },
+        { title: "Diffusion", url: "/dashboard/broadcast", icon: Send },
         { title: "Contacts", url: "/dashboard/contacts", icon: Users2 },
+        { title: "Modèles de Messages", url: "/dashboard/templates", icon: FileText },
     ],
     automatisation: [
-        { title: "Chatbot Flows", url: "/dashboard/flows", icon: ClipboardList },
-        { title: "Message Templates", url: "/dashboard/templates", icon: FileText },
+        { title: "Flux Chatbot", url: "/dashboard/flows", icon: ClipboardList },
+        { title: "Actions Utilisateur", url: "/dashboard/user-actions", icon: ClipboardList },
     ],
     library: [
         { title: "Guides", url: "/dashboard/kb/guides", icon: BookOpen },
-        { title: "Resources", url: "/dashboard/kb/resources", icon: FolderOpen },
+        { title: "Ressources", url: "/dashboard/kb/resources", icon: FolderOpen },
     ],
     entreprise: [
-        { title: "Company", url: "/dashboard/company", icon: Building2 },
-        { title: "Locations", url: "/dashboard/locations", icon: MapPin },
-        { title: "User Actions", url: "/dashboard/user-actions", icon: ClipboardList },
+        { title: "Société", url: "/dashboard/company", icon: Building2 },
+        { title: "Paiement", url: "/dashboard/payments", icon: CreditCard },
         { title: "Documents", url: "/dashboard/documents", icon: FileText },
     ],
 }
@@ -142,8 +142,12 @@ export function AppSidebar() {
     }, [pathname])
 
     return (
-        <Sidebar variant="inset" collapsible="icon" className="">
-            <div className="flex h-full w-max group-data-[state=collapsed]:w-full group-data-[state=collapsed]:bg-muted/90">
+        <Sidebar 
+            variant="inset" 
+            collapsible="icon" 
+            className="border-r-0"
+        >
+            <div className="flex h-full w-full group-data-[state=collapsed]:w-full group-data-[state=collapsed]:bg-muted/90">
                 {/* Tier 1: Left Rail */}
                 <div className="flex w-[--sidebar-width-icon] flex-col items-center bg-muted/90 p-1 gap-4">
                     <div className="mb-4">
@@ -192,7 +196,7 @@ export function AppSidebar() {
                 </div>
 
                 {/* Tier 2: Secondary Sidebar */}
-                <div className="flex-1 flex flex-col w-60 group-data-[state=collapsed]:hidden">
+                <div className="flex-1 flex flex-col w-56 group-data-[state=collapsed]:hidden">
                     <SidebarHeader className="px-4 py-3 h-15 flex flex-row items-center justify-between">
                         <SidebarMenu>
                             <SidebarMenuItem>
@@ -226,7 +230,7 @@ export function AppSidebar() {
                                     >
                                         <DropdownMenuGroup>
                                             <DropdownMenuLabel className="text-xs text-muted-foreground">
-                                                Teams
+                                                Équipes
                                             </DropdownMenuLabel>
                                             {teams.map((team, index) => (
                                                 <DropdownMenuItem
@@ -247,7 +251,7 @@ export function AppSidebar() {
                                             <div className="flex size-6 items-center justify-center rounded-md border bg-background">
                                                 <Plus className="size-4" />
                                             </div>
-                                            <div className="font-medium text-muted-foreground">Add team</div>
+                                            <div className="font-medium text-muted-foreground">Ajouter une équipe</div>
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -294,7 +298,7 @@ export function AppSidebar() {
                             className="flex items-center gap-2 text-sm text-primary hover:underline px-2"
                         >
                             <HelpCircle className="size-4" />
-                            <span>Help & Support</span>
+                            <span>Aide & Support</span>
                         </Link>
                     </SidebarFooter>
                 </div>

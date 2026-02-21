@@ -9,34 +9,56 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
+import { toast } from "sonner"
+
 export default function LoginPage() {
     const router = useRouter()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
 
     const handleLogin = async () => {
         setLoading(true)
-        setError(null)
         try {
-            await authClient.signIn.email({
+            const { data, error } = await authClient.signIn.email({
                 email,
                 password,
             })
+            if (error) {
+                toast.error("Erreur de connexion", {
+                    description: error.message || "Une erreur est survenue lors de la connexion"
+                })
+                return
+            }
+            toast.success("Connexion réussie", {
+                description: "Vous êtes maintenant connecté"
+            })
             router.push("/dashboard")
         } catch (err: any) {
-            setError(err.message || "Une erreur est survenue lors de la connexion")
+            toast.error("Erreur de connexion", {
+                description: err.message || "Une erreur inattendue est survenue"
+            })
         } finally {
             setLoading(false)
         }
     }
 
     const handleGoogleLogin = async () => {
-        await authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/dashboard"
-        })
+        try {
+            const { error } = await authClient.signIn.social({
+                provider: "google",
+                callbackURL: "/dashboard"
+            })
+            if (error) {
+                toast.error("Erreur de connexion Google", {
+                    description: error.message || "Impossible de se connecter avec Google"
+                })
+            }
+        } catch (err: any) {
+            toast.error("Erreur de connexion Google", {
+                description: err.message || "Une erreur inattendue est survenue"
+            })
+        }
     }
 
     return (
@@ -51,27 +73,27 @@ export default function LoginPage() {
                 <CardContent className="grid gap-4">
                     <div className="grid gap-2">
                         <Label htmlFor="email">Email</Label>
-                        <Input 
-                            id="email" 
-                            type="email" 
-                            placeholder="m@example.com" 
-                            required 
+                        <Input
+                            id="email"
+                            type="email"
+                            placeholder="m@example.com"
+                            required
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password">Mot de passe</Label>
-                        <Input 
-                            id="password" 
-                            type="password" 
-                            required 
+                        <Input
+                            id="password"
+                            type="password"
+                            required
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
-                    
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
+
+
 
                     <Button className="w-full" onClick={handleLogin} disabled={loading}>
                         {loading ? "Connexion en cours..." : "Se connecter"}
@@ -95,7 +117,7 @@ export default function LoginPage() {
                     </Button>
                 </CardContent>
                 <CardFooter className="flex justify-center">
-                     <div className="text-sm text-muted-foreground">
+                    <div className="text-sm text-muted-foreground">
                         Pas encore de compte?{" "}
                         <Link href="/signup" className="underline text-primary hover:text-primary/90">
                             S'inscrire

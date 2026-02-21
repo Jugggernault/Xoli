@@ -23,7 +23,7 @@ export function TopNav({ title, subtitle }: TopNavProps) {
                     <div className="relative hidden md:block">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input
-                            placeholder="Search..."
+                            placeholder="Rechercher..."
                             className="pl-9 w-64"
                         />
                     </div>

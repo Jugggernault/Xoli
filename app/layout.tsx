@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Outfit, Gluten } from "next/font/google";
 import "./globals.css";
+import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ConvexClientProvider } from "./ConvexClientProvider";
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-sans" });
 const gluten = Gluten({ subsets: ["latin"], variable: "--font-gluten" });
@@ -14,9 +17,6 @@ export const metadata: Metadata = {
   },
 };
 
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { ConvexClientProvider } from "./ConvexClientProvider";
-
 export default function RootLayout({
   children,
 }: {
@@ -28,6 +28,7 @@ export default function RootLayout({
         <ConvexClientProvider>
           <TooltipProvider>
             {children}
+            <Toaster />
           </TooltipProvider>
         </ConvexClientProvider>
       </body>

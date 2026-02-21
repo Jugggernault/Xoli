@@ -4,23 +4,23 @@ import { Button } from "@/components/ui/button"
 import { TicketIcon, Clock, User } from "lucide-react"
 
 const tickets = [
-    { id: "T-001", title: "Livraison en retard", status: "Open", priority: "High", assignee: "Alice M.", created: "2h ago" },
-    { id: "T-002", title: "Question sur le produit", status: "In Progress", priority: "Medium", assignee: "Bob D.", created: "5h ago" },
-    { id: "T-003", title: "Demande de remboursement", status: "Open", priority: "High", assignee: "Unassigned", created: "1d ago" },
-    { id: "T-004", title: "Problème de paiement", status: "Resolved", priority: "Low", assignee: "Charlie N.", created: "2d ago" },
+    { id: "T-001", title: "Livraison en retard", status: "Ouvert", priority: "Haute", assignee: "Alice M.", created: "il y a 2h" },
+    { id: "T-002", title: "Question sur le produit", status: "En cours", priority: "Moyenne", assignee: "Bob D.", created: "il y a 5h" },
+    { id: "T-003", title: "Demande de remboursement", status: "Ouvert", priority: "Haute", assignee: "Non assigné", created: "il y a 1j" },
+    { id: "T-004", title: "Problème de paiement", status: "Résolu", priority: "Basse", assignee: "Charlie N.", created: "il y a 2j" },
 ]
 
 export default function TicketsPage() {
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Tickets" subtitle="Manage support tickets and escalations" />
+            <TopNav title="Tickets" subtitle="Gérez les tickets de support et les escalades" />
 
             <div className="flex-1 p-6 space-y-6">
                 {/* Stats */}
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Open Tickets</CardTitle>
+                            <CardTitle className="text-sm font-medium">Tickets Ouverts</CardTitle>
                             <TicketIcon className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
@@ -29,7 +29,7 @@ export default function TicketsPage() {
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">In Progress</CardTitle>
+                            <CardTitle className="text-sm font-medium">En Cours</CardTitle>
                             <Clock className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
@@ -38,7 +38,7 @@ export default function TicketsPage() {
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Resolved Today</CardTitle>
+                            <CardTitle className="text-sm font-medium">Résolus Aujourd'hui</CardTitle>
                             <User className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
@@ -50,10 +50,10 @@ export default function TicketsPage() {
                 {/* Tickets List */}
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
-                        <CardTitle>All Tickets</CardTitle>
+                        <CardTitle>Tous les Tickets</CardTitle>
                         <div className="flex gap-2">
-                            <Button variant="outline" size="sm">Filter</Button>
-                            <Button size="sm">+ New Ticket</Button>
+                            <Button variant="outline" size="sm">Filtrer</Button>
+                            <Button size="sm">+ Nouveau Ticket</Button>
                         </div>
                     </CardHeader>
                     <CardContent>
@@ -63,8 +63,8 @@ export default function TicketsPage() {
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-1">
                                             <span className="font-mono text-sm text-muted-foreground">{ticket.id}</span>
-                                            <span className={`text-xs px-2 py-0.5 rounded ${ticket.priority === 'High' ? 'bg-red-100 text-red-700' :
-                                                    ticket.priority === 'Medium' ? 'bg-orange-100 text-orange-700' :
+                                            <span className={`text-xs px-2 py-0.5 rounded ${ticket.priority === 'Haute' ? 'bg-red-100 text-red-700' :
+                                                    ticket.priority === 'Moyenne' ? 'bg-orange-100 text-orange-700' :
                                                         'bg-blue-100 text-blue-700'
                                                 }`}>
                                                 {ticket.priority}
@@ -77,8 +77,8 @@ export default function TicketsPage() {
                                             <span>{ticket.created}</span>
                                         </div>
                                     </div>
-                                    <span className={`px-3 py-1 rounded text-sm font-medium ${ticket.status === 'Open' ? 'bg-yellow-100 text-yellow-700' :
-                                            ticket.status === 'In Progress' ? 'bg-blue-100 text-blue-700' :
+                                    <span className={`px-3 py-1 rounded text-sm font-medium ${ticket.status === 'Ouvert' ? 'bg-yellow-100 text-yellow-700' :
+                                            ticket.status === 'En cours' ? 'bg-blue-100 text-blue-700' :
                                                 'bg-green-100 text-green-700'
                                         }`}>
                                         {ticket.status}

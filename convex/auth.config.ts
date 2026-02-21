@@ -1,12 +1,6 @@
-
-import Google from "@auth/core/providers/google";
+import { getAuthConfigProvider } from "@convex-dev/better-auth/auth-config";
+import type { AuthConfig } from "convex/server";
 
 export default {
-    providers: [
-        Google,
-        // Password provider is handled within betterAuth config directly usually, 
-        // but if using standard Auth configuration pattern, it might be here.
-        // However, Better Auth handles email/password differently from Auth.js providers.
-        // I will just export the config object here for clarity as requested.
-    ],
-};
+    providers: [getAuthConfigProvider()],
+} satisfies AuthConfig;

@@ -13,48 +13,60 @@ export default function Footer() {
         <p className="text-muted-foreground mb-8 text-lg md:text-xl max-w-2xl mx-auto">
           L'assistant WhatsApp IA pour automatiser votre support client et booster votre croissance.
         </p>
-        <Button size="lg" className="h-11 px-8 text-base">
-          Commencer
+        <Button size="lg" className="h-11 px-8 text-base" asChild>
+          <Link href="/signup">Commencer</Link>
         </Button>
 
         {/* Navigation Links */}
         <div className="mt-20 md:mt-32 w-full flex flex-col items-center gap-6">
           <nav className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-medium text-foreground">
-            <Link href="#" className="hover:text-foreground/80 transition-colors">
+            <Link href="/#features" className="hover:text-foreground/80 transition-colors">
               Produit
             </Link>
-            <Link href="#" className="hover:text-foreground/80 transition-colors">
+            <Link href="/about" className="hover:text-foreground/80 transition-colors">
               À propos
             </Link>
-            <Link href="#" className="hover:text-foreground/80 transition-colors">
+            <Link href="/pricing" className="hover:text-foreground/80 transition-colors">
               Tarifs
             </Link>
-            <Link href="#" className="hover:text-foreground/80 transition-colors">
+            <Link href="/#faq" className="hover:text-foreground/80 transition-colors">
               FAQ
             </Link>
-            <Link href="#" className="hover:text-foreground/80 transition-colors">
+            <Link href="/contact" className="hover:text-foreground/80 transition-colors">
               Contact
             </Link>
             <Link
-              href="#"
+              href="https://twitter.com/xoli"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-foreground/80 transition-colors flex items-center gap-1"
             >
               Twitter <ArrowUpRight className="size-3" />
             </Link>
             <Link
-              href="#"
+              href="https://linkedin.com/company/xoli"
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-foreground/80 transition-colors flex items-center gap-1"
             >
               LinkedIn <ArrowUpRight className="size-3" />
             </Link>
           </nav>
 
-          <Link
-            href="/privacy"
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Confidentialité
-          </Link>
+          <div className="flex gap-6">
+            <Link
+              href="/privacy"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Confidentialité
+            </Link>
+            <Link
+              href="/terms"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Conditions d'utilisation
+            </Link>
+          </div>
         </div>
       </div>
 

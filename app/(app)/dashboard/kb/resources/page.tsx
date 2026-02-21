@@ -4,18 +4,18 @@ import { FileText, Video, Link as LinkIcon, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const resources = [
-    { name: "API Documentation", type: "PDF", icon: FileText, size: "1.2 MB" },
-    { name: "Onboarding Video", type: "Video", icon: Video, size: "45 MB" },
-    { name: "Integration Templates", type: "Link", icon: LinkIcon, size: "-" },
-    { name: "WhatsApp Policy Guide", type: "PDF", icon: FileText, size: "850 KB" },
-    { name: "Flow Builder Tutorial", type: "Video", icon: Video, size: "32 MB" },
-    { name: "Best Practices Checklist", type: "PDF", icon: FileText, size: "420 KB" },
+    { name: "Documentation API", type: "PDF", icon: FileText, size: "1.2 MB" },
+    { name: "Vidéo d'Intégration", type: "Vidéo", icon: Video, size: "45 MB" },
+    { name: "Modèles d'Intégration", type: "Lien", icon: LinkIcon, size: "-" },
+    { name: "Guide Politique WhatsApp", type: "PDF", icon: FileText, size: "850 KB" },
+    { name: "Tutoriel Créateur de Flux", type: "Vidéo", icon: Video, size: "32 MB" },
+    { name: "Checklist Bonnes Pratiques", type: "PDF", icon: FileText, size: "420 KB" },
 ]
 
 export default function ResourcesPage() {
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Resources" subtitle="Download helpful resources and templates" />
+            <TopNav title="Ressources" subtitle="Téléchargez des ressources et modèles utiles" />
 
             <div className="flex-1 p-6">
                 <Card>
@@ -36,7 +36,7 @@ export default function ResourcesPage() {
                                         </div>
                                         <Button variant="outline" size="sm">
                                             <Download className="w-4 h-4 mr-2" />
-                                            Download
+                                            Télécharger
                                         </Button>
                                     </div>
                                 )

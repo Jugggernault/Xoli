@@ -5,10 +5,10 @@ import { Search, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const conversations = [
-    { name: "Alice Martin", message: "Quels sont vos horaires ?", time: "5m", unread: 2, status: "active" },
-    { name: "Bob Dupont", message: "Je voudrais commander...", time: "1h", unread: 0, status: "active" },
-    { name: "Charlie Nkosi", message: "Problème de livraison", time: "3h", unread: 1, status: "escalated" },
-    { name: "Diana Santos", message: "Merci pour votre aide", time: "1d", unread: 0, status: "closed" },
+    { name: "Alice Martin", message: "Quels sont vos horaires ?", time: "5m", unread: 2, status: "Actif" },
+    { name: "Bob Dupont", message: "Je voudrais commander...", time: "1h", unread: 0, status: "Actif" },
+    { name: "Charlie Nkosi", message: "Problème de livraison", time: "3h", unread: 1, status: "Escaladé" },
+    { name: "Diana Santos", message: "Merci pour votre aide", time: "1j", unread: 0, status: "Fermé" },
 ]
 
 const messages = [
@@ -21,7 +21,7 @@ const messages = [
 export default function MessagesPage() {
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Messages" subtitle="WhatsApp conversations" />
+            <TopNav title="Messages" subtitle="Conversations WhatsApp" />
 
             <div className="flex-1 flex overflow-hidden">
                 {/* Conversations List */}
@@ -29,7 +29,7 @@ export default function MessagesPage() {
                     <div className="p-4 border-b">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                            <Input placeholder="Search conversations..." className="pl-9" />
+                            <Input placeholder="Rechercher des conversations..." className="pl-9" />
                         </div>
                     </div>
                     <div className="flex-1 overflow-y-auto">
@@ -51,8 +51,8 @@ export default function MessagesPage() {
                                     )}
                                 </div>
                                 <div className="mt-2">
-                                    <span className={`text-xs px-2 py-0.5 rounded ${conv.status === 'active' ? 'bg-green-100 text-green-700' :
-                                            conv.status === 'escalated' ? 'bg-orange-100 text-orange-700' :
+                                    <span className={`text-xs px-2 py-0.5 rounded ${conv.status === 'Actif' ? 'bg-green-100 text-green-700' :
+                                            conv.status === 'Escaladé' ? 'bg-orange-100 text-orange-700' :
                                                 'bg-gray-100 text-gray-700'
                                         }`}>
                                         {conv.status}
@@ -89,7 +89,7 @@ export default function MessagesPage() {
 
                     <div className="p-4 border-t">
                         <div className="flex gap-2">
-                            <Input placeholder="Type a message..." className="flex-1" />
+                            <Input placeholder="Écrivez un message..." className="flex-1" />
                             <Button size="icon">
                                 <Send className="w-4 h-4" />
                             </Button>
