@@ -64,7 +64,8 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
+import { authClient } from "@/lib/auth-client"
 
 // Tier 1 navigation icons
 const railItems = [
@@ -96,6 +97,7 @@ const secondaryNav: Record<string, any[]> = {
     ],
     entreprise: [
         { title: "Société", url: "/dashboard/company", icon: Building2 },
+        { title: "Équipe", url: "/dashboard/team", icon: Users2 },
         { title: "Paiement", url: "/dashboard/payments", icon: CreditCard },
         { title: "Documents", url: "/dashboard/documents", icon: FileText },
     ],
@@ -122,8 +124,29 @@ const teams = [
 
 export function AppSidebar() {
     const pathname = usePathname()
+    const router = useRouter()
+    const { data: session } = authClient.useSession()
     const [activeTab, setActiveTab] = React.useState("apercu")
     const [activeTeam, setActiveTeam] = React.useState(teams[0])
+    const [userMenuOpen, setUserMenuOpen] = React.useState(false)
+    const userMenuCloseTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    const openUserMenu = () => {
+        if (userMenuCloseTimer.current) clearTimeout(userMenuCloseTimer.current)
+        setUserMenuOpen(true)
+    }
+    const closeUserMenu = () => {
+        userMenuCloseTimer.current = setTimeout(() => setUserMenuOpen(false), 400)
+    }
+
+    const handleSignOut = async () => {
+        await authClient.signOut()
+        router.push("/login")
+    }
+
+    const userInitials = session?.user.name
+        ? session.user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+        : "U"
 
     // Sync active tab with pathname
     React.useEffect(() => {
@@ -185,12 +208,50 @@ export function AppSidebar() {
                         <div className="size-10 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted">
                             <SidebarTrigger className="size-5" />
                         </div>
-                        <div className="size-10 rounded-full border bg-muted flex items-center justify-center overflow-hidden">
-                            <img
-                                src="https://github.com/shadcn.png"
-                                alt="User"
-                                className="size-full object-cover"
-                            />
+                        <div
+                            onMouseEnter={openUserMenu}
+                            onMouseLeave={closeUserMenu}
+                        >
+                            <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
+                                <DropdownMenuTrigger render={<button className="size-10 rounded-full border bg-muted flex items-center justify-center overflow-hidden focus:outline-none hover:ring-2 hover:ring-primary/30 transition-all" />}>
+                                    {session?.user.image ? (
+                                        <img
+                                            src={session.user.image}
+                                            alt={session.user.name ?? "User"}
+                                            className="size-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="text-xs font-semibold text-muted-foreground">{userInitials}</span>
+                                    )}
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent side="right" align="end" sideOffset={8} className="w-56">
+                                    <DropdownMenuGroup>
+                                        <DropdownMenuLabel className="font-normal">
+                                            <div className="flex flex-col space-y-1">
+                                                <p className="text-sm font-medium leading-none">{session?.user.name ?? "Utilisateur"}</p>
+                                                <p className="text-xs leading-none text-muted-foreground">{session?.user.email}</p>
+                                            </div>
+                                        </DropdownMenuLabel>
+                                    </DropdownMenuGroup>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem render={<Link href="/dashboard/company" />} className="cursor-pointer">
+                                        <BadgeCheck className="size-4" />
+                                        Mon profil
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem render={<Link href="/dashboard/payments" />} className="cursor-pointer">
+                                        <CreditCard className="size-4" />
+                                        Facturation
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        onClick={handleSignOut}
+                                        className="text-destructive focus:text-destructive cursor-pointer gap-2"
+                                    >
+                                        <LogOut className="size-4" />
+                                        Déconnexion
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </div>
                 </div>

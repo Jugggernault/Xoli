@@ -23,6 +23,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -36,6 +37,16 @@ import { useRouter } from "next/navigation";
 export function Navbar() {
   const { data: session, isPending } = authClient.useSession();
   const [isScrolled, setIsScrolled] = React.useState(false);
+  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const userMenuCloseTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openUserMenu = () => {
+    if (userMenuCloseTimer.current) clearTimeout(userMenuCloseTimer.current);
+    setUserMenuOpen(true);
+  };
+  const closeUserMenu = () => {
+    userMenuCloseTimer.current = setTimeout(() => setUserMenuOpen(false), 400);
+  };
   const router = useRouter();
 
   React.useEffect(() => {
@@ -73,25 +84,19 @@ export function Navbar() {
           <NavigationMenu>
             <NavigationMenuList>
               <NavigationMenuItem>
-                <Link href="/pricing" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                    Tarifs
-                  </NavigationMenuLink>
-                </Link>
+                <NavigationMenuLink render={<Link href="/pricing" />} className={navigationMenuTriggerStyle()}>
+                  Tarifs
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/about" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                    À propos
-                  </NavigationMenuLink>
-                </Link>
+                <NavigationMenuLink render={<Link href="/about" />} className={navigationMenuTriggerStyle()}>
+                  À propos
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <Link href="/contact" legacyBehavior passHref>
-                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                    Contact
-                  </NavigationMenuLink>
-                </Link>
+                <NavigationMenuLink render={<Link href="/contact" />} className={navigationMenuTriggerStyle()}>
+                  Contact
+                </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
                 <NavigationMenuTrigger>Légal</NavigationMenuTrigger>
@@ -125,7 +130,11 @@ export function Navbar() {
                     <LayoutDashboard className="h-4 w-4" />
                     Dashboard
                 </Link>
-                <DropdownMenu>
+                <div
+                  onMouseEnter={openUserMenu}
+                  onMouseLeave={closeUserMenu}
+                >
+                <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
                   <DropdownMenuTrigger className="rounded-full outline-none">
                     <Avatar className="h-8 w-8 cursor-pointer hover:opacity-80 transition-opacity">
                         <AvatarImage src={session.user.image || ""} alt={session.user.name || ""} />
@@ -133,25 +142,27 @@ export function Navbar() {
                     </Avatar>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-56" align="end">
-                    <DropdownMenuLabel className="font-normal">
-                      <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium leading-none">{session.user.name}</p>
-                        <p className="text-xs leading-none text-muted-foreground">
-                          {session.user.email}
-                        </p>
-                      </div>
-                    </DropdownMenuLabel>
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel className="font-normal">
+                        <div className="flex flex-col space-y-1">
+                          <p className="text-sm font-medium leading-none">{session.user.name}</p>
+                          <p className="text-xs leading-none text-muted-foreground">
+                            {session.user.email}
+                          </p>
+                        </div>
+                      </DropdownMenuLabel>
+                    </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="p-0">
-                      <Link href="/dashboard/settings" className="flex w-full items-center px-2 py-1.5 cursor-pointer">
+                      <Link href="/dashboard/company" className="flex w-full items-center px-2 py-1.5 cursor-pointer">
                         <Settings className="mr-2 h-4 w-4" />
-                        Settings
+                        Société
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem className="p-0">
-                      <Link href="/dashboard/billing" className="flex w-full items-center px-2 py-1.5 cursor-pointer">
+                      <Link href="/dashboard/payments" className="flex w-full items-center px-2 py-1.5 cursor-pointer">
                         <CreditCard className="mr-2 h-4 w-4" />
-                        Billing
+                        Paiements
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -161,6 +172,7 @@ export function Navbar() {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                </div>
               </div>
             ) : (
               <>
@@ -230,13 +242,13 @@ export function Navbar() {
                                 <LayoutDashboard className="mr-2 h-4 w-4" />
                                 Dashboard
                             </Link>
-                            <Link href="/dashboard/settings" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
+                            <Link href="/dashboard/company" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
                                 <Settings className="mr-2 h-4 w-4" />
-                                Settings
+                                Société
                             </Link>
-                            <Link href="/dashboard/billing" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
+                            <Link href="/dashboard/payments" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
                                 <CreditCard className="mr-2 h-4 w-4" />
-                                Billing
+                                Paiements
                             </Link>
                             <Button onClick={handleSignOut} className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10" variant="ghost">
                                 <LogOut className="mr-2 h-4 w-4" />
@@ -270,21 +282,20 @@ const ListItem = React.forwardRef<
 >(({ className, title, children, href, ...props }, ref) => {
   return (
     <li>
-      <Link href={href} legacyBehavior passHref>
-        <NavigationMenuLink
-          data-slot="navigation-menu-link"
-          className={cn(
-            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-            className
-          )}
-          {...props}
-        >
-          <div className="text-sm font-medium leading-none">{title}</div>
-          <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-            {children}
-          </p>
-        </NavigationMenuLink>
-      </Link>
+      <NavigationMenuLink
+        render={<Link href={href} />}
+        data-slot="navigation-menu-link"
+        className={cn(
+          "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
+          className
+        )}
+        {...props}
+      >
+        <div className="text-sm font-medium leading-none">{title}</div>
+        <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
+          {children}
+        </p>
+      </NavigationMenuLink>
     </li>
   );
 });

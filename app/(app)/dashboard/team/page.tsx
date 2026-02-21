@@ -1,83 +1,207 @@
-import { TopNav } from "@/components/app/TopNav"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { UserPlus, Mail, Shield } from "lucide-react"
+"use client"
 
-const team = [
-    { name: "Alice Martin", email: "alice@acme.com", role: "Propriétaire", status: "Actif" },
-    { name: "Bob Dupont", email: "bob@acme.com", role: "Manager", status: "Actif" },
-    { name: "Charlie Nkosi", email: "charlie@acme.com", role: "Agent", status: "Actif" },
-    { name: "Diana Santos", email: "diana@acme.com", role: "Observateur", status: "En attente" },
+import { useState } from "react"
+import { TopNav } from "@/components/app/TopNav"
+import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Separator } from "@/components/ui/separator"
+import { Label } from "@/components/ui/label"
+import {
+    Shield, Plus, Search, Pencil, Trash2, X,
+    UserPlus, MoreHorizontal, Mail, Clock, ExternalLink
+} from "lucide-react"
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+    DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
+const roleLabels: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
+    owner: { label: "Propriétaire", variant: "default" },
+    manager: { label: "Responsable", variant: "secondary" },
+    agent: { label: "Agent", variant: "outline" },
+    viewer: { label: "Lecteur", variant: "outline" },
+}
+
+const initialMembers = [
+    { id: 1, name: "Ayodele Mensah", email: "ayodele@acme.bj", role: "owner", avatar: "", lastActive: "Il y a 2h", status: "active" },
+    { id: 2, name: "Kouassi Dossou", email: "kouassi@acme.bj", role: "manager", avatar: "", lastActive: "Il y a 5h", status: "active" },
+    { id: 3, name: "Fatima Bello", email: "fatima@acme.bj", role: "agent", avatar: "", lastActive: "Il y a 1j", status: "active" },
+    { id: 4, name: "Sébastien Koffi", email: "sebastien@acme.bj", role: "agent", avatar: "", lastActive: "Il y a 3j", status: "active" },
+    { id: 5, name: "Invitation en attente", email: "nouveau@acme.bj", role: "viewer", avatar: "", lastActive: "—", status: "pending" },
 ]
 
 export default function TeamPage() {
+    const [members, setMembers] = useState(initialMembers)
+    const [search, setSearch] = useState("")
+    const [showInvite, setShowInvite] = useState(false)
+    const [inviteEmail, setInviteEmail] = useState("")
+    const [inviteRole, setInviteRole] = useState("agent")
+
+    const filtered = members.filter(m =>
+        m.name.toLowerCase().includes(search.toLowerCase()) ||
+        m.email.toLowerCase().includes(search.toLowerCase())
+    )
+
+    const changeRole = (id: number, role: string) => {
+        setMembers(prev => prev.map(m => m.id === id ? { ...m, role } : m))
+    }
+
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Équipe" subtitle="Gérez les membres de l'équipe et les permissions" />
+            <TopNav title="Équipe" subtitle="Gérez les membres et les niveaux d'accès" />
 
             <div className="flex-1 p-6 space-y-6">
                 {/* Header */}
-                <div className="flex justify-between items-center">
-                    <p className="text-muted-foreground">
-                        Invitez des membres et assignez des rôles pour contrôler l'accès
-                    </p>
-                    <Button>
+                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            Ajoutez des collaborateurs et contrôlez leurs permissions.{" "}
+                            <button className="underline underline-offset-2 hover:text-foreground transition-colors">
+                                Voir le guide des permissions
+                            </button>
+                        </p>
+                    </div>
+                    <Button onClick={() => setShowInvite(true)}>
                         <UserPlus className="w-4 h-4 mr-2" />
-                        Inviter un Membre
+                        Inviter un membre
                     </Button>
                 </div>
 
-                {/* Roles Info */}
+                {/* Search */}
+                <div className="relative max-w-sm">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Rechercher..."
+                        className="pl-9"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                    />
+                </div>
+
+                {/* Members count */}
+                <p className="text-sm text-muted-foreground">{filtered.length} membre{filtered.length > 1 ? "s" : ""}</p>
+
+                {/* Members list */}
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Permissions des Rôles</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid gap-4 md:grid-cols-4">
-                            {[
-                                { role: "Propriétaire", desc: "Accès complet à toutes les fonctionnalités" },
-                                { role: "Manager", desc: "Gérer l'équipe et les paramètres" },
-                                { role: "Agent", desc: "Traitement des tickets et messages" },
-                                { role: "Observateur", desc: "Accès en lecture seule" },
-                            ].map((item) => (
-                                <div key={item.role} className="p-3 border rounded-lg">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <Shield className="w-4 h-4 text-primary" />
-                                        <h4 className="font-semibold">{item.role}</h4>
+                    <CardContent className="p-0">
+                        <div className="divide-y">
+                            {filtered.map((member) => {
+                                const role = roleLabels[member.role]
+                                const initials = member.name !== "Invitation en attente"
+                                    ? member.name.split(" ").map(n => n[0]).join("").toUpperCase()
+                                    : "?"
+                                const isPending = member.status === "pending"
+                                return (
+                                    <div key={member.id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/20 transition-colors">
+                                        {/* Avatar */}
+                                        <Avatar className="size-9 shrink-0">
+                                            <AvatarImage src={member.avatar} />
+                                            <AvatarFallback className={isPending ? "text-muted-foreground bg-muted text-xs" : "text-xs"}>
+                                                {initials}
+                                            </AvatarFallback>
+                                        </Avatar>
+
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <p className={`text-sm font-medium truncate ${isPending ? "text-muted-foreground italic" : ""}`}>
+                                                    {member.name}
+                                                </p>
+                                                {isPending && (
+                                                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400">
+                                                        En attente
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
+                                                <Mail className="w-3 h-3 shrink-0" />
+                                                {member.email}
+                                            </p>
+                                        </div>
+
+                                        {/* Last active */}
+                                        <div className="hidden md:flex items-center gap-1 text-xs text-muted-foreground w-28">
+                                            <Clock className="w-3 h-3 shrink-0" />
+                                            {member.lastActive}
+                                        </div>
+
+                                        {/* Role selector */}
+                                        <Select
+                                            value={member.role}
+                                            onValueChange={v => changeRole(member.id, v)}
+                                            disabled={member.role === "owner"}
+                                        >
+                                            <SelectTrigger className="w-36 h-8 text-xs">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="owner">Propriétaire</SelectItem>
+                                                <SelectItem value="manager">Responsable</SelectItem>
+                                                <SelectItem value="agent">Agent</SelectItem>
+                                                <SelectItem value="viewer">Lecteur</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+
+                                        {/* Actions */}
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8 shrink-0"><MoreHorizontal className="w-4 h-4" /></Button>} />
+                                            <DropdownMenuContent align="end">
+                                                {isPending && (
+                                                    <DropdownMenuItem>
+                                                        <Mail className="w-4 h-4 mr-2" />
+                                                        Renvoyer l'invitation
+                                                    </DropdownMenuItem>
+                                                )}
+                                                {!isPending && (
+                                                    <DropdownMenuItem>
+                                                        <Pencil className="w-4 h-4 mr-2" />
+                                                        Modifier
+                                                    </DropdownMenuItem>
+                                                )}
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    disabled={member.role === "owner"}
+                                                >
+                                                    <Trash2 className="w-4 h-4 mr-2" />
+                                                    {isPending ? "Annuler l'invitation" : "Retirer"}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </div>
-                                    <p className="text-sm text-muted-foreground">{item.desc}</p>
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     </CardContent>
                 </Card>
 
-                {/* Team Members */}
+                {/* Role permissions reference */}
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Membres de l'Équipe</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                            {team.map((member, i) => (
-                                <div key={i} className="flex items-center gap-4 p-4 border rounded-lg">
-                                    <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                                        {member.name.split(' ').map(n => n[0]).join('')}
+                    <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b">
+                        <Shield className="w-4 h-4 text-muted-foreground" />
+                        <p className="text-sm font-medium">Permissions par rôle</p>
+                    </div>
+                    <CardContent className="p-0">
+                        <div className="divide-y">
+                            {[
+                                { role: "Propriétaire", desc: "Accès complet, facturation, suppression du compte", perms: ["Tout accès", "Facturation", "Suppression du compte"] },
+                                { role: "Responsable", desc: "Gestion des contacts, messages, flux et KB", perms: ["Contacts", "Messages", "Flux", "KB", "Équipe (lecture)"] },
+                                { role: "Agent", desc: "Traitement des tickets et messages entrants", perms: ["Messages", "Tickets", "Contacts (lecture)"] },
+                                { role: "Lecteur", desc: "Consultation uniquement, aucune modification", perms: ["Lecture seule"] },
+                            ].map((item) => (
+                                <div key={item.role} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3">
+                                    <div className="sm:w-32 shrink-0">
+                                        <p className="text-sm font-medium">{item.role}</p>
+                                        <p className="text-xs text-muted-foreground hidden sm:block">{item.desc}</p>
                                     </div>
-                                    <div className="flex-1">
-                                        <h4 className="font-medium">{member.name}</h4>
-                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                            <Mail className="w-3 h-3" />
-                                            <span>{member.email}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-sm font-medium">{member.role}</span>
-                                        <span className={`text-xs px-2 py-1 rounded ${member.status === 'Actif' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
-                                            }`}>
-                                            {member.status}
-                                        </span>
-                                        <Button variant="outline" size="sm">Éditer</Button>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {item.perms.map((p) => (
+                                            <Badge key={p} variant="outline" className="text-xs font-normal">{p}</Badge>
+                                        ))}
                                     </div>
                                 </div>
                             ))}
@@ -85,6 +209,68 @@ export default function TeamPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Invite Modal */}
+            {showInvite && (
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowInvite(false)}>
+                    <div className="bg-background rounded-xl shadow-xl w-full max-w-sm" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between p-4 border-b">
+                            <p className="font-semibold">Inviter un membre</p>
+                            <Button variant="ghost" size="icon" onClick={() => setShowInvite(false)}><X className="w-4 h-4" /></Button>
+                        </div>
+                        <div className="p-4 space-y-4">
+                            <div className="space-y-1.5">
+                                <Label>Adresse e-mail</Label>
+                                <Input
+                                    type="email"
+                                    placeholder="collaborateur@entreprise.bj"
+                                    value={inviteEmail}
+                                    onChange={e => setInviteEmail(e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label>Rôle</Label>
+                                <Select value={inviteRole} onValueChange={setInviteRole}>
+                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="manager">Responsable</SelectItem>
+                                        <SelectItem value="agent">Agent</SelectItem>
+                                        <SelectItem value="viewer">Lecteur</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-xs text-muted-foreground">
+                                    {inviteRole === "manager" && "Accès à la gestion des contacts, messages et flux."}
+                                    {inviteRole === "agent" && "Peut traiter les tickets et messages entrants."}
+                                    {inviteRole === "viewer" && "Peut consulter le tableau de bord sans modifier."}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2 p-4 border-t">
+                            <Button variant="outline" className="flex-1" onClick={() => setShowInvite(false)}>Annuler</Button>
+                            <Button
+                                className="flex-1"
+                                disabled={!inviteEmail}
+                                onClick={() => {
+                                    setMembers(prev => [...prev, {
+                                        id: Date.now(),
+                                        name: "Invitation en attente",
+                                        email: inviteEmail,
+                                        role: inviteRole,
+                                        avatar: "",
+                                        lastActive: "—",
+                                        status: "pending",
+                                    }])
+                                    setInviteEmail("")
+                                    setShowInvite(false)
+                                }}
+                            >
+                                <UserPlus className="w-4 h-4 mr-2" />
+                                Envoyer l'invitation
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

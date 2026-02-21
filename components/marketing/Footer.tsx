@@ -13,8 +13,8 @@ export default function Footer() {
         <p className="text-muted-foreground mb-8 text-lg md:text-xl max-w-2xl mx-auto">
           L'assistant WhatsApp IA pour automatiser votre support client et booster votre croissance.
         </p>
-        <Button size="lg" className="h-11 px-8 text-base" asChild>
-          <Link href="/signup">Commencer</Link>
+        <Button size="lg" className="h-11 px-8 text-base" render={<Link href="/signup" />} nativeButton={false}>
+          Commencer
         </Button>
 
         {/* Navigation Links */}
@@ -29,7 +29,7 @@ export default function Footer() {
             <Link href="/pricing" className="hover:text-foreground/80 transition-colors">
               Tarifs
             </Link>
-            <Link href="/#faq" className="hover:text-foreground/80 transition-colors">
+            <Link href="/about#faq" className="hover:text-foreground/80 transition-colors">
               FAQ
             </Link>
             <Link href="/contact" className="hover:text-foreground/80 transition-colors">
