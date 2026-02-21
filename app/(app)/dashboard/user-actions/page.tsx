@@ -453,7 +453,7 @@ export default function UserActionsPage() {
                                             }`}>
                                                 <CardContent className="p-4 flex gap-4">
                                                     {/* Checkbox for Bulk Actions */}
-                                                    {(action.status === "pending" || activeTab !== "priorities") && (
+                                                    {(action.status === "pending" || (activeTab as string) !== "priorities") && (
                                                         <div className="pt-0.5">
                                                             <button
                                                                 onClick={(e) => {

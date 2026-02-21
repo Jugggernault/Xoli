@@ -143,7 +143,7 @@ export default function TemplatesPage() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             <Input placeholder="Rechercher un modèle..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
                         </div>
-                        <Select value={filterCategory} onValueChange={setFilterCategory}>
+                        <Select value={filterCategory} onValueChange={(v) => setFilterCategory(v || "all")}>
                             <SelectTrigger className="w-40"><SelectValue placeholder="Catégorie" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">Toutes catégories</SelectItem>
@@ -152,7 +152,7 @@ export default function TemplatesPage() {
                                 <SelectItem value="authentication">Authentification</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Select value={filterStatus} onValueChange={setFilterStatus}>
+                        <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v || "all")}>
                             <SelectTrigger className="w-40"><SelectValue placeholder="Statut" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">Tous statuts</SelectItem>
@@ -323,7 +323,7 @@ export default function TemplatesPage() {
 
                                 <div className="space-y-1.5">
                                     <Label>Langue</Label>
-                                    <Select value={tplLanguage} onValueChange={setTplLanguage}>
+                                    <Select value={tplLanguage} onValueChange={(v) => setTplLanguage(v || "fr")}>
                                         <SelectTrigger><SelectValue /></SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value="fr">Français</SelectItem>

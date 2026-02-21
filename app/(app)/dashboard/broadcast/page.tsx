@@ -261,7 +261,7 @@ export default function BroadcastPage() {
 
                             <div className="space-y-1.5">
                                 <Label>Modèle de message</Label>
-                                <Select value={form.template} onValueChange={v => setForm(f => ({ ...f, template: v }))}>
+                                <Select value={form.template} onValueChange={(v: string | null) => setForm(f => ({ ...f, template: v || "" }))}>
                                     <SelectTrigger><SelectValue placeholder="Choisir un modèle approuvé" /></SelectTrigger>
                                     <SelectContent>
                                         {templateOptions.map(t => (
@@ -274,7 +274,7 @@ export default function BroadcastPage() {
 
                             <div className="space-y-1.5">
                                 <Label><Users className="inline w-3.5 h-3.5 mr-1" />Audience cible</Label>
-                                <Select value={form.audience} onValueChange={v => setForm(f => ({ ...f, audience: v }))}>
+                                <Select value={form.audience} onValueChange={(v: string | null) => setForm(f => ({ ...f, audience: v || "" }))}>
                                     <SelectTrigger><SelectValue placeholder="Choisir un segment" /></SelectTrigger>
                                     <SelectContent>
                                         {audienceOptions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}

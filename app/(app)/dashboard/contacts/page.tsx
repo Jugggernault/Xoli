@@ -133,7 +133,7 @@ export default function ContactsPage() {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                                 <Input placeholder="Nom, téléphone, message..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
                             </div>
-                            <Select value={optFilter} onValueChange={setOptFilter}>
+                            <Select value={optFilter} onValueChange={(v) => setOptFilter(v || "all")}>
                                 <SelectTrigger className="w-36"><SelectValue placeholder="Opt-in" /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Tous</SelectItem>
@@ -141,7 +141,7 @@ export default function ContactsPage() {
                                     <SelectItem value="nopt">Non opt-in</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <Select value={sortBy} onValueChange={setSortBy}>
+                            <Select value={sortBy} onValueChange={(v) => setSortBy(v || "lastActive")}>
                                 <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="lastActive">Dernière activité</SelectItem>

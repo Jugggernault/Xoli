@@ -132,7 +132,7 @@ export default function TeamPage() {
                                         {/* Role selector */}
                                         <Select
                                             value={member.role}
-                                            onValueChange={v => changeRole(member.id, v)}
+                                            onValueChange={(v) => changeRole(member.id, v || "agent")}
                                             disabled={member.role === "owner"}
                                         >
                                             <SelectTrigger className="w-36 h-8 text-xs">
@@ -230,7 +230,7 @@ export default function TeamPage() {
                             </div>
                             <div className="space-y-1.5">
                                 <Label>Rôle</Label>
-                                <Select value={inviteRole} onValueChange={setInviteRole}>
+                                <Select value={inviteRole} onValueChange={(v) => setInviteRole(v || "agent")}>
                                     <SelectTrigger><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="manager">Responsable</SelectItem>
