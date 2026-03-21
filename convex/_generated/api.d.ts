@@ -8,8 +8,14 @@
  * @module
  */
 
+import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
+import type * as conversations from "../conversations.js";
 import type * as http from "../http.js";
+import type * as kb from "../kb.js";
+import type * as queries from "../queries.js";
+import type * as tickets from "../tickets.js";
+import type * as webhook from "../webhook.js";
 
 import type {
   ApiFromModules,
@@ -18,8 +24,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  agent: typeof agent;
   auth: typeof auth;
+  conversations: typeof conversations;
   http: typeof http;
+  kb: typeof kb;
+  queries: typeof queries;
+  tickets: typeof tickets;
+  webhook: typeof webhook;
 }>;
 
 /**

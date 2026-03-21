@@ -1,0 +1,334 @@
+import { mutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { v } from "convex/values";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// processInboundMessage
+// Called from the Next.js webhook route handler for every inbound message.
+// Idempotent: deduplicates on waMessageId.
+// ─────────────────────────────────────────────────────────────────────────────
+export const processInboundMessage = mutation({
+  args: {
+    phoneId: v.string(),
+    fromWaId: v.string(),
+    contactName: v.optional(v.string()),
+    waMessageId: v.string(),
+    /** Unix seconds from Meta payload */
+    waTimestamp: v.number(),
+    messageType: v.string(),
+
+    // Text
+    text: v.optional(v.string()),
+
+    // Media (image / video / audio / document / sticker)
+    mediaWaId: v.optional(v.string()),
+    mediaMimeType: v.optional(v.string()),
+    mediaFilename: v.optional(v.string()),
+    mediaCaption: v.optional(v.string()),
+    mediaIsVoice: v.optional(v.boolean()),
+    mediaSha256: v.optional(v.string()),
+    mediaIsAnimated: v.optional(v.boolean()),
+
+    // Location
+    locationLatitude: v.optional(v.number()),
+    locationLongitude: v.optional(v.number()),
+    locationName: v.optional(v.string()),
+    locationAddress: v.optional(v.string()),
+    locationUrl: v.optional(v.string()),
+
+    // Reaction
+    reactionEmoji: v.optional(v.string()),
+    reactionToWaMessageId: v.optional(v.string()),
+
+    // Shared WhatsApp contacts (JSON array)
+    sharedContactsJson: v.optional(v.string()),
+
+    // Interactive / button callback
+    callbackData: v.optional(v.string()),
+    callbackTitle: v.optional(v.string()),
+
+    // Reply-to & forward flags
+    replyToWaMessageId: v.optional(v.string()),
+    isForwarded: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+
+    // ── 1. Resolve org from phone number ID ──────────────────────────────
+    const config = await ctx.db
+      .query("whatsapp_configs")
+      .withIndex("by_phone_id", (q) => q.eq("phoneId", args.phoneId))
+      .first();
+
+    if (!config) {
+      // Phone not registered — silently drop.
+      return null;
+    }
+
+    const orgId = config.orgId;
+
+    // ── 2. Idempotency check ──────────────────────────────────────────────
+    const existing = await ctx.db
+      .query("messages")
+      .withIndex("by_wa_message_id", (q) =>
+        q.eq("orgId", orgId).eq("waMessageId", args.waMessageId)
+      )
+      .first();
+
+    if (existing) {
+      return {
+        contactId: existing.contactId,
+        conversationId: existing.conversationId,
+        messageId: existing._id,
+      };
+    }
+
+    // ── 3. Upsert contact ─────────────────────────────────────────────────
+    let contact = await ctx.db
+      .query("contacts")
+      .withIndex("by_org_wa_id", (q) =>
+        q.eq("orgId", orgId).eq("waId", args.fromWaId)
+      )
+      .first();
+
+    if (!contact) {
+      const contactId = await ctx.db.insert("contacts", {
+        orgId,
+        waId: args.fromWaId,
+        name: args.contactName,
+        tags: [],
+        optedIn: true,
+        optedInAt: now,
+        lastMessageAt: now,
+        messageCount: 1,
+        isBlocked: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      contact = await ctx.db.get(contactId);
+    } else {
+      await ctx.db.patch(contact._id, {
+        name: args.contactName ?? contact.name,
+        lastMessageAt: now,
+        messageCount: (contact.messageCount ?? 0) + 1,
+        updatedAt: now,
+      });
+      contact = await ctx.db.get(contact._id);
+    }
+
+    if (!contact) return null;
+
+    // ── 4. Upsert conversation ────────────────────────────────────────────
+    const preview = buildPreview(args);
+
+    let conversation = await ctx.db
+      .query("conversations")
+      .withIndex("by_contact", (q) => q.eq("contactId", contact!._id))
+      .first();
+
+    if (!conversation) {
+      const conversationId = await ctx.db.insert("conversations", {
+        orgId,
+        contactId: contact._id,
+        status: "bot",
+        channel: "whatsapp",
+        lastMessageAt: now,
+        lastMessagePreview: preview,
+        unreadCount: 1,
+        aiPaused: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      conversation = await ctx.db.get(conversationId);
+    } else {
+      await ctx.db.patch(conversation._id, {
+        lastMessageAt: now,
+        lastMessagePreview: preview,
+        unreadCount: (conversation.unreadCount ?? 0) + 1,
+        // Re-open a resolved conversation when the customer writes again
+        status:
+          conversation.status === "resolved" ? "open" : conversation.status,
+        updatedAt: now,
+      });
+      conversation = await ctx.db.get(conversation._id);
+    }
+
+    if (!conversation) return null;
+
+    // ── 5. Insert message ─────────────────────────────────────────────────
+    const messageId = await ctx.db.insert("messages", {
+      orgId,
+      conversationId: conversation._id,
+      contactId: contact._id,
+      waMessageId: args.waMessageId,
+      direction: "inbound",
+      type: args.messageType,
+      // Text
+      text: args.text,
+      // Media
+      mediaWaId: args.mediaWaId,
+      mediaMimeType: args.mediaMimeType,
+      mediaFilename: args.mediaFilename,
+      mediaCaption: args.mediaCaption,
+      mediaIsVoice: args.mediaIsVoice,
+      mediaSha256: args.mediaSha256,
+      mediaIsAnimated: args.mediaIsAnimated,
+      // Location
+      locationLatitude: args.locationLatitude,
+      locationLongitude: args.locationLongitude,
+      locationName: args.locationName,
+      locationAddress: args.locationAddress,
+      locationUrl: args.locationUrl,
+      // Reaction
+      reactionEmoji: args.reactionEmoji,
+      reactionToWaMessageId: args.reactionToWaMessageId,
+      // Shared contacts
+      sharedContactsJson: args.sharedContactsJson,
+      // Interactive
+      callbackData: args.callbackData,
+      callbackTitle: args.callbackTitle,
+      // Reply context
+      replyToWaMessageId: args.replyToWaMessageId,
+      isForwarded: args.isForwarded,
+      // Delivery
+      status: "delivered",
+      // Timestamp: Meta sends Unix seconds; we store Unix ms
+      waTimestamp: args.waTimestamp * 1000,
+      createdAt: now,
+    });
+
+    // ── 6. Schedule AI agent turn ─────────────────────────────────────────
+    const agentConfig = await ctx.db
+      .query("agent_configs")
+      .withIndex("by_org", (q) => q.eq("orgId", orgId))
+      .first();
+
+    if (agentConfig?.agentEnabled && !conversation.aiPaused) {
+      // For button/list callbacks, give the agent full context
+      const userText =
+        args.messageType === "callback_button" && args.callbackTitle
+          ? `[Bouton sélectionné: "${args.callbackTitle}"${args.callbackData ? ` — données: ${args.callbackData}` : ""}]`
+          : args.messageType === "callback_selection" && args.callbackTitle
+          ? `[Option sélectionnée: "${args.callbackTitle}"${args.callbackData ? ` — données: ${args.callbackData}` : ""}]`
+          : args.text ?? buildPreview(args) ?? `[${args.messageType}]`;
+      await ctx.scheduler.runAfter(0, internal.agent.runAgentTurn, {
+        conversationId: conversation._id,
+        orgId,
+        userText,
+      });
+    }
+
+    return { contactId: contact._id, conversationId: conversation._id, messageId };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// updateDeliveryStatus
+// Called from the Next.js webhook handler for every delivery-status event.
+// Idempotent: only applied if new status has higher rank than current status.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const STATUS_RANK: Record<string, number> = {
+  pending: 0,
+  sent: 1,
+  delivered: 2,
+  read: 3,
+  played: 3,
+  failed: 4,
+};
+
+export const updateDeliveryStatus = mutation({
+  args: {
+    phoneId: v.string(),
+    waMessageId: v.string(),
+    status: v.union(
+      v.literal("sent"),
+      v.literal("delivered"),
+      v.literal("read"),
+      v.literal("failed")
+    ),
+    /** Unix seconds from Meta payload */
+    timestamp: v.number(),
+    errorCode: v.optional(v.string()),
+    errorDetails: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const config = await ctx.db
+      .query("whatsapp_configs")
+      .withIndex("by_phone_id", (q) => q.eq("phoneId", args.phoneId))
+      .first();
+
+    if (!config) return;
+
+    const message = await ctx.db
+      .query("messages")
+      .withIndex("by_wa_message_id", (q) =>
+        q.eq("orgId", config.orgId).eq("waMessageId", args.waMessageId)
+      )
+      .first();
+
+    if (!message) return;
+
+    // Only advance the status — never go backwards
+    if (
+      (STATUS_RANK[args.status] ?? 0) <= (STATUS_RANK[message.status] ?? 0)
+    ) {
+      return;
+    }
+
+    const ts = args.timestamp * 1000;
+    const patch: Record<string, unknown> = { status: args.status };
+
+    if (args.status === "sent") patch.sentAt = ts;
+    if (args.status === "delivered") patch.deliveredAt = ts;
+    if (args.status === "read") patch.readAt = ts;
+    if (args.status === "failed") {
+      patch.errorCode = args.errorCode;
+      patch.errorDetails = args.errorDetails;
+    }
+
+    await ctx.db.patch(message._id, patch);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function buildPreview(args: {
+  messageType: string;
+  text?: string;
+  mediaCaption?: string;
+  reactionEmoji?: string;
+  locationName?: string;
+  callbackTitle?: string;
+  callbackData?: string;
+}): string {
+  if (args.text) return args.text.slice(0, 100);
+  if (args.mediaCaption) return `📎 ${args.mediaCaption}`.slice(0, 100);
+  if (args.reactionEmoji) return args.reactionEmoji;
+  if (args.locationName) return `📍 ${args.locationName}`.slice(0, 100);
+  if (args.callbackTitle)
+    return `🔘 ${args.callbackTitle}${
+      args.callbackData ? ` (${args.callbackData})` : ""
+    }`.slice(0, 100);
+
+  const typeLabels: Record<string, string> = {
+    image: "🖼 Photo",
+    video: "🎥 Vidéo",
+    audio: "🎵 Audio",
+    voice: "🎤 Vocal",
+    document: "📄 Document",
+    sticker: "🎭 Sticker",
+    location: "📍 Position",
+    contacts: "👤 Contact partagé",
+    interactive: "💬 Réponse interactive",
+    button: "🔘 Bouton rapide",
+    callback_button: "🔘 Bouton sélectionné",
+    callback_selection: "📋 Option sélectionnée",
+    order: "🛒 Commande",
+    system: "ℹ️ Système",
+  };
+
+  return typeLabels[args.messageType] ?? `[${args.messageType}]`;
+}
