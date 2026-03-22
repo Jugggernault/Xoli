@@ -1,4 +1,4 @@
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { generateText, tool, stepCountIs } from "ai";
@@ -6,6 +6,22 @@ import type { ModelMessage, AssistantContent, ToolContent } from "@ai-sdk/provid
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { buildSystemPrompt } from "../lib/system-prompt";
+import { getPersona, DEFAULT_PERSONA_KEY } from "../lib/agent-personas";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Platform defaults
+// Applied when no agent_configs row or no platform_agent_settings row exists.
+// ─────────────────────────────────────────────────────────────────────────────
+const DEFAULT_AGENT_CONFIG = {
+  agentEnabled: true,
+  agentPersona: DEFAULT_PERSONA_KEY as string,
+  customInstructions: undefined as string | undefined,
+};
+
+const DEFAULT_PLATFORM_SETTINGS = {
+  maxTurnsBeforeEscalation: 10,
+  escalationConfidenceThreshold: 0.3,
+};
 
 const WINDOW = 15;
 
@@ -24,7 +40,7 @@ export const getAgentContext = internalQuery({
     ]);
     if (!org || !conversation) return null;
 
-    const [agentConfig, waConfig, contact] = await Promise.all([
+    const [agentConfig, waConfig, contact, platformSettings] = await Promise.all([
       ctx.db
         .query("agent_configs")
         .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
@@ -34,6 +50,7 @@ export const getAgentContext = internalQuery({
         .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
         .first(),
       ctx.db.get(conversation.contactId),
+      ctx.db.query("platform_agent_settings").first(),
     ]);
 
     // Last WINDOW context messages (chronological)
@@ -78,6 +95,7 @@ export const getAgentContext = internalQuery({
     return {
       org,
       agentConfig,
+      platformSettings,
       conversation,
       contact,
       waConfig,
@@ -344,12 +362,18 @@ export const runAgentTurn = internalAction({
       return;
     }
 
-    const { org, agentConfig, conversation, contact, waConfig, recentRows, enabledFlows, nextTurnIndex } =
+    const { org, agentConfig, platformSettings, conversation, contact, waConfig, recentRows, enabledFlows, nextTurnIndex } =
       context;
 
+    // Effective config: fall back to defaults when no DB record exists
+    const effectiveEnabled = agentConfig?.agentEnabled ?? DEFAULT_AGENT_CONFIG.agentEnabled;
+    const effectivePersonaKey = agentConfig?.agentPersona ?? DEFAULT_AGENT_CONFIG.agentPersona;
+    const effectiveCustomInstructions = agentConfig?.customInstructions ?? DEFAULT_AGENT_CONFIG.customInstructions;
+    const maxTurns = platformSettings?.maxTurnsBeforeEscalation ?? DEFAULT_PLATFORM_SETTINGS.maxTurnsBeforeEscalation;
+
     // ── 2. Guard conditions ──────────────────────────────────────────────────
-    if (!agentConfig?.agentEnabled) {
-      console.warn(`[agent] Agent is not enabled (agentConfig ${agentConfig ? "has agentEnabled=false" : "not found"}). Aborting.`);
+    if (!effectiveEnabled) {
+      console.warn(`[agent] Agent is disabled for org=${args.orgId} (agentConfig ${agentConfig ? "has agentEnabled=false" : "not found — using defaults was enabled but overridden"}). Aborting.`);
       return;
     }
     if (conversation.aiPaused) {
@@ -374,7 +398,8 @@ export const runAgentTurn = internalAction({
       return;
     }
 
-    console.info(`[agent] All guard checks passed. Agent=${agentConfig.agentName}, model=gemini-2.5-flash, historyRows=${recentRows.length}, flows=${enabledFlows.length}`);
+    const persona = getPersona(effectivePersonaKey);
+    console.info(`[agent] All guard checks passed. org=${args.orgId}, persona=${persona.key}, maxTurns=${maxTurns}, model=gemini-2.5-flash, historyRows=${recentRows.length}, flows=${enabledFlows.length}, usingDefaults=${!agentConfig}`);
 
     // ── 3. Build message history ─────────────────────────────────────────────
     const history = rowsToMessages(recentRows);
@@ -394,12 +419,10 @@ export const runAgentTurn = internalAction({
         supportHours: org.supportHours,
       },
       agentConfig: {
-        agentName: agentConfig.agentName,
-        agentPersona: agentConfig.agentPersona,
-        maxTurnsBeforeEscalation: agentConfig.maxTurnsBeforeEscalation,
-        defaultLanguage: agentConfig.defaultLanguage,
-        customInstructions: agentConfig.customInstructions,
+        agentPersona: effectivePersonaKey,
+        customInstructions: effectiveCustomInstructions,
       },
+      maxTurnsBeforeEscalation: maxTurns,
       enabledFlows,
       agentSummary: conversation.agentSummary,
       contactName: contact?.name ?? undefined,
@@ -745,5 +768,57 @@ export const runAgentTurn = internalAction({
     }
 
     console.info(`[agent] runAgentTurn completed successfully for conversation=${args.conversationId}`);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getAgentConfig — public query for the dashboard settings page
+// ─────────────────────────────────────────────────────────────────────────────
+export const getAgentConfig = query({
+  args: { orgId: v.id("org_profiles") },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("agent_configs")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .first() ?? null;
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// upsertAgentConfig — create or update the org's agent configuration
+// ─────────────────────────────────────────────────────────────────────────────
+export const upsertAgentConfig = mutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    agentEnabled: v.boolean(),
+    agentPersona: v.string(),
+    customInstructions: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const existing = await ctx.db
+      .query("agent_configs")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .first();
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        agentEnabled: args.agentEnabled,
+        agentPersona: args.agentPersona,
+        customInstructions: args.customInstructions,
+        updatedAt: now,
+      });
+      console.info(`[agent:config] Updated agent config for orgId=${args.orgId}: enabled=${args.agentEnabled}, persona=${args.agentPersona}`);
+    } else {
+      await ctx.db.insert("agent_configs", {
+        orgId: args.orgId,
+        agentEnabled: args.agentEnabled,
+        agentPersona: args.agentPersona,
+        customInstructions: args.customInstructions,
+        createdAt: now,
+        updatedAt: now,
+      });
+      console.info(`[agent:config] Created agent config for orgId=${args.orgId}: enabled=${args.agentEnabled}, persona=${args.agentPersona}`);
+    }
   },
 });

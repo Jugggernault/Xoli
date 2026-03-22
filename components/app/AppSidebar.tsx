@@ -91,6 +91,7 @@ const secondaryNav: Record<string, any[]> = {
     ],
     automatisation: [
         { title: "Flux Chatbot", url: "/dashboard/flows", icon: ClipboardList },
+        { title: "Agent IA", url: "/dashboard/agent", icon: Sparkles },
         { title: "Actions Utilisateur", url: "/dashboard/user-actions", icon: ClipboardList },
     ],
     library: [

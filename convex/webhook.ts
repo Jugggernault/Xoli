@@ -213,14 +213,16 @@ export const processInboundMessage = internalMutation({
       .first();
 
     if (!agentConfig) {
-      console.warn(`[webhook:inbound] No agent_configs found for orgId=${orgId}. Agent will not run.`);
+      console.info(`[webhook:inbound] No agent_configs for orgId=${orgId}. Using default config (agentEnabled=true, persona=professional).`);
     } else if (!agentConfig.agentEnabled) {
-      console.warn(`[webhook:inbound] Agent is disabled for orgId=${orgId}. Set agentEnabled=true in agent_configs.`);
+      console.warn(`[webhook:inbound] Agent disabled for orgId=${orgId}. Set agentEnabled=true in agent_configs.`);
     } else if (conversation.aiPaused) {
       console.info(`[webhook:inbound] AI is paused for conversation=${conversation._id}. Agent skipped.`);
     }
 
-    if (agentConfig?.agentEnabled && !conversation.aiPaused) {
+    // Default: agent is enabled when no config row exists
+    const agentEnabled = agentConfig?.agentEnabled ?? true;
+    if (agentEnabled && !conversation.aiPaused) {
       // For button/list callbacks, give the agent full context
       const userText =
         args.messageType === "callback_button" && args.callbackTitle

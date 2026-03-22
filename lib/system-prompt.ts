@@ -1,3 +1,5 @@
+import { getPersona } from "./agent-personas";
+
 interface FlowInfo {
   id: string;
   name: string;
@@ -14,16 +16,16 @@ interface OrgInfo {
 }
 
 interface AgentConfigInfo {
-  agentName: string;
+  /** Persona key from lib/agent-personas.ts */
   agentPersona?: string;
-  maxTurnsBeforeEscalation: number;
-  defaultLanguage: string;
   customInstructions?: string;
 }
 
 export interface SystemPromptParams {
   org: OrgInfo;
   agentConfig: AgentConfigInfo;
+  /** From platform_agent_settings, or the hardcoded default */
+  maxTurnsBeforeEscalation: number;
   enabledFlows: FlowInfo[];
   agentSummary?: string;
   contactName?: string;
@@ -31,27 +33,25 @@ export interface SystemPromptParams {
 }
 
 export function buildSystemPrompt(params: SystemPromptParams): string {
-  const { org, agentConfig, enabledFlows, agentSummary, contactName, hasKnowledgeBase } = params;
+  const { org, agentConfig, maxTurnsBeforeEscalation, enabledFlows, agentSummary, contactName, hasKnowledgeBase } = params;
 
   const parts: string[] = [];
-  const lang = agentConfig.defaultLanguage || org.language || "fr";
 
   // ── Identity ──────────────────────────────────────────────────────────────
   const identity = [
-    `You are ${agentConfig.agentName}, a helpful AI customer support assistant for ${org.name}.`,
+    `You are a helpful AI customer support assistant for ${org.name}.`,
     org.description ? `About the company: ${org.description}` : null,
     org.industry ? `Industry: ${org.industry}` : null,
     org.supportHours ? `Support hours: ${org.supportHours}` : null,
-    `Your default language is ${lang}. Always detect and match the customer's language.`,
+    `Your default language is ${org.language}. Always detect and match the customer's language.`,
   ]
     .filter(Boolean)
     .join("\n");
   parts.push(`[IDENTITY]\n${identity}`);
 
   // ── Persona ────────────────────────────────────────────────────────────────
-  if (agentConfig.agentPersona) {
-    parts.push(`[PERSONA]\n${agentConfig.agentPersona}`);
-  }
+  const persona = getPersona(agentConfig.agentPersona);
+  parts.push(`[PERSONA]\n${persona.prompt}`);
 
   // ── Customer context ───────────────────────────────────────────────────────
   if (contactName) {
@@ -101,7 +101,7 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
     "Always send a reply using send_message (or another send_* tool) — the customer must receive a response.",
     "Keep responses concise, warm, and professional.",
     "Do NOT invent information. Use file_search or escalate when unsure.",
-    `If the issue cannot be resolved after ${agentConfig.maxTurnsBeforeEscalation} exchanges, call escalate_to_human.`,
+    `If the issue cannot be resolved after ${maxTurnsBeforeEscalation} exchanges, call escalate_to_human.`,
     "Use update_memory whenever you learn something important about the customer.",
   ];
   if (agentConfig.customInstructions) {

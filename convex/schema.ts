@@ -321,21 +321,32 @@ export default defineSchema({
 
   // ─────────────────────────────────────────────────────────────────────────
   // agent_configs
-  // Per-org AI agent tuning: persona, escalation thresholds, language, etc.
-  // Org business info stays in org_profiles; only agent-specific knobs here.
+  // Per-org AI agent settings: persona key + custom instructions.
+  // Agent name and language come from org_profiles.
+  // Escalation knobs live in platform_agent_settings (admin-configured).
+  // If no record exists for an org, code defaults in convex/agent.ts apply.
   // ─────────────────────────────────────────────────────────────────────────
   agent_configs: defineTable({
     orgId: v.id("org_profiles"),
     agentEnabled: v.boolean(),
-    agentName: v.string(), // displayed to customers
-    agentPersona: v.optional(v.string()), // long-form persona description
-    escalationConfidenceThreshold: v.number(), // 0–1; escalate when confidence below this
-    maxTurnsBeforeEscalation: v.number(), // force-escalate after N exchanges
-    defaultLanguage: v.string(), // e.g. "fr", "en"
-    customInstructions: v.optional(v.string()), // additional org-specific rules
+    /** Persona key — must match one of the keys in lib/agent-personas.ts */
+    agentPersona: v.optional(v.string()),
+    customInstructions: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_org", ["orgId"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // platform_agent_settings
+  // Singleton table — admin-only global knobs for the AI agent.
+  // Read via .first(); if empty, code defaults in convex/agent.ts apply.
+  // ─────────────────────────────────────────────────────────────────────────
+  platform_agent_settings: defineTable({
+    maxTurnsBeforeEscalation: v.number(),
+    escalationConfidenceThreshold: v.number(), // 0–1
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }),
 
   // ─────────────────────────────────────────────────────────────────────────
   // flow_submissions
