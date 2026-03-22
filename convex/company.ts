@@ -52,11 +52,7 @@ export const getCompanySettings = query({
         _creationTime: v.number(),
         orgId: v.id("org_profiles"),
         agentEnabled: v.boolean(),
-        agentName: v.string(),
         agentPersona: v.optional(v.string()),
-        escalationConfidenceThreshold: v.number(),
-        maxTurnsBeforeEscalation: v.number(),
-        defaultLanguage: v.string(),
         customInstructions: v.optional(v.string()),
         createdAt: v.number(),
         updatedAt: v.number(),
@@ -197,50 +193,8 @@ export const upsertWhatsAppConfig = mutation({
   },
 });
 
-export const updateAgentConfig = mutation({
-  args: {
-    orgId: v.id("org_profiles"),
-    agentEnabled: v.optional(v.boolean()),
-    escalationConfidenceThreshold: v.optional(v.number()),
-    maxTurnsBeforeEscalation: v.optional(v.number()),
-    defaultLanguage: v.optional(v.string()),
-    customInstructions: v.optional(v.string()),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("agent_configs")
-      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
-      .first();
-
-    const now = Date.now();
-    if (!existing) {
-      await ctx.db.insert("agent_configs", {
-        orgId: args.orgId,
-        agentEnabled: args.agentEnabled ?? true,
-        agentName: "Xoli Assistant",
-        agentPersona: undefined,
-        escalationConfidenceThreshold: args.escalationConfidenceThreshold ?? 0.6,
-        maxTurnsBeforeEscalation: args.maxTurnsBeforeEscalation ?? 6,
-        defaultLanguage: args.defaultLanguage ?? "fr",
-        customInstructions: args.customInstructions,
-        createdAt: now,
-        updatedAt: now,
-      });
-      return null;
-    }
-
-    await ctx.db.patch(existing._id, {
-      agentEnabled: args.agentEnabled,
-      escalationConfidenceThreshold: args.escalationConfidenceThreshold,
-      maxTurnsBeforeEscalation: args.maxTurnsBeforeEscalation,
-      defaultLanguage: args.defaultLanguage,
-      customInstructions: args.customInstructions,
-      updatedAt: now,
-    });
-    return null;
-  },
-});
+// updateAgentConfig was superseded by agent.upsertAgentConfig
+// (agent_configs no longer has agentName / defaultLanguage / threshold fields)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // bootstrapOrgProfile
