@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
-import { useQuery } from "convex/react"
+import { useMutation, useQuery } from "convex/react"
 import { api } from "@/convex/_generated/api"
 
 // Tier 1 navigation icons
@@ -110,6 +110,14 @@ export function AppSidebar() {
     const router = useRouter()
     const { data: session } = authClient.useSession()
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
+    const bootstrapOrgProfile = useMutation(api.company.bootstrapOrgProfile)
+
+    // Create org_profile on first dashboard load if it doesn't exist yet
+    React.useEffect(() => {
+        if (session && orgProfile === null) {
+            void bootstrapOrgProfile({})
+        }
+    }, [session, orgProfile, bootstrapOrgProfile])
 
     const teams = React.useMemo(() => [
         {

@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { authComponent } from "./auth";
 
 export const getCompanySettings = query({
   args: { orgId: v.id("org_profiles") },
@@ -216,5 +217,40 @@ export const updateAgentConfig = mutation({
       updatedAt: now,
     });
     return null;
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// bootstrapOrgProfile
+// Creates an org_profile for the current authenticated user if one doesn't
+// exist yet. Called on first dashboard load after signup.
+// ─────────────────────────────────────────────────────────────────────────────
+export const bootstrapOrgProfile = mutation({
+  args: {},
+  returns: v.id("org_profiles"),
+  handler: async (ctx) => {
+    const authUser = await authComponent.getAuthUser(ctx);
+    if (!authUser) throw new Error("Not authenticated");
+
+    // Check if profile already exists
+    const existing = await ctx.db
+      .query("org_profiles")
+      .withIndex("by_better_auth_user_id", (q) =>
+        q.eq("betterAuthUserId", authUser._id)
+      )
+      .first();
+
+    if (existing) return existing._id;
+
+    const now = Date.now();
+    return ctx.db.insert("org_profiles", {
+      betterAuthOrgId: authUser._id, // use user ID as pseudo-org ID for individual accounts
+      betterAuthUserId: authUser._id,
+      accountType: "individual",
+      name: (authUser as any).name ?? "Mon Entreprise",
+      language: "fr",
+      createdAt: now,
+      updatedAt: now,
+    });
   },
 });
