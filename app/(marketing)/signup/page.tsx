@@ -1,25 +1,39 @@
 "use client";
 
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
-import { useRouter } from "next/navigation"
-
+import { useRouter, useSearchParams } from "next/navigation"
+import { useMutation } from "convex/react"
+import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
 
-export default function SignupPage() {
+function SignupForm() {
     const router = useRouter()
+    const searchParams = useSearchParams()
+
+    const invitedEmail = searchParams.get("email") ?? ""
+    const invitedOrg = searchParams.get("org") ?? ""
+    const isInvited = searchParams.get("invited") === "1"
+
     const [firstName, setFirstName] = useState("")
     const [lastName, setLastName] = useState("")
-    const [email, setEmail] = useState("")
+    const [email, setEmail] = useState(invitedEmail)
     const [password, setPassword] = useState("")
     const [isOrg, setIsOrg] = useState(false)
     const [orgName, setOrgName] = useState("")
     const [loading, setLoading] = useState(false)
+
+    // Sync email if params load after initial render
+    useEffect(() => {
+        if (invitedEmail) setEmail(invitedEmail)
+    }, [invitedEmail])
+
+    const acceptInvitation = useMutation(api.enterprise.acceptInvitation)
 
     const handleSignup = async () => {
         setLoading(true)
@@ -37,7 +51,19 @@ export default function SignupPage() {
                 return
             }
 
-            if (isOrg && orgName) {
+            // If this signup came from a team invitation, activate the pending record.
+            if (isInvited && invitedOrg) {
+                try {
+                    await acceptInvitation({
+                        email: email.toLowerCase(),
+                        orgName: invitedOrg,
+                        userName: `${firstName} ${lastName}`.trim() || email,
+                    })
+                } catch (inviteErr) {
+                    // Non-fatal: admin can manually activate the member from the team page.
+                    console.warn("Could not auto-accept invitation:", inviteErr)
+                }
+            } else if (isOrg && orgName) {
                 const orgResult = await authClient.organization.create({
                     name: orgName,
                     slug: orgName.toLowerCase().replace(/\s+/g, '-'),
@@ -50,7 +76,7 @@ export default function SignupPage() {
             }
 
             toast.success("Compte créé avec succès", {
-                description: "Bienvenue sur Xoli !"
+                description: isInvited ? `Bienvenue dans l'équipe ${invitedOrg} !` : "Bienvenue sur Xoli !"
             })
             router.push("/dashboard")
         } catch (err: any) {
@@ -85,36 +111,50 @@ export default function SignupPage() {
         <div className="flex items-center justify-center min-h-screen bg-muted/50">
             <Card className="w-full max-w-sm">
                 <CardHeader>
-                    <CardTitle className="text-2xl">Inscription</CardTitle>
-                    <CardDescription>
-                        Entrez vos informations pour créer un compte.
-                    </CardDescription>
+                    {isInvited && invitedOrg ? (
+                        <>
+                            <CardTitle className="text-2xl">Rejoindre {invitedOrg}</CardTitle>
+                            <CardDescription>
+                                Vous avez été invité(e) à rejoindre l&apos;équipe <strong>{invitedOrg}</strong> sur Xoli.
+                                Créez votre compte pour accepter l&apos;invitation.
+                            </CardDescription>
+                        </>
+                    ) : (
+                        <>
+                            <CardTitle className="text-2xl">Inscription</CardTitle>
+                            <CardDescription>
+                                Entrez vos informations pour créer un compte.
+                            </CardDescription>
+                        </>
+                    )}
                 </CardHeader>
                 <CardContent className="grid gap-4">
-                    <div className="flex gap-4">
-                        <div className="flex items-center space-x-2">
-                            <input
-                                type="radio"
-                                id="individual"
-                                name="accountType"
-                                checked={!isOrg}
-                                onChange={() => setIsOrg(false)}
-                                className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
-                            />
-                            <Label htmlFor="individual">Particulier</Label>
+                    {!isInvited && (
+                        <div className="flex gap-4">
+                            <div className="flex items-center space-x-2">
+                                <input
+                                    type="radio"
+                                    id="individual"
+                                    name="accountType"
+                                    checked={!isOrg}
+                                    onChange={() => setIsOrg(false)}
+                                    className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
+                                />
+                                <Label htmlFor="individual">Particulier</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <input
+                                    type="radio"
+                                    id="organization"
+                                    name="accountType"
+                                    checked={isOrg}
+                                    onChange={() => setIsOrg(true)}
+                                    className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
+                                />
+                                <Label htmlFor="organization">Organisation</Label>
+                            </div>
                         </div>
-                        <div className="flex items-center space-x-2">
-                            <input
-                                type="radio"
-                                id="organization"
-                                name="accountType"
-                                checked={isOrg}
-                                onChange={() => setIsOrg(true)}
-                                className="h-4 w-4 border-gray-300 text-primary focus:ring-primary"
-                            />
-                            <Label htmlFor="organization">Organisation</Label>
-                        </div>
-                    </div>
+                    )}
 
                     <div className="grid gap-2">
                         <div className="grid grid-cols-2 gap-4">
@@ -141,9 +181,9 @@ export default function SignupPage() {
                         </div>
                     </div>
 
-                    {isOrg && (
+                    {!isInvited && isOrg && (
                         <div className="grid gap-2">
-                            <Label htmlFor="org-name">Nom de l'organisation</Label>
+                            <Label htmlFor="org-name">Nom de l&apos;organisation</Label>
                             <Input
                                 id="org-name"
                                 placeholder="Acme Inc."
@@ -162,7 +202,11 @@ export default function SignupPage() {
                             placeholder="m@example.com"
                             required
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            readOnly={isInvited && !!invitedEmail}
+                            className={isInvited && invitedEmail ? "bg-muted text-muted-foreground" : ""}
+                            onChange={(e) => {
+                                if (!isInvited) setEmail(e.target.value)
+                            }}
                         />
                     </div>
                     <div className="grid gap-2">
@@ -176,10 +220,13 @@ export default function SignupPage() {
                         />
                     </div>
 
-
-
                     <Button className="w-full" onClick={handleSignup} disabled={loading}>
-                        {loading ? "Création en cours..." : "Créer un compte"}
+                        {loading
+                            ? "Création en cours..."
+                            : isInvited
+                                ? "Accepter l'invitation"
+                                : "Créer un compte"
+                        }
                     </Button>
                     <div className="relative">
                         <div className="absolute inset-0 flex items-center">
@@ -210,3 +257,12 @@ export default function SignupPage() {
         </div>
     )
 }
+
+export default function SignupPage() {
+    return (
+        <Suspense>
+            <SignupForm />
+        </Suspense>
+    )
+}
+

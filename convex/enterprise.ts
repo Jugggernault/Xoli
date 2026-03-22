@@ -128,6 +128,56 @@ export const removeTeamMember = mutation({
   },
 });
 
+/**
+ * Called from the signup page after a user completes registration via an
+ * invitation link (/signup?email=...&org=...&invited=1).
+ * Finds the pending team_members record matching the email + org name and
+ * marks it active.
+ */
+export const acceptInvitation = mutation({
+  args: {
+    email: v.string(),
+    orgName: v.string(),
+    userName: v.string(),
+  },
+  returns: v.union(v.id("team_members"), v.null()),
+  handler: async (ctx, args) => {
+    const email = args.email.toLowerCase();
+
+    // If an auth identity is present, verify the caller's email matches the
+    // invited email to prevent one user from accepting another's invite.
+    const identity = await ctx.auth.getUserIdentity();
+    if (identity?.email && identity.email.toLowerCase() !== email) {
+      throw new Error("Email mismatch: authenticated user is not the invited user");
+    }
+
+    // Scan org_profiles to find the organisation by name (case-insensitive).
+    // A by_name index can be added later if orgs grow large.
+    const orgs = await ctx.db.query("org_profiles").collect();
+    const org = orgs.find(
+      (o) => o.name.toLowerCase() === args.orgName.toLowerCase()
+    );
+    if (!org) return null;
+
+    const member = await ctx.db
+      .query("team_members")
+      .withIndex("by_org_email", (q) => q.eq("orgId", org._id).eq("email", email))
+      .first();
+
+    if (!member || member.status !== "pending") return null;
+
+    const now = Date.now();
+    await ctx.db.patch(member._id, {
+      status: "active",
+      name: args.userName,
+      lastActiveAt: now,
+      updatedAt: now,
+    });
+
+    return member._id;
+  },
+});
+
 export const bootstrapOwnerMember = mutation({
   args: {
     orgId: v.id("org_profiles"),
