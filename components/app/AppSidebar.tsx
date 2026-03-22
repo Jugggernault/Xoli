@@ -94,7 +94,6 @@ const secondaryNav: Record<string, any[]> = {
         { title: "Actions Utilisateur", url: "/dashboard/user-actions", icon: ClipboardList },
     ],
     library: [
-        { title: "Guides", url: "/dashboard/kb/guides", icon: BookOpen },
         { title: "Ressources", url: "/dashboard/kb/resources", icon: FolderOpen },
     ],
     entreprise: [

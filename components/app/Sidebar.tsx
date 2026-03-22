@@ -10,7 +10,6 @@ import {
     MessageSquare,
     Calendar,
     Users,
-    BookOpen,
     FolderOpen,
     ChevronLeft,
     ChevronRight,
@@ -30,7 +29,6 @@ const navSections = [
     {
         label: "Library",
         items: [
-            { name: "Guides", href: "/dashboard/kb/guides", icon: BookOpen },
             { name: "Resources", href: "/dashboard/kb/resources", icon: FolderOpen },
         ]
     }
