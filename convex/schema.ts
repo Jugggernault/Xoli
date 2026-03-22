@@ -48,8 +48,8 @@ export default defineSchema({
     displayName: v.optional(v.string()),
     wabaId: v.string(), // WhatsApp Business Account ID
     businessAccountId: v.optional(v.string()),
-    accessToken: v.string(), // server-side only — never returned to client
-    verifyToken: v.string(), // webhook verification token
+    accessToken: v.string(), // server-side only — masked when returned to client
+    verifyToken: v.optional(v.string()), // webhook verification token (managed via env vars)
     webhookUrl: v.optional(v.string()),
     status: v.union(
       v.literal("connected"),

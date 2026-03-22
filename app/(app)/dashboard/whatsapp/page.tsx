@@ -49,25 +49,7 @@ export default function WhatsAppPage() {
                         <CardTitle>Configuration du Webhook</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div>
-                            <label className="text-sm font-medium mb-2 block">URL du Webhook</label>
-                            <input
-                                type="text"
-                                className="w-full px-3 py-2 border rounded-lg bg-muted"
-                                value={wa?.webhookUrl ?? ""}
-                                readOnly
-                            />
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium mb-2 block">Jeton de vérification</label>
-                            <input
-                                type="text"
-                                className="w-full px-3 py-2 border rounded-lg bg-muted"
-                                value={wa?.verifyToken ? "••••••••••••••••" : ""}
-                                readOnly
-                            />
-                        </div>
-                        <Button render={<Link href="/dashboard/company" />}>Mettre à jour le Webhook</Button>
+                        <Button render={<Link href="/dashboard/company" />}>Gerer la configuration</Button>
                     </CardContent>
                 </Card>
 

@@ -33,9 +33,8 @@ export const getCompanySettings = query({
         displayName: v.optional(v.string()),
         wabaId: v.string(),
         businessAccountId: v.optional(v.string()),
-        accessToken: v.string(),
-        verifyToken: v.string(),
-        webhookUrl: v.optional(v.string()),
+        accessTokenMasked: v.string(), // masked — only last 4 chars visible
+        hasAccessToken: v.boolean(),
         status: v.union(
           v.literal("connected"),
           v.literal("disconnected"),
@@ -84,7 +83,26 @@ export const getCompanySettings = query({
 
     return {
       profile,
-      whatsappConfig,
+      whatsappConfig: whatsappConfig
+        ? {
+            _id: whatsappConfig._id,
+            _creationTime: whatsappConfig._creationTime,
+            orgId: whatsappConfig.orgId,
+            phoneId: whatsappConfig.phoneId,
+            phoneNumber: whatsappConfig.phoneNumber,
+            displayName: whatsappConfig.displayName,
+            wabaId: whatsappConfig.wabaId,
+            businessAccountId: whatsappConfig.businessAccountId,
+            accessTokenMasked: whatsappConfig.accessToken
+              ? "••••" + whatsappConfig.accessToken.slice(-4)
+              : "",
+            hasAccessToken: !!whatsappConfig.accessToken,
+            status: whatsappConfig.status,
+            connectedAt: whatsappConfig.connectedAt,
+            createdAt: whatsappConfig.createdAt,
+            updatedAt: whatsappConfig.updatedAt,
+          }
+        : null,
       agentConfig,
     };
   },
@@ -123,14 +141,7 @@ export const upsertWhatsAppConfig = mutation({
     displayName: v.optional(v.string()),
     wabaId: v.string(),
     businessAccountId: v.optional(v.string()),
-    accessToken: v.string(),
-    verifyToken: v.string(),
-    webhookUrl: v.optional(v.string()),
-    status: v.union(
-      v.literal("connected"),
-      v.literal("disconnected"),
-      v.literal("pending")
-    ),
+    accessToken: v.optional(v.string()), // omit or empty to keep existing value
   },
   returns: v.id("whatsapp_configs"),
   handler: async (ctx, args) => {
@@ -140,6 +151,21 @@ export const upsertWhatsAppConfig = mutation({
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
       .first();
 
+    // Resolve the actual access token: use new value if provided, else keep existing
+    const resolvedAccessToken =
+      args.accessToken && args.accessToken.length > 0
+        ? args.accessToken
+        : existing?.accessToken ?? "";
+
+    // Auto-calculate status: connected when all required secrets are filled
+    const allFilled = !!(
+      args.phoneId &&
+      args.phoneNumber &&
+      args.wabaId &&
+      resolvedAccessToken
+    );
+    const status = allFilled ? "connected" : "pending";
+
     if (!existing) {
       return ctx.db.insert("whatsapp_configs", {
         orgId: args.orgId,
@@ -148,11 +174,9 @@ export const upsertWhatsAppConfig = mutation({
         displayName: args.displayName,
         wabaId: args.wabaId,
         businessAccountId: args.businessAccountId,
-        accessToken: args.accessToken,
-        verifyToken: args.verifyToken,
-        webhookUrl: args.webhookUrl,
-        status: args.status,
-        connectedAt: args.status === "connected" ? now : undefined,
+        accessToken: resolvedAccessToken,
+        status,
+        connectedAt: status === "connected" ? now : undefined,
         createdAt: now,
         updatedAt: now,
       });
@@ -164,11 +188,9 @@ export const upsertWhatsAppConfig = mutation({
       displayName: args.displayName,
       wabaId: args.wabaId,
       businessAccountId: args.businessAccountId,
-      accessToken: args.accessToken,
-      verifyToken: args.verifyToken,
-      webhookUrl: args.webhookUrl,
-      status: args.status,
-      connectedAt: args.status === "connected" ? now : existing.connectedAt,
+      accessToken: resolvedAccessToken,
+      status,
+      connectedAt: status === "connected" ? now : existing.connectedAt,
       updatedAt: now,
     });
     return existing._id;

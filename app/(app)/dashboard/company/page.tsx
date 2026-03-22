@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -12,11 +12,118 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
+import { Eye, EyeOff, CheckCircle2, AlertCircle, Rocket, Copy, Check } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 
 type Tab = "profil" | "whatsapp" | "notifications"
+type ConfigMode = "manual" | "onboarding"
+
+const iconBtn = "flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+
+function SecretInput({
+    value,
+    onChange,
+    placeholder,
+    className,
+}: {
+    value: string
+    onChange: (v: string) => void
+    placeholder?: string
+    className?: string
+}) {
+    const [visible, setVisible] = useState(false)
+    const [copied, setCopied] = useState(false)
+
+    function copy() {
+        if (!value) return
+        navigator.clipboard.writeText(value).then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        })
+    }
+
+    return (
+        <TooltipProvider>
+            <div className="relative">
+                <Input
+                    type={visible ? "text" : "password"}
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder={placeholder}
+                    className={cn("pr-18", className)}
+                />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                    <Tooltip>
+                        <TooltipTrigger render={<button type="button" onClick={copy} className={iconBtn} />}>
+                            {copied
+                                ? <Check className="h-3.5 w-3.5 text-green-500" />
+                                : <Copy className="h-3.5 w-3.5" />}
+                        </TooltipTrigger>
+                        <TooltipContent>{copied ? "Copie !" : "Copier"}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                        <TooltipTrigger render={<button type="button" onClick={() => setVisible(!visible)} className={iconBtn} />}>
+                            {visible
+                                ? <EyeOff className="h-3.5 w-3.5" />
+                                : <Eye className="h-3.5 w-3.5" />}
+                        </TooltipTrigger>
+                        <TooltipContent>{visible ? "Masquer" : "Afficher"}</TooltipContent>
+                    </Tooltip>
+                </div>
+            </div>
+        </TooltipProvider>
+    )
+}
+
+function CopyableInput({
+    value,
+    onChange,
+    placeholder,
+    className,
+}: {
+    value: string
+    onChange: (v: string) => void
+    placeholder?: string
+    className?: string
+}) {
+    const [copied, setCopied] = useState(false)
+
+    function copy() {
+        if (!value) return
+        navigator.clipboard.writeText(value).then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        })
+    }
+
+    return (
+        <TooltipProvider>
+            <div className="relative">
+                <Input
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                    placeholder={placeholder}
+                    className={cn("pr-10", className)}
+                />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2">
+                    <Tooltip>
+                        <TooltipTrigger render={<button type="button" onClick={copy} className={iconBtn} />}>
+                            {copied
+                                ? <Check className="h-3.5 w-3.5 text-green-500" />
+                                : <Copy className="h-3.5 w-3.5" />}
+                        </TooltipTrigger>
+                        <TooltipContent>{copied ? "Copie !" : "Copier"}</TooltipContent>
+                    </Tooltip>
+                </div>
+            </div>
+        </TooltipProvider>
+    )
+}
 
 export default function CompanyPage() {
     const [activeTab, setActiveTab] = useState<Tab>("profil")
+    const [configMode, setConfigMode] = useState<ConfigMode>("manual")
 
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
     const settings = useQuery(
@@ -26,7 +133,6 @@ export default function CompanyPage() {
 
     const updateCompanyProfile = useMutation(api.company.updateCompanyProfile)
     const upsertWhatsAppConfig = useMutation(api.company.upsertWhatsAppConfig)
-    const updateAgentConfig = useMutation(api.company.updateAgentConfig)
 
     const [name, setName] = useState("")
     const [description, setDescription] = useState("")
@@ -40,13 +146,9 @@ export default function CompanyPage() {
     const [displayName, setDisplayName] = useState("")
     const [wabaId, setWabaId] = useState("")
     const [accessToken, setAccessToken] = useState("")
-    const [verifyToken, setVerifyToken] = useState("")
-    const [webhookUrl, setWebhookUrl] = useState("")
-    const [waStatus, setWaStatus] = useState<"connected" | "disconnected" | "pending">("pending")
 
-    const [agentEnabled, setAgentEnabled] = useState(true)
-    const [threshold, setThreshold] = useState("0.6")
-    const [maxTurns, setMaxTurns] = useState("6")
+    // Track whether the user has changed the access token from the masked value
+    const [accessTokenDirty, setAccessTokenDirty] = useState(false)
 
     useEffect(() => {
         if (!settings) return
@@ -62,15 +164,15 @@ export default function CompanyPage() {
         setPhoneNumber(settings.whatsappConfig?.phoneNumber ?? "")
         setDisplayName(settings.whatsappConfig?.displayName ?? "")
         setWabaId(settings.whatsappConfig?.wabaId ?? "")
-        setAccessToken(settings.whatsappConfig?.accessToken ?? "")
-        setVerifyToken(settings.whatsappConfig?.verifyToken ?? "")
-        setWebhookUrl(settings.whatsappConfig?.webhookUrl ?? "")
-        setWaStatus(settings.whatsappConfig?.status ?? "pending")
-
-        setAgentEnabled(settings.agentConfig?.agentEnabled ?? true)
-        setThreshold(String(settings.agentConfig?.escalationConfidenceThreshold ?? 0.6))
-        setMaxTurns(String(settings.agentConfig?.maxTurnsBeforeEscalation ?? 6))
+        setAccessToken(settings.whatsappConfig?.accessTokenMasked ?? "")
+        setAccessTokenDirty(false)
     }, [settings])
+
+    // Auto-calculated status
+    const isConnected = useMemo(() => {
+        const hasToken = accessTokenDirty ? !!accessToken : (settings?.whatsappConfig?.hasAccessToken ?? false)
+        return !!(phoneId && phoneNumber && wabaId && hasToken)
+    }, [phoneId, phoneNumber, wabaId, accessToken, accessTokenDirty, settings?.whatsappConfig?.hasAccessToken])
 
     async function saveProfile() {
         if (!orgProfile?._id) return
@@ -91,8 +193,14 @@ export default function CompanyPage() {
     }
 
     async function saveWhatsApp() {
-        if (!orgProfile?._id || !phoneId || !phoneNumber || !wabaId || !accessToken || !verifyToken) {
+        if (!orgProfile?._id || !phoneId || !phoneNumber || !wabaId) {
             toast.error("Champs WhatsApp incomplets")
+            return
+        }
+
+        // If no existing token and user hasn't provided one
+        if (!settings?.whatsappConfig?.hasAccessToken && !accessTokenDirty) {
+            toast.error("Veuillez saisir un Access Token")
             return
         }
 
@@ -104,36 +212,19 @@ export default function CompanyPage() {
                 displayName: displayName || undefined,
                 wabaId,
                 businessAccountId: undefined,
-                accessToken,
-                verifyToken,
-                webhookUrl: webhookUrl || undefined,
-                status: waStatus,
+                // Only send the access token if the user actually changed it
+                accessToken: accessTokenDirty ? accessToken : undefined,
             })
             toast.success("Configuration WhatsApp mise a jour")
+            setAccessTokenDirty(false)
         } catch {
             toast.error("Impossible de sauvegarder la configuration WhatsApp")
         }
     }
 
-    async function saveAgentBehavior() {
-        if (!orgProfile?._id) return
-        try {
-            await updateAgentConfig({
-                orgId: orgProfile._id,
-                agentEnabled,
-                escalationConfidenceThreshold: Number(threshold),
-                maxTurnsBeforeEscalation: Number(maxTurns),
-                defaultLanguage: language,
-            })
-            toast.success("Comportement bot mis a jour")
-        } catch {
-            toast.error("Impossible de sauvegarder les regles du bot")
-        }
-    }
-
     return (
         <div className="flex-1 flex flex-col">
-            <TopNav title="Entreprise" subtitle="Gerez le profil, WhatsApp Business et les regles de votre bot" />
+            <TopNav title="Entreprise" subtitle="Gerez le profil et la configuration WhatsApp Business" />
 
             <div className="flex-1 p-6 space-y-6">
                 <div className="flex gap-1 border-b">
@@ -199,80 +290,168 @@ export default function CompanyPage() {
                 )}
 
                 {activeTab === "whatsapp" && (
-                    <div className="grid gap-6 lg:grid-cols-2">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Configuration WhatsApp Business</CardTitle>
-                                <CardDescription>Ces champs alimentent les webhooks et envois backend.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-1.5">
-                                    <Label>Phone Number ID</Label>
-                                    <Input value={phoneId} onChange={(e) => setPhoneId(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Numero WhatsApp</Label>
-                                    <Input value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Nom affiche</Label>
-                                    <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>WABA ID</Label>
-                                    <Input value={wabaId} onChange={(e) => setWabaId(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Access Token</Label>
-                                    <Input type="password" value={accessToken} onChange={(e) => setAccessToken(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Verify Token</Label>
-                                    <Input type="password" value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Webhook URL</Label>
-                                    <Input value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://..." />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Etat</Label>
-                                    <Select value={waStatus} onValueChange={(v) => setWaStatus((v as any) ?? "pending")}>
-                                        <SelectTrigger><SelectValue /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="connected">Connected</SelectItem>
-                                            <SelectItem value="pending">Pending</SelectItem>
-                                            <SelectItem value="disconnected">Disconnected</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <Button className="w-full" onClick={() => void saveWhatsApp()}>Sauvegarder la configuration</Button>
-                            </CardContent>
-                        </Card>
+                    <div className="space-y-6">
+                        {/* Status banner */}
+                        <div className={`flex items-center gap-3 rounded-lg border px-4 py-3 ${
+                            isConnected
+                                ? "border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950/30 dark:text-green-300"
+                                : "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                        }`}>
+                            {isConnected ? (
+                                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                            ) : (
+                                <AlertCircle className="h-5 w-5 shrink-0" />
+                            )}
+                            <div>
+                                <p className="text-sm font-medium">
+                                    {isConnected ? "WhatsApp connecte" : "Configuration incomplete"}
+                                </p>
+                                <p className="text-xs opacity-80">
+                                    {isConnected
+                                        ? "Tous les champs requis sont remplis. Votre bot peut recevoir et envoyer des messages."
+                                        : "Remplissez tous les champs obligatoires pour activer la connexion WhatsApp."}
+                                </p>
+                            </div>
+                        </div>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Comportement du bot</CardTitle>
-                                <CardDescription>Regles sauvegardees dans la configuration agent.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <p className="text-sm font-medium">Agent actif</p>
-                                        <p className="text-xs text-muted-foreground">Active ou coupe les reponses automatiques</p>
+                        {/* Config mode toggle */}
+                        <div className="flex gap-2">
+                            <Button
+                                variant={configMode === "manual" ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setConfigMode("manual")}
+                            >
+                                Configuration manuelle
+                            </Button>
+                            <Button
+                                variant={configMode === "onboarding" ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setConfigMode("onboarding")}
+                            >
+                                <Rocket className="h-4 w-4 mr-1.5" />
+                                Onboarding guide
+                            </Button>
+                        </div>
+
+                        {configMode === "manual" && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Configuration WhatsApp Business</CardTitle>
+                                    <CardDescription>
+                                        Saisissez vos identifiants Meta Business. Les secrets sont masques et ne sont jamais affiches en clair.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-6">
+                                    {/* Identity */}
+                                    <div className="space-y-3">
+                                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Identification</p>
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="wa-phone-number">Numero WhatsApp <span className="text-destructive">*</span></Label>
+                                                <CopyableInput
+                                                    value={phoneNumber}
+                                                    onChange={setPhoneNumber}
+                                                    placeholder="ex: +229 97 00 00 00"
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="wa-display-name">Nom affiche</Label>
+                                                <CopyableInput
+                                                    value={displayName}
+                                                    onChange={setDisplayName}
+                                                    placeholder="Nom visible sur WhatsApp"
+                                                />
+                                            </div>
+                                        </div>
                                     </div>
-                                    <Switch checked={agentEnabled} onCheckedChange={setAgentEnabled} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Seuil d'escalade (0-1)</Label>
-                                    <Input value={threshold} onChange={(e) => setThreshold(e.target.value)} />
-                                </div>
-                                <div className="space-y-1.5">
-                                    <Label>Nombre max de tours</Label>
-                                    <Input value={maxTurns} onChange={(e) => setMaxTurns(e.target.value)} />
-                                </div>
-                                <Button className="w-full" onClick={() => void saveAgentBehavior()}>Sauvegarder les regles</Button>
-                            </CardContent>
-                        </Card>
+
+                                    {/* Credentials */}
+                                    <div className="space-y-3">
+                                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Identifiants</p>
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <div className="space-y-1.5">
+                                                <Label>Phone Number ID <span className="text-destructive">*</span></Label>
+                                                <SecretInput
+                                                    value={phoneId}
+                                                    onChange={setPhoneId}
+                                                    placeholder="ex: 123456789012345"
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label>WABA ID <span className="text-destructive">*</span></Label>
+                                                <SecretInput
+                                                    value={wabaId}
+                                                    onChange={setWabaId}
+                                                    placeholder="ex: 109876543210"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label>Access Token <span className="text-destructive">*</span></Label>
+                                            <SecretInput
+                                                value={accessToken}
+                                                onChange={(v) => {
+                                                    setAccessToken(v)
+                                                    setAccessTokenDirty(true)
+                                                }}
+                                                placeholder={settings?.whatsappConfig?.hasAccessToken && !accessTokenDirty
+                                                    ? "Laisser vide pour conserver le token actuel"
+                                                    : "Collez votre token permanent Meta"}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <Button className="w-full" onClick={() => void saveWhatsApp()}>
+                                        Sauvegarder la configuration
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {configMode === "onboarding" && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Onboarding guide WhatsApp</CardTitle>
+                                    <CardDescription>
+                                        Connectez votre compte Meta Business en suivant les etapes guidees.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-6">
+                                    <div className="rounded-lg border-2 border-dashed border-muted-foreground/25 p-8 text-center">
+                                        <Rocket className="mx-auto h-10 w-10 text-muted-foreground/50 mb-3" />
+                                        <h3 className="text-sm font-semibold mb-1">Embedded Signup Flow</h3>
+                                        <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+                                            Ce flux integre vous permettra de connecter votre compte Meta Business,
+                                            creer un numero WhatsApp et configurer automatiquement tous les parametres
+                                            en quelques clics.
+                                        </p>
+                                        <div className="flex flex-col items-center gap-2">
+                                            <div className="flex items-center gap-6 text-xs text-muted-foreground">
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">1</span>
+                                                    Connexion Meta
+                                                </span>
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">2</span>
+                                                    Selection du numero
+                                                </span>
+                                                <span className="flex items-center gap-1.5">
+                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">3</span>
+                                                    Verification
+                                                </span>
+                                            </div>
+                                            <Button disabled className="mt-3">
+                                                Bientot disponible
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <p className="text-xs text-muted-foreground text-center">
+                                        En attendant, utilisez la <button type="button" className="underline hover:text-foreground" onClick={() => setConfigMode("manual")}>configuration manuelle</button> pour connecter votre numero.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        )}
                     </div>
                 )}
 
@@ -280,7 +459,7 @@ export default function CompanyPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle>Notifications</CardTitle>
-                            <CardDescription>Ces preferences restent locales pour l'instant, elles ne sont plus mockees sur des valeurs metier.</CardDescription>
+                            <CardDescription>Configurez vos preferences de notification pour rester informe des activites importantes.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="flex items-center justify-between">
