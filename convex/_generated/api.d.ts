@@ -16,6 +16,7 @@ import type * as kb from "../kb.js";
 import type * as queries from "../queries.js";
 import type * as tickets from "../tickets.js";
 import type * as webhook from "../webhook.js";
+import type * as whatsapp_webhook_types from "../whatsapp_webhook_types.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   queries: typeof queries;
   tickets: typeof tickets;
   webhook: typeof webhook;
+  whatsapp_webhook_types: typeof whatsapp_webhook_types;
 }>;
 
 /**

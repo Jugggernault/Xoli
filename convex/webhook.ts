@@ -1,13 +1,13 @@
-import { mutation } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // processInboundMessage
-// Called from the Next.js webhook route handler for every inbound message.
+// Called from the Convex httpAction webhook handler for every inbound message.
 // Idempotent: deduplicates on waMessageId.
 // ─────────────────────────────────────────────────────────────────────────────
-export const processInboundMessage = mutation({
+export const processInboundMessage = internalMutation({
   args: {
     phoneId: v.string(),
     fromWaId: v.string(),
@@ -224,7 +224,7 @@ export const processInboundMessage = mutation({
 
 // ─────────────────────────────────────────────────────────────────────────────
 // updateDeliveryStatus
-// Called from the Next.js webhook handler for every delivery-status event.
+// Called from the Convex httpAction webhook handler for every delivery-status event.
 // Idempotent: only applied if new status has higher rank than current status.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -237,7 +237,7 @@ const STATUS_RANK: Record<string, number> = {
   failed: 4,
 };
 
-export const updateDeliveryStatus = mutation({
+export const updateDeliveryStatus = internalMutation({
   args: {
     phoneId: v.string(),
     waMessageId: v.string(),

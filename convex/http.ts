@@ -1,8 +1,276 @@
-import { httpRouter } from "convex/server";
+import { httpActionGeneric as httpAction, httpRouter } from "convex/server";
+import { internal } from "./_generated/api";
 import { authComponent, createAuth } from "./auth";
+import type {
+  MetaWebhookPayload,
+  MetaInboundMessage,
+  MetaTextMessage,
+  MetaImageMessage,
+  MetaVideoMessage,
+  MetaAudioMessage,
+  MetaDocumentMessage,
+  MetaStickerMessage,
+  MetaReactionMessage,
+  MetaLocationMessage,
+  MetaContactsMessage,
+  MetaInteractiveMessage,
+  MetaButtonMessage,
+} from "./whatsapp_webhook_types";
 
 const http = httpRouter();
 
 authComponent.registerRoutes(http, createAuth);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /webhook/whatsapp
+// Receives Meta WhatsApp webhook events forwarded by the Python microservice.
+// The microservice has already verified the HMAC signature; we verify the
+// shared X-Internal-Secret to ensure only our own service can call this.
+// ─────────────────────────────────────────────────────────────────────────────
+http.route({
+  path: "/webhook/whatsapp",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    // ── 1. Verify shared internal secret ─────────────────────────────────
+    const internalSecret = process.env.INTERNAL_SECRET;
+    if (!internalSecret) {
+      console.error("[webhook] INTERNAL_SECRET env var is not configured");
+      return new Response("Internal Server Error", { status: 500 });
+    }
+
+    const receivedSecret = request.headers.get("x-internal-secret") ?? "";
+    if (!timingSafeEqual(receivedSecret, internalSecret)) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+
+    // ── 2. Parse Meta payload ─────────────────────────────────────────────
+    let payload: MetaWebhookPayload;
+    try {
+      payload = (await request.json()) as MetaWebhookPayload;
+    } catch {
+      return new Response("Bad Request", { status: 400 });
+    }
+
+    if (payload.object !== "whatsapp_business_account") {
+      return new Response("OK", { status: 200 });
+    }
+
+    // ── 3. Process each change ────────────────────────────────────────────
+    const tasks: Promise<unknown>[] = [];
+
+    for (const entry of payload.entry) {
+      for (const change of entry.changes) {
+        if (change.field !== "messages") continue;
+
+        const { value } = change;
+        const phoneId = value.metadata.phone_number_id;
+
+        // Build wa_id → display name map from the contacts array
+        const contactNameMap = new Map(
+          (value.contacts ?? []).map((c) => [c.wa_id, c.profile.name])
+        );
+
+        for (const msg of value.messages ?? []) {
+          tasks.push(
+            handleInboundMessage(ctx, phoneId, msg, contactNameMap)
+          );
+        }
+
+        for (const status of value.statuses ?? []) {
+          const errorCode = status.errors?.[0]?.code?.toString();
+          const errorDetails = status.errors?.[0]?.error_data?.details;
+          tasks.push(
+            ctx.runMutation(internal.webhook.updateDeliveryStatus, {
+              phoneId,
+              waMessageId: status.id,
+              status: status.status as "sent" | "delivered" | "read" | "failed",
+              timestamp: parseInt(status.timestamp, 10),
+              errorCode,
+              errorDetails,
+            })
+          );
+        }
+      }
+    }
+
+    await Promise.allSettled(tasks);
+
+    return new Response("OK", { status: 200 });
+  }),
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// handleInboundMessage
+// Extracts type-specific fields and calls the internal Convex mutation.
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleInboundMessage(
+  ctx: { runMutation: (ref: unknown, args: unknown) => Promise<unknown> },
+  phoneId: string,
+  msg: MetaInboundMessage,
+  contactNameMap: Map<string, string>
+) {
+  const base = {
+    phoneId,
+    fromWaId: msg.from,
+    contactName: contactNameMap.get(msg.from),
+    waMessageId: msg.id,
+    waTimestamp: parseInt(msg.timestamp, 10),
+    messageType: normalizeMessageType(msg),
+    replyToWaMessageId: msg.context?.id,
+    isForwarded: msg.context?.forwarded,
+  };
+
+  switch (msg.type) {
+    case "text": {
+      const m = msg as MetaTextMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        text: m.text.body,
+      });
+    }
+
+    case "image": {
+      const m = msg as MetaImageMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        mediaWaId: m.image.id,
+        mediaMimeType: m.image.mime_type,
+        mediaSha256: m.image.sha256,
+        mediaCaption: m.image.caption,
+      });
+    }
+
+    case "video": {
+      const m = msg as MetaVideoMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        mediaWaId: m.video.id,
+        mediaMimeType: m.video.mime_type,
+        mediaSha256: m.video.sha256,
+        mediaCaption: m.video.caption,
+      });
+    }
+
+    case "audio": {
+      const m = msg as MetaAudioMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        messageType: m.audio.voice ? "voice" : "audio",
+        mediaWaId: m.audio.id,
+        mediaMimeType: m.audio.mime_type,
+        mediaSha256: m.audio.sha256,
+        mediaIsVoice: m.audio.voice,
+      });
+    }
+
+    case "document": {
+      const m = msg as MetaDocumentMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        mediaWaId: m.document.id,
+        mediaMimeType: m.document.mime_type,
+        mediaSha256: m.document.sha256,
+        mediaFilename: m.document.filename,
+        mediaCaption: m.document.caption,
+      });
+    }
+
+    case "sticker": {
+      const m = msg as MetaStickerMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        mediaWaId: m.sticker.id,
+        mediaMimeType: m.sticker.mime_type,
+        mediaSha256: m.sticker.sha256,
+        mediaIsAnimated: m.sticker.animated,
+      });
+    }
+
+    case "reaction": {
+      const m = msg as MetaReactionMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        reactionEmoji: m.reaction.emoji,
+        reactionToWaMessageId: m.reaction.message_id,
+      });
+    }
+
+    case "location": {
+      const m = msg as MetaLocationMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        locationLatitude: m.location.latitude,
+        locationLongitude: m.location.longitude,
+        locationName: m.location.name,
+        locationAddress: m.location.address,
+        locationUrl: m.location.url,
+      });
+    }
+
+    case "contacts": {
+      const m = msg as MetaContactsMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        sharedContactsJson: JSON.stringify(m.contacts),
+      });
+    }
+
+    case "interactive": {
+      const m = msg as MetaInteractiveMessage;
+      const isButton = m.interactive.type === "button_reply";
+      const callbackData =
+        m.interactive.type === "button_reply"
+          ? m.interactive.button_reply.id
+          : m.interactive.list_reply.id;
+      const callbackTitle =
+        m.interactive.type === "button_reply"
+          ? m.interactive.button_reply.title
+          : m.interactive.list_reply.title;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        messageType: isButton ? "callback_button" : "callback_selection",
+        callbackData,
+        callbackTitle,
+      });
+    }
+
+    case "button": {
+      // Legacy quick-reply format
+      const m = msg as MetaButtonMessage;
+      return ctx.runMutation(internal.webhook.processInboundMessage, {
+        ...base,
+        messageType: "callback_button",
+        callbackData: m.button.payload,
+        callbackTitle: m.button.text,
+      });
+    }
+
+    default:
+      // order, system, unsupported — persist as-is for audit
+      return ctx.runMutation(internal.webhook.processInboundMessage, { ...base });
+  }
+}
+
+// Normalize Meta's message type strings to our internal vocabulary.
+function normalizeMessageType(msg: MetaInboundMessage): string {
+  if (msg.type === "audio" && "audio" in msg && msg.audio.voice) return "voice";
+  return msg.type;
+}
+
+// Constant-time string comparison to prevent timing attacks on the secret header.
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    // Still iterate over 'a' to avoid length-based timing leak
+    let dummy = 0;
+    for (let i = 0; i < a.length; i++) dummy |= a.charCodeAt(i);
+    void dummy;
+    return false;
+  }
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
 
 export default http;
