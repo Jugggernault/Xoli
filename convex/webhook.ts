@@ -53,19 +53,21 @@ export const processInboundMessage = internalMutation({
   },
   handler: async (ctx, args) => {
     const now = Date.now();
+    console.info(`[webhook:inbound] Processing message: phoneId=${args.phoneId}, from=${args.fromWaId}, type=${args.messageType}, waId=${args.waMessageId}`);
 
-    // ── 1. Resolve org from phone number ID ──────────────────────────────
+    // ── 1. Resolve org from phone number ID ────────────────────────────
     const config = await ctx.db
       .query("whatsapp_configs")
       .withIndex("by_phone_id", (q) => q.eq("phoneId", args.phoneId))
       .first();
 
     if (!config) {
-      // Phone not registered — silently drop.
+      console.error(`[webhook:inbound] No whatsapp_configs found for phoneId=${args.phoneId}. Message dropped. You must create a whatsapp_configs record with this phoneId.`);
       return null;
     }
 
     const orgId = config.orgId;
+    console.info(`[webhook:inbound] Resolved orgId=${orgId} for phoneId=${args.phoneId}`);
 
     // ── 2. Idempotency check ──────────────────────────────────────────────
     const existing = await ctx.db
@@ -76,6 +78,7 @@ export const processInboundMessage = internalMutation({
       .first();
 
     if (existing) {
+      console.info(`[webhook:inbound] Duplicate message waId=${args.waMessageId} — skipping (idempotent)`);
       return {
         contactId: existing.contactId,
         conversationId: existing.conversationId,
@@ -106,6 +109,7 @@ export const processInboundMessage = internalMutation({
         updatedAt: now,
       });
       contact = await ctx.db.get(contactId);
+      console.info(`[webhook:inbound] Created new contact: id=${contactId}, waId=${args.fromWaId}, name=${args.contactName ?? "unknown"}`);
     } else {
       await ctx.db.patch(contact._id, {
         name: args.contactName ?? contact.name,
@@ -114,6 +118,7 @@ export const processInboundMessage = internalMutation({
         updatedAt: now,
       });
       contact = await ctx.db.get(contact._id);
+      console.info(`[webhook:inbound] Updated existing contact: id=${contact?._id}, waId=${args.fromWaId}`);
     }
 
     if (!contact) return null;
@@ -140,6 +145,7 @@ export const processInboundMessage = internalMutation({
         updatedAt: now,
       });
       conversation = await ctx.db.get(conversationId);
+      console.info(`[webhook:inbound] Created new conversation: id=${conversationId}`);
     } else {
       await ctx.db.patch(conversation._id, {
         lastMessageAt: now,
@@ -151,6 +157,7 @@ export const processInboundMessage = internalMutation({
         updatedAt: now,
       });
       conversation = await ctx.db.get(conversation._id);
+      console.info(`[webhook:inbound] Updated existing conversation: id=${conversation?._id}, status=${conversation?.status}`);
     }
 
     if (!conversation) return null;
@@ -197,11 +204,21 @@ export const processInboundMessage = internalMutation({
       createdAt: now,
     });
 
-    // ── 6. Schedule AI agent turn ─────────────────────────────────────────
+    console.info(`[webhook:inbound] Saved message: id=${messageId}, type=${args.messageType}`);
+
+    // ── 6. Schedule AI agent turn ─────────────────────────────────────
     const agentConfig = await ctx.db
       .query("agent_configs")
       .withIndex("by_org", (q) => q.eq("orgId", orgId))
       .first();
+
+    if (!agentConfig) {
+      console.warn(`[webhook:inbound] No agent_configs found for orgId=${orgId}. Agent will not run.`);
+    } else if (!agentConfig.agentEnabled) {
+      console.warn(`[webhook:inbound] Agent is disabled for orgId=${orgId}. Set agentEnabled=true in agent_configs.`);
+    } else if (conversation.aiPaused) {
+      console.info(`[webhook:inbound] AI is paused for conversation=${conversation._id}. Agent skipped.`);
+    }
 
     if (agentConfig?.agentEnabled && !conversation.aiPaused) {
       // For button/list callbacks, give the agent full context
@@ -216,6 +233,7 @@ export const processInboundMessage = internalMutation({
         orgId,
         userText,
       });
+      console.info(`[webhook:inbound] Scheduled agent turn for conversation=${conversation._id}`);
     }
 
     return { contactId: contact._id, conversationId: conversation._id, messageId };
@@ -253,12 +271,16 @@ export const updateDeliveryStatus = internalMutation({
     errorDetails: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    console.info(`[webhook:status] Delivery status update: phoneId=${args.phoneId}, waId=${args.waMessageId}, status=${args.status}`);
     const config = await ctx.db
       .query("whatsapp_configs")
       .withIndex("by_phone_id", (q) => q.eq("phoneId", args.phoneId))
       .first();
 
-    if (!config) return;
+    if (!config) {
+      console.warn(`[webhook:status] No whatsapp_configs found for phoneId=${args.phoneId}. Status update dropped.`);
+      return;
+    }
 
     const message = await ctx.db
       .query("messages")

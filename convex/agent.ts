@@ -330,27 +330,51 @@ export const runAgentTurn = internalAction({
     userText: v.string(),
   },
   handler: async (ctx, args) => {
-    // ── 1. Load context ──────────────────────────────────────────────────────
+    console.info(`[agent] runAgentTurn started: conversation=${args.conversationId}, org=${args.orgId}`);
+    console.info(`[agent] User message: "${args.userText.slice(0, 200)}"`);
+
+    // ── 1. Load context ───────────────────────────────────────────────
     const context = await ctx.runQuery(internal.agent.getAgentContext, {
       conversationId: args.conversationId,
       orgId: args.orgId,
     });
 
-    if (!context) return;
+    if (!context) {
+      console.error(`[agent] getAgentContext returned null — org or conversation not found. org=${args.orgId}, conversation=${args.conversationId}`);
+      return;
+    }
 
     const { org, agentConfig, conversation, contact, waConfig, recentRows, enabledFlows, nextTurnIndex } =
       context;
 
     // ── 2. Guard conditions ──────────────────────────────────────────────────
-    if (!agentConfig?.agentEnabled || conversation.aiPaused) return;
-    if (!waConfig) return;
+    if (!agentConfig?.agentEnabled) {
+      console.warn(`[agent] Agent is not enabled (agentConfig ${agentConfig ? "has agentEnabled=false" : "not found"}). Aborting.`);
+      return;
+    }
+    if (conversation.aiPaused) {
+      console.info(`[agent] AI is paused for conversation=${args.conversationId}. Aborting.`);
+      return;
+    }
+    if (!waConfig) {
+      console.error(`[agent] No whatsapp_configs found for org=${args.orgId}. Cannot send replies. Aborting.`);
+      return;
+    }
 
     const microserviceUrl = process.env.WABA_MICROSERVICE_URL;
     const internalSecret = process.env.WABA_INTERNAL_SECRET;
-    if (!microserviceUrl || !internalSecret) return;
+    if (!microserviceUrl || !internalSecret) {
+      console.error(`[agent] Missing env vars: WABA_MICROSERVICE_URL=${microserviceUrl ? "set" : "MISSING"}, WABA_INTERNAL_SECRET=${internalSecret ? "set" : "MISSING"}. Aborting.`);
+      return;
+    }
 
     const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    if (!apiKey) return;
+    if (!apiKey) {
+      console.error("[agent] GOOGLE_GENERATIVE_AI_API_KEY env var is not set. Cannot run AI. Aborting.");
+      return;
+    }
+
+    console.info(`[agent] All guard checks passed. Agent=${agentConfig.agentName}, model=gemini-2.5-flash, historyRows=${recentRows.length}, flows=${enabledFlows.length}`);
 
     // ── 3. Build message history ─────────────────────────────────────────────
     const history = rowsToMessages(recentRows);
@@ -386,6 +410,7 @@ export const runAgentTurn = internalAction({
     const customerTo = contact?.waId ?? "";
 
     const sendToMicroservice = async (payload: object) => {
+      console.info(`[agent:send] Sending to microservice: type=${(payload as any).type}, to=${(payload as any).to}`);
       const res = await fetch(`${microserviceUrl}/send`, {
         method: "POST",
         headers: {
@@ -400,9 +425,11 @@ export const runAgentTurn = internalAction({
       });
       if (!res.ok) {
         const err = await res.text();
+        console.error(`[agent:send] Microservice error ${res.status}: ${err}`);
         return { success: false, error: err };
       }
       const data = await res.json();
+      console.info(`[agent:send] Message sent successfully: wa_message_id=${data.message_id}`);
       return { success: true, message_id: data.message_id };
     };
 
@@ -618,13 +645,21 @@ export const runAgentTurn = internalAction({
         : tools;
 
     // ── 7. Run the agent loop ────────────────────────────────────────────────
-    const result = await generateText({
-      model,
-      system,
-      messages: allMessages,
-      tools: allTools,
-      stopWhen: stepCountIs(5),
-    });
+    console.info(`[agent] Calling Gemini with ${allMessages.length} message(s)...`);
+    let result;
+    try {
+      result = await generateText({
+        model,
+        system,
+        messages: allMessages,
+        tools: allTools,
+        stopWhen: stepCountIs(5),
+      });
+      console.info(`[agent] Gemini responded: ${result.response.messages.length} response message(s), finishReason=${result.finishReason}`);
+    } catch (e) {
+      console.error("[agent] Gemini generateText failed:", e);
+      return;
+    }
 
     // ── 8. Persist messages ──────────────────────────────────────────────────
     const newMessages: {
@@ -697,6 +732,8 @@ export const runAgentTurn = internalAction({
       messages: newMessages,
     });
 
+    console.info(`[agent] Persisted ${newMessages.length} context message(s) for conversation=${args.conversationId}`);
+
     // ── 9. Prune window ──────────────────────────────────────────────────────
     const keepFrom = turnIdx - WINDOW;
     if (keepFrom > 0) {
@@ -704,6 +741,9 @@ export const runAgentTurn = internalAction({
         conversationId: args.conversationId,
         keepBelowTurnIndex: keepFrom,
       });
+      console.info(`[agent] Pruned context messages below turnIndex=${keepFrom}`);
     }
+
+    console.info(`[agent] runAgentTurn completed successfully for conversation=${args.conversationId}`);
   },
 });

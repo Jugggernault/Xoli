@@ -31,15 +31,18 @@ http.route({
   path: "/webhook/whatsapp",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
+    console.info("[webhook:http] POST /webhook/whatsapp received");
+
     // ── 1. Verify shared internal secret ─────────────────────────────────
     const internalSecret = process.env.INTERNAL_SECRET;
     if (!internalSecret) {
-      console.error("[webhook] INTERNAL_SECRET env var is not configured");
+      console.error("[webhook:http] INTERNAL_SECRET env var is not configured");
       return new Response("Internal Server Error", { status: 500 });
     }
 
     const receivedSecret = request.headers.get("x-internal-secret") ?? "";
     if (!timingSafeEqual(receivedSecret, internalSecret)) {
+      console.warn("[webhook:http] Unauthorized — X-Internal-Secret mismatch");
       return new Response("Unauthorized", { status: 401 });
     }
 
@@ -47,11 +50,13 @@ http.route({
     let payload: MetaWebhookPayload;
     try {
       payload = (await request.json()) as MetaWebhookPayload;
-    } catch {
+    } catch (e) {
+      console.error("[webhook:http] Failed to parse JSON body", e);
       return new Response("Bad Request", { status: 400 });
     }
 
     if (payload.object !== "whatsapp_business_account") {
+      console.warn(`[webhook:http] Ignoring non-WhatsApp payload object: ${payload.object}`);
       return new Response("OK", { status: 200 });
     }
 
@@ -70,13 +75,18 @@ http.route({
           (value.contacts ?? []).map((c) => [c.wa_id, c.profile.name])
         );
 
-        for (const msg of value.messages ?? []) {
+        const inboundMessages = value.messages ?? [];
+        const statuses = value.statuses ?? [];
+        console.info(`[webhook:http] phoneId=${phoneId} — ${inboundMessages.length} message(s), ${statuses.length} status update(s)`);
+
+        for (const msg of inboundMessages) {
+          console.info(`[webhook:http] Processing inbound message: type=${msg.type}, from=${msg.from}, waId=${msg.id}`);
           tasks.push(
             handleInboundMessage(ctx, phoneId, msg, contactNameMap)
           );
         }
 
-        for (const status of value.statuses ?? []) {
+        for (const status of statuses) {
           const errorCode = status.errors?.[0]?.code?.toString();
           const errorDetails = status.errors?.[0]?.error_data?.details;
           tasks.push(
@@ -93,7 +103,14 @@ http.route({
       }
     }
 
-    await Promise.allSettled(tasks);
+    const results = await Promise.allSettled(tasks);
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (r.status === "rejected") {
+        console.error(`[webhook:http] Task ${i} failed:`, r.reason);
+      }
+    }
+    console.info(`[webhook:http] Completed ${tasks.length} task(s): ${results.filter(r => r.status === "fulfilled").length} succeeded, ${results.filter(r => r.status === "rejected").length} failed`);
 
     return new Response("OK", { status: 200 });
   }),
