@@ -1,4 +1,5 @@
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
 const roleValidator = v.union(
@@ -52,15 +53,23 @@ export const inviteTeamMember = mutation({
     email: v.string(),
     role: roleValidator,
     invitedByBetterAuthUserId: v.string(),
+    /** Display name of the inviter — shown in the email */
+    inviterName: v.optional(v.string()),
   },
   returns: v.id("team_members"),
   handler: async (ctx, args) => {
     const now = Date.now();
+
+    // Resolve org name for the invitation email
+    const org = await ctx.db.get(args.orgId);
+    const orgName = org?.name ?? "votre organisation";
+
     const existing = await ctx.db
       .query("team_members")
       .withIndex("by_org_email", (q) => q.eq("orgId", args.orgId).eq("email", args.email))
       .first();
 
+    let memberId;
     if (existing) {
       await ctx.db.patch(existing._id, {
         role: args.role,
@@ -68,20 +77,30 @@ export const inviteTeamMember = mutation({
         invitedByBetterAuthUserId: args.invitedByBetterAuthUserId,
         updatedAt: now,
       });
-      return existing._id;
+      memberId = existing._id;
+    } else {
+      memberId = await ctx.db.insert("team_members", {
+        orgId: args.orgId,
+        name: "Invitation en attente",
+        email: args.email.toLowerCase(),
+        role: args.role,
+        status: "pending",
+        invitedByBetterAuthUserId: args.invitedByBetterAuthUserId,
+        lastActiveAt: undefined,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
 
-    return ctx.db.insert("team_members", {
-      orgId: args.orgId,
-      name: "Invitation en attente",
-      email: args.email.toLowerCase(),
+    // Fire-and-forget: send the invitation email via Resend
+    await ctx.scheduler.runAfter(0, internal.emails.sendTeamInvitationEmail, {
+      toEmail: args.email.toLowerCase(),
+      orgName,
       role: args.role,
-      status: "pending",
-      invitedByBetterAuthUserId: args.invitedByBetterAuthUserId,
-      lastActiveAt: undefined,
-      createdAt: now,
-      updatedAt: now,
+      inviterName: args.inviterName,
     });
+
+    return memberId;
   },
 });
 

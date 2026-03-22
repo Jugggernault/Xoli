@@ -13,6 +13,7 @@ import type * as auth from "../auth.js";
 import type * as broadcasts from "../broadcasts.js";
 import type * as company from "../company.js";
 import type * as conversations from "../conversations.js";
+import type * as emails from "../emails.js";
 import type * as enterprise from "../enterprise.js";
 import type * as flows from "../flows.js";
 import type * as http from "../http.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   broadcasts: typeof broadcasts;
   company: typeof company;
   conversations: typeof conversations;
+  emails: typeof emails;
   enterprise: typeof enterprise;
   flows: typeof flows;
   http: typeof http;

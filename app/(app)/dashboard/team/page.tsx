@@ -293,6 +293,7 @@ export default function TeamPage() {
                                             email: inviteEmail,
                                             role: inviteRole as "owner" | "manager" | "agent" | "viewer",
                                             invitedByBetterAuthUserId: session.user.id,
+                                            inviterName: session.user.name ?? undefined,
                                         })
                                         toast.success("Invitation enregistree")
                                     } catch {
