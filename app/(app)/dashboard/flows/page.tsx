@@ -1,63 +1,82 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Workflow, Play, Pause, ChevronRight, MessageSquare, Clock, Users, ArrowRight, Smartphone, Share2, MoreHorizontal } from "lucide-react"
-
-const flows = [
-    {
-        name: "Welcome & Onboarding",
-        status: "Actif",
-        type: "Onboarding",
-        triggers: 124,
-        completions: 112,
-        preview: "/whatsapp_flow1.png",
-        description: "Message de bienvenue pour les nouveaux clients avec collecte d'informations de base."
-    },
-    {
-        name: "Prise de RDV Service",
-        status: "Actif",
-        type: "Booking",
-        triggers: 45,
-        completions: 38,
-        preview: "/whatsapp_flow2.png",
-        description: "Flux dynamique pour choisir un créneau et confirmer un rendez-vous technique."
-    },
-    {
-        name: "Support Technique N1",
-        status: "Brouillon",
-        type: "Support",
-        triggers: 0,
-        completions: 0,
-        preview: "/whatsapp_flow1.png",
-        description: "Diagnostic automatique des problèmes courants avant transfert à un agent."
-    },
-    {
-        name: "Enquête de Satisfaction",
-        status: "Actif",
-        type: "Feedback",
-        triggers: 89,
-        completions: 72,
-        preview: "/whatsapp_flow2.png",
-        description: "Sondage NPS envoyé 24h après une livraison ou une intervention."
-    },
-    {
-        name: "Récupération Panier",
-        status: "Actif",
-        type: "Sales",
-        triggers: 210,
-        completions: 45,
-        preview: "/whatsapp_flow1.png",
-        description: "Relance automatique pour les abandons de commande avec code promo personnalisé."
-    },
-]
+import { Workflow, ChevronRight, MessageSquare, Smartphone, Share2, Trash2, Power } from "lucide-react"
+import { api } from "@/convex/_generated/api"
+import { authClient } from "@/lib/auth-client"
+import { toast } from "sonner"
+import type { Id } from "@/convex/_generated/dataModel"
 
 export default function FlowsPage() {
-    const [selectedFlowIndex, setSelectedFlowIndex] = useState(0)
-    const selectedFlow = flows[selectedFlowIndex]
+    const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null)
+
+    const { data: session } = authClient.useSession()
+    const profile = useQuery(api.queries.getMyOrgProfile)
+    const flows = useQuery(
+        api.flows.listOrgFlows,
+        profile?._id ? { orgId: profile._id } : "skip"
+    )
+
+    const createFlow = useMutation(api.flows.createFlow)
+    const setOrgFlowEnabled = useMutation(api.flows.setOrgFlowEnabled)
+    const deleteFlow = useMutation(api.flows.deleteFlow)
+
+    useEffect(() => {
+        if (!selectedFlowId && flows && flows.length > 0) {
+            setSelectedFlowId(flows[0]._id)
+        }
+    }, [flows, selectedFlowId])
+
+    const selectedFlow = useMemo(() => {
+        if (!flows || flows.length === 0) return null
+        return flows.find((flow) => flow._id === selectedFlowId) ?? flows[0]
+    }, [flows, selectedFlowId])
+
+    async function handleCreateFlow() {
+        if (!profile?._id || !session?.user?.id) return
+        try {
+            const flowId = await createFlow({
+                orgId: profile._id,
+                name: `Nouveau flux ${new Date().toLocaleDateString("fr-FR")}`,
+                description: "Flux conversationnel a personnaliser",
+                categories: ["Support"],
+                flowJson: JSON.stringify({ version: 1, steps: [] }),
+                createdByBetterAuthUserId: session.user.id,
+            })
+            setSelectedFlowId(flowId)
+            toast.success("Nouveau flux cree")
+        } catch {
+            toast.error("Impossible de creer le flux")
+        }
+    }
+
+    async function handleToggleFlow(flowId: Id<"flows">, enabled: boolean) {
+        if (!profile?._id) return
+        try {
+            await setOrgFlowEnabled({ orgId: profile._id, flowId, enabled })
+        } catch {
+            toast.error("Impossible de modifier l'etat du flux")
+        }
+    }
+
+    async function handleDelete(flowId: Id<"flows">) {
+        if (!profile?._id) return
+        try {
+            await deleteFlow({ orgId: profile._id, flowId })
+            if (selectedFlowId === flowId) setSelectedFlowId(null)
+            toast.success("Flux supprime")
+        } catch {
+            toast.error("Impossible de supprimer le flux")
+        }
+    }
+
+    const flowRows = flows ?? []
+    const selectedPreview = selectedFlow && (selectedFlow.categories[0] === "Booking" ? "/whatsapp_flow2.png" : "/whatsapp_flow1.png")
 
     return (
         <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -70,54 +89,74 @@ export default function FlowsPage() {
                         <Workflow className="w-5 h-5 text-primary" />
                         Vos Flux
                     </h2>
-                    <Button>
+                    <Button onClick={() => void handleCreateFlow()}>
                         <Workflow className="w-4 h-4 mr-2" />
                         Nouveau Flux
                     </Button>
                 </div>
 
                 <div className="flex gap-4 overflow-x-auto py-2 px-6 -mx-6 scrollbar-hide snap-x scroll-pl-6">
-                    {flows.map((flow, i) => (
+                    {flowRows.map((flow) => (
                         <Card
-                            key={i}
-                            className={`min-w-[320px] snap-start cursor-pointer transition-all duration-200 border-border ${selectedFlowIndex === i
+                            key={flow._id}
+                            className={`min-w-[320px] snap-start cursor-pointer transition-all duration-200 border-border ${selectedFlow?._id === flow._id
                                 ? 'ring-2 ring-primary bg-primary/5'
                                 : 'hover:border-primary/50'
                                 }`}
-                            onClick={() => setSelectedFlowIndex(i)}
+                            onClick={() => setSelectedFlowId(flow._id)}
                         >
                             <CardHeader className="p-4 pb-2">
                                 <div className="flex justify-between items-start">
-                                    <Badge variant={flow.status === 'Actif' ? 'default' : 'secondary'} className={flow.status === 'Actif' ? 'bg-primary/20 text-primary hover:bg-primary/25' : ''}>
-                                        {flow.status}
+                                    <Badge variant={flow.enabledForOrg ? 'default' : 'secondary'} className={flow.enabledForOrg ? 'bg-primary/20 text-primary hover:bg-primary/25' : ''}>
+                                        {flow.enabledForOrg ? 'Actif' : 'Desactive'}
                                     </Badge>
                                     <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold bg-muted px-1.5 py-0.5 rounded">
-                                        {flow.type}
+                                        {flow.categories[0] ?? 'General'}
                                     </span>
                                 </div>
                                 <CardTitle className="text-base mt-2 text-foreground font-semibold">{flow.name}</CardTitle>
                                 <CardDescription className="line-clamp-1 text-xs text-muted-foreground">
-                                    {flow.description}
+                                    {flow.description ?? "Aucune description"}
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="p-4 pt-0">
                                 <div className="grid grid-cols-2 gap-2 text-[11px] mb-3">
                                     <div className="bg-muted p-2 rounded-lg text-center">
                                         <p className="text-muted-foreground uppercase font-bold text-[9px]">Déclencheurs</p>
-                                        <p className="text-lg font-bold text-foreground">{flow.triggers}</p>
+                                        <p className="text-lg font-bold text-foreground">{flow.triggerCount}</p>
                                     </div>
                                     <div className="bg-muted p-2 rounded-lg text-center">
                                         <p className="text-muted-foreground uppercase font-bold text-[9px]">Taux de succès</p>
                                         <p className="text-lg font-bold text-foreground">
-                                            {flow.triggers > 0 ? Math.round((flow.completions / flow.triggers) * 100) : 0}%
+                                            {flow.triggerCount > 0 ? Math.round((flow.completionCount / flow.triggerCount) * 100) : 0}%
                                         </p>
                                     </div>
                                 </div>
                                 <div className="flex gap-2">
-                                    <Button variant="outline" size="sm" className="flex-1 text-xs h-8 border-border">
-                                        Configuration
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="flex-1 text-xs h-8 border-border"
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            void handleToggleFlow(flow._id, !flow.enabledForOrg)
+                                        }}
+                                    >
+                                        <Power className="w-3 h-3 mr-1" />
+                                        {flow.enabledForOrg ? "Desactiver" : "Activer"}
                                     </Button>
-                                    <Button size="sm" variant={selectedFlowIndex === i ? 'default' : 'secondary'} className="h-8 w-8 p-0">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 w-8 p-0"
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            void handleDelete(flow._id)
+                                        }}
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                    <Button size="sm" variant={selectedFlow?._id === flow._id ? 'default' : 'secondary'} className="h-8 w-8 p-0">
                                         <ChevronRight className="w-4 h-4" />
                                     </Button>
                                 </div>
@@ -136,7 +175,7 @@ export default function FlowsPage() {
                         </div>
                         <div>
                             <h3 className="font-semibold text-sm text-foreground">Aperçu WhatsApp</h3>
-                            <p className="text-xs text-muted-foreground">Visualisez le flux : <span className="font-mono text-primary">{selectedFlow.name}</span></p>
+                            <p className="text-xs text-muted-foreground">Visualisez le flux : <span className="font-mono text-primary">{selectedFlow?.name ?? "Aucun"}</span></p>
                         </div>
                     </div>
                     <div className="flex gap-2">
@@ -151,11 +190,17 @@ export default function FlowsPage() {
 
                 <div className="flex-1 overflow-hidden flex justify-center bg-white">
                     {/* The image now fills the entire vertical and horizontal space available below the header */}
-                    <img
-                        src={selectedFlow.preview}
-                        alt="WhatsApp Flow Preview"
-                        className="w-full h-full object-contain"
-                    />
+                    {selectedFlow ? (
+                        <img
+                            src={selectedPreview}
+                            alt="WhatsApp Flow Preview"
+                            className="w-full h-full object-contain"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
+                            Aucun flux configure.
+                        </div>
+                    )}
                 </div>
             </div>
 

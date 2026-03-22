@@ -10,10 +10,15 @@
 
 import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
+import type * as broadcasts from "../broadcasts.js";
+import type * as company from "../company.js";
 import type * as conversations from "../conversations.js";
+import type * as enterprise from "../enterprise.js";
+import type * as flows from "../flows.js";
 import type * as http from "../http.js";
 import type * as kb from "../kb.js";
 import type * as queries from "../queries.js";
+import type * as templates from "../templates.js";
 import type * as tickets from "../tickets.js";
 import type * as webhook from "../webhook.js";
 import type * as whatsapp_webhook_types from "../whatsapp_webhook_types.js";
@@ -27,10 +32,15 @@ import type {
 declare const fullApi: ApiFromModules<{
   agent: typeof agent;
   auth: typeof auth;
+  broadcasts: typeof broadcasts;
+  company: typeof company;
   conversations: typeof conversations;
+  enterprise: typeof enterprise;
+  flows: typeof flows;
   http: typeof http;
   kb: typeof kb;
   queries: typeof queries;
+  templates: typeof templates;
   tickets: typeof tickets;
   webhook: typeof webhook;
   whatsapp_webhook_types: typeof whatsapp_webhook_types;

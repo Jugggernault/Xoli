@@ -1,17 +1,84 @@
+"use client"
+
+import { useRef, useState } from "react"
+import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { FileText, Upload, Search, MoreVertical } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { api } from "@/convex/_generated/api"
+import { authClient } from "@/lib/auth-client"
+import { toast } from "sonner"
+import type { Id } from "@/convex/_generated/dataModel"
 
-const documents = [
-    { name: "Product Catalog.pdf", status: "Prêt", size: "2.4 MB", uploaded: "il y a 2 jours" },
-    { name: "FAQ Document.docx", status: "Indexation", size: "850 KB", uploaded: "il y a 1 heure" },
-    { name: "Policy Terms.pdf", status: "Prêt", size: "1.2 MB", uploaded: "il y a 1 semaine" },
-    { name: "Support Guide.pdf", status: "Échec", size: "3.1 MB", uploaded: "il y a 3 jours" },
-]
+const ACCEPTED = [
+    "application/pdf",
+    "text/plain",
+    "text/markdown",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "text/html",
+    "text/csv",
+].join(",")
 
 export default function DocumentsPage() {
+    const inputRef = useRef<HTMLInputElement>(null)
+    const [search, setSearch] = useState("")
+    const [uploading, setUploading] = useState(false)
+
+    const { data: session } = authClient.useSession()
+    const profile = useQuery(api.queries.getMyOrgProfile)
+    const guides = useQuery(
+        api.kb.listDocuments,
+        profile?._id ? { orgId: profile._id, resourceType: "guide" as const } : "skip"
+    )
+    const resources = useQuery(
+        api.kb.listDocuments,
+        profile?._id ? { orgId: profile._id, resourceType: "resource" as const } : "skip"
+    )
+    const deleteDoc = useMutation(api.kb.deleteDocument)
+
+    const documents = [...(guides ?? []), ...(resources ?? [])]
+        .filter((doc) => doc.name.toLowerCase().includes(search.toLowerCase()))
+        .sort((a, b) => b.createdAt - a.createdAt)
+
+    async function handleFiles(files: FileList | null) {
+        if (!files || files.length === 0 || !profile?._id || !session?.user?.id) return
+        const file = files[0]
+
+        setUploading(true)
+        try {
+            const form = new FormData()
+            form.append("file", file)
+            form.append("orgId", profile._id)
+            form.append("resourceType", "resource")
+            form.append("uploadedByBetterAuthUserId", session.user.id)
+
+            const res = await fetch("/api/kb/upload", { method: "POST", body: form })
+            if (!res.ok) {
+                const payload = await res.json() as { error?: string }
+                throw new Error(payload.error ?? "Upload error")
+            }
+            toast.success(`${file.name} televerse`)
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Erreur de televersement")
+        } finally {
+            setUploading(false)
+        }
+    }
+
+    async function handleDelete(docId: string) {
+        try {
+            await deleteDoc({ docId: docId as Id<"kb_documents"> })
+            toast.success("Document supprime")
+        } catch {
+            toast.error("Impossible de supprimer le document")
+        }
+    }
+
     return (
         <div className="flex-1 flex flex-col">
             <TopNav title="Documents" subtitle="Gérez vos documents de base de connaissances" />
@@ -20,13 +87,23 @@ export default function DocumentsPage() {
                 {/* Upload Area */}
                 <Card>
                     <CardContent className="pt-6">
-                        <div className="border-2 border-dashed rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer">
+                        <input
+                            ref={inputRef}
+                            type="file"
+                            accept={ACCEPTED}
+                            className="hidden"
+                            onChange={(e) => void handleFiles(e.target.files)}
+                        />
+                        <div
+                            className="border-2 border-dashed rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer"
+                            onClick={() => inputRef.current?.click()}
+                        >
                             <Upload className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                             <h3 className="font-semibold mb-2">Glissez et déposez des fichiers ici</h3>
                             <p className="text-sm text-muted-foreground mb-4">
                                 ou cliquez pour parcourir (PDF, DOCX, TXT, CSV, images)
                             </p>
-                            <Button>Choisir les Fichiers</Button>
+                            <Button disabled={uploading}>Choisir les Fichiers</Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -38,34 +115,37 @@ export default function DocumentsPage() {
                         <div className="flex items-center gap-2">
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                <Input placeholder="Rechercher..." className="pl-9 w-64" />
+                                <Input placeholder="Rechercher..." className="pl-9 w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
                             </div>
                         </div>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
                             {documents.map((doc, i) => (
-                                <div key={i} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50">
+                                <div key={doc._id} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50">
                                     <FileText className="w-8 h-8 text-primary" />
                                     <div className="flex-1">
                                         <h4 className="font-medium">{doc.name}</h4>
                                         <p className="text-sm text-muted-foreground">
-                                            {doc.size} • Ajouté {doc.uploaded}
+                                            {(doc.sizeBytes / 1024).toFixed(0)} Ko • Ajoute le {new Date(doc.createdAt).toLocaleDateString("fr-FR")}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className={`px-2 py-1 text-xs font-medium rounded ${doc.status === 'Prêt' ? 'bg-green-100 text-green-700' :
-                                                doc.status === 'Indexation' ? 'bg-blue-100 text-blue-700' :
+                                        <span className={`px-2 py-1 text-xs font-medium rounded ${doc.status === 'indexed' ? 'bg-green-100 text-green-700' :
+                                                doc.status === 'uploading' ? 'bg-blue-100 text-blue-700' :
                                                     'bg-red-100 text-red-700'
                                             }`}>
-                                            {doc.status}
+                                            {doc.status === "indexed" ? "Pret" : doc.status === "uploading" ? "Indexation" : "Echec"}
                                         </span>
-                                        <Button variant="ghost" size="icon">
+                                        <Button variant="ghost" size="icon" onClick={() => void handleDelete(doc._id)}>
                                             <MoreVertical className="w-4 h-4" />
                                         </Button>
                                     </div>
                                 </div>
                             ))}
+                            {documents.length === 0 && (
+                                <div className="text-sm text-muted-foreground">Aucun document disponible.</div>
+                            )}
                         </div>
                     </CardContent>
                 </Card>

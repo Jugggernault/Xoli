@@ -66,6 +66,8 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
+import { useQuery } from "convex/react"
+import { api } from "@/convex/_generated/api"
 
 // Tier 1 navigation icons
 const railItems = [
@@ -103,29 +105,20 @@ const secondaryNav: Record<string, any[]> = {
     ],
 }
 
-// Sample teams
-const teams = [
-    {
-        name: "Acme Inc",
-        logo: Building2,
-        plan: "Enterprise",
-    },
-    {
-        name: "Acme Corp.",
-        logo: Zap,
-        plan: "Startup",
-    },
-    {
-        name: "Evil Corp.",
-        logo: FolderOpen,
-        plan: "Free",
-    },
-]
-
 export function AppSidebar() {
     const pathname = usePathname()
     const router = useRouter()
     const { data: session } = authClient.useSession()
+    const orgProfile = useQuery(api.queries.getMyOrgProfile)
+
+    const teams = React.useMemo(() => [
+        {
+            name: orgProfile?.name ?? "Mon organisation",
+            logo: Building2,
+            plan: orgProfile?.accountType === "organization" ? "Organization" : "Individual",
+        },
+    ], [orgProfile])
+
     const [activeTab, setActiveTab] = React.useState("apercu")
     const [activeTeam, setActiveTeam] = React.useState(teams[0])
     const [userMenuOpen, setUserMenuOpen] = React.useState(false)
@@ -147,6 +140,10 @@ export function AppSidebar() {
     const userInitials = session?.user.name
         ? session.user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
         : "U"
+
+    React.useEffect(() => {
+        setActiveTeam(teams[0])
+    }, [teams])
 
     // Sync active tab with pathname
     React.useEffect(() => {

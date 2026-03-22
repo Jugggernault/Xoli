@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -13,39 +14,20 @@ import {
     Clock, XCircle, BarChart2, Calendar, X, Repeat,
     MessageSquare, AlertCircle, Radio
 } from "lucide-react"
+import { api } from "@/convex/_generated/api"
+import { authClient } from "@/lib/auth-client"
+import { toast } from "sonner"
 
-type BroadcastStatus = "sent" | "scheduled" | "draft" | "failed"
-
-interface Broadcast {
-    id: number
-    name: string
-    template: string
-    status: BroadcastStatus
-    audience: string
-    recipients: number
-    delivered: number
-    read: number
-    failed: number
-    scheduledAt: string
-    sentAt?: string
-}
-
-const broadcasts: Broadcast[] = [
-    { id: 1, name: "Promo Fête de l'indépendance", template: "promo_saison", status: "sent", audience: "Tous les clients", recipients: 342, delivered: 338, read: 201, failed: 4, scheduledAt: "01/08/2025 09:00", sentAt: "01/08/2025 09:02" },
-    { id: 2, name: "Rappel livraison Août", template: "confirmation_commande", status: "sent", audience: "Segment: Premium", recipients: 87, delivered: 87, read: 72, failed: 0, scheduledAt: "15/08/2025 08:00", sentAt: "15/08/2025 08:01" },
-    { id: 3, name: "Newsletter Septembre", template: "promo_saison", status: "scheduled", audience: "Tous les contacts opt-in", recipients: 501, delivered: 0, read: 0, failed: 0, scheduledAt: "01/09/2025 10:00" },
-    { id: 4, name: "Relance inactifs Juillet", template: "bienvenue_client", status: "draft", audience: "Segment: Inactifs", recipients: 44, delivered: 0, read: 0, failed: 0, scheduledAt: "" },
-    { id: 5, name: "Test campagne X", template: "confirmation_commande", status: "failed", audience: "3 contacts test", recipients: 3, delivered: 0, read: 0, failed: 3, scheduledAt: "10/08/2025 14:00", sentAt: "10/08/2025 14:01" },
-]
+type BroadcastStatus = "completed" | "scheduled" | "draft" | "failed" | "running"
 
 const statusConfig: Record<BroadcastStatus, { label: string; icon: React.ElementType; className: string }> = {
-    sent: { label: "Envoyée", icon: CheckCircle2, className: "text-green-600" },
+    completed: { label: "Envoyee", icon: CheckCircle2, className: "text-green-600" },
     scheduled: { label: "Planifiée", icon: Clock, className: "text-blue-600" },
     draft: { label: "Brouillon", icon: MessageSquare, className: "text-muted-foreground" },
     failed: { label: "Échouée", icon: XCircle, className: "text-red-600" },
+    running: { label: "En cours", icon: Repeat, className: "text-primary" },
 }
 
-const templateOptions = ["bienvenue_client", "confirmation_commande", "promo_saison", "code_otp", "suivi_ticket"]
 const audienceOptions = [
     "Tous les contacts opt-in",
     "Segment: VIP",
@@ -69,6 +51,9 @@ function DeliveryBar({ delivered, read, total }: { delivered: number; read: numb
 }
 
 export default function BroadcastPage() {
+    const { data: session } = authClient.useSession()
+    const orgProfile = useQuery(api.queries.getMyOrgProfile)
+
     const [filterStatus, setFilterStatus] = useState<string>("all")
     const [search, setSearch] = useState("")
     const [showNew, setShowNew] = useState(false)
@@ -76,15 +61,59 @@ export default function BroadcastPage() {
     // New broadcast form state
     const [form, setForm] = useState({ name: "", template: "", audience: "", scheduleType: "now", scheduledAt: "" })
 
-    const filtered = broadcasts.filter(b => {
-        const matchStatus = filterStatus === "all" || b.status === filterStatus
-        const matchSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.template.toLowerCase().includes(search.toLowerCase())
-        return matchStatus && matchSearch
-    })
+    const templates = useQuery(
+        api.templates.listTemplates,
+        orgProfile?._id ? { orgId: orgProfile._id, status: "approved" } : "skip"
+    )
+    const broadcasts = useQuery(
+        api.broadcasts.listBroadcasts,
+        orgProfile?._id
+            ? {
+                orgId: orgProfile._id,
+                search,
+                status: filterStatus === "all" ? undefined : (filterStatus as BroadcastStatus),
+            }
+            : "skip"
+    )
+    const createBroadcast = useMutation(api.broadcasts.createBroadcast)
 
-    const totalRecipients = broadcasts.filter(b => b.status === "sent").reduce((acc, b) => acc + b.recipients, 0)
-    const totalDelivered = broadcasts.filter(b => b.status === "sent").reduce((acc, b) => acc + b.delivered, 0)
-    const totalRead = broadcasts.filter(b => b.status === "sent").reduce((acc, b) => acc + b.read, 0)
+    const templateOptions = (templates ?? []).map((tpl) => tpl.name)
+
+    async function handleCreateCampaign(saveAsDraft: boolean) {
+        if (!orgProfile?._id || !session?.user?.id || !form.name || !form.template || !form.audience) return
+
+        try {
+            const template = (templates ?? []).find((tpl) => tpl.name === form.template)
+            if (!template) {
+                toast.error("Modele invalide")
+                return
+            }
+
+            await createBroadcast({
+                orgId: orgProfile._id,
+                name: form.name,
+                templateId: template._id,
+                createdByBetterAuthUserId: session.user.id,
+                audienceFilterJson: JSON.stringify({ label: form.audience }),
+                scheduleType: saveAsDraft ? "draft" : (form.scheduleType === "later" ? "later" : "now"),
+                scheduledAt: form.scheduleType === "later" && form.scheduledAt
+                    ? new Date(form.scheduledAt).getTime()
+                    : undefined,
+            })
+
+            setForm({ name: "", template: "", audience: "", scheduleType: "now", scheduledAt: "" })
+            setShowNew(false)
+            toast.success(saveAsDraft ? "Brouillon enregistre" : "Campagne creee")
+        } catch {
+            toast.error("Impossible de creer la campagne")
+        }
+    }
+
+    const rows = broadcasts ?? []
+
+    const totalRecipients = rows.filter(b => b.status === "completed").reduce((acc, b) => acc + b.totalRecipients, 0)
+    const totalDelivered = rows.filter(b => b.status === "completed").reduce((acc, b) => acc + b.deliveredCount, 0)
+    const totalRead = rows.filter(b => b.status === "completed").reduce((acc, b) => acc + b.readCount, 0)
     const delivRate = totalRecipients > 0 ? Math.round((totalDelivered / totalRecipients) * 100) : 0
     const readRate = totalDelivered > 0 ? Math.round((totalRead / totalDelivered) * 100) : 0
 
@@ -96,7 +125,7 @@ export default function BroadcastPage() {
                 {/* Stats */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
-                        { label: "Campagnes envoyées", value: broadcasts.filter(b => b.status === "sent").length, icon: Send, sub: `${broadcasts.filter(b => b.status === "scheduled").length} planifiée(s)` },
+                        { label: "Campagnes envoyees", value: rows.filter(b => b.status === "completed").length, icon: Send, sub: `${rows.filter(b => b.status === "scheduled").length} planifiee(s)` },
                         { label: "Destinataires atteints", value: totalRecipients.toLocaleString(), icon: Users, sub: "Total cumulé" },
                         { label: "Taux de livraison", value: `${delivRate}%`, icon: CheckCircle2, sub: `${totalDelivered.toLocaleString()} livrés` },
                         { label: "Taux de lecture", value: `${readRate}%`, icon: Eye, sub: `${totalRead.toLocaleString()} lus` },
@@ -124,7 +153,7 @@ export default function BroadcastPage() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                             <Input placeholder="Rechercher une campagne..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
                         </div>
-                        {(["all", "sent", "scheduled", "draft", "failed"] as const).map(s => (
+                        {(["all", "completed", "running", "scheduled", "draft", "failed"] as const).map(s => (
                             <Button
                                 key={s}
                                 variant={filterStatus === s ? "default" : "outline"}
@@ -143,17 +172,25 @@ export default function BroadcastPage() {
 
                 {/* Campaigns list */}
                 <div className="space-y-3">
-                    {filtered.map(b => {
+                    {rows.map(b => {
                         const Status = statusConfig[b.status]
                         const StatusIcon = Status.icon
-                        const delivRate = b.recipients > 0 ? Math.round((b.delivered / b.recipients) * 100) : 0
-                        const readRate = b.delivered > 0 ? Math.round((b.read / b.delivered) * 100) : 0
+                        const delivRate = b.totalRecipients > 0 ? Math.round((b.deliveredCount / b.totalRecipients) * 100) : 0
+                        const readRate = b.deliveredCount > 0 ? Math.round((b.readCount / b.deliveredCount) * 100) : 0
+                        const audienceLabel = (() => {
+                            try {
+                                const parsed = JSON.parse(b.audienceFilterJson) as { label?: string }
+                                return parsed.label ?? "Audience"
+                            } catch {
+                                return "Audience"
+                            }
+                        })()
                         return (
-                            <Card key={b.id} className="hover:shadow-sm transition-shadow">
+                            <Card key={b._id} className="hover:shadow-sm transition-shadow">
                                 <CardContent className="p-4">
                                     <div className="flex items-start gap-4">
                                         <div className={`size-10 rounded-lg flex items-center justify-center shrink-0 ${
-                                            b.status === "sent" ? "bg-green-100 dark:bg-green-900/30" :
+                                            b.status === "completed" ? "bg-green-100 dark:bg-green-900/30" :
                                             b.status === "scheduled" ? "bg-blue-100 dark:bg-blue-900/30" :
                                             b.status === "failed" ? "bg-red-100 dark:bg-red-900/30" :
                                             "bg-muted"
@@ -166,7 +203,7 @@ export default function BroadcastPage() {
                                                 <div>
                                                     <p className="font-medium text-sm">{b.name}</p>
                                                     <p className="text-xs text-muted-foreground mt-0.5">
-                                                        Modèle: <span className="font-mono">{b.template}</span> · {b.audience}
+                                                        Modele: <span className="font-mono">{b.templateName ?? "N/A"}</span> · {audienceLabel}
                                                     </p>
                                                 </div>
                                                 <div className="flex items-center gap-2 shrink-0">
@@ -180,46 +217,46 @@ export default function BroadcastPage() {
                                                 </div>
                                             </div>
 
-                                            {b.status === "sent" && (
+                                            {b.status === "completed" && (
                                                 <div className="mt-3 space-y-2">
                                                     <div className="grid grid-cols-4 gap-4 text-xs">
                                                         <div>
                                                             <p className="text-muted-foreground">Destinataires</p>
-                                                            <p className="font-semibold">{b.recipients}</p>
+                                                            <p className="font-semibold">{b.totalRecipients}</p>
                                                         </div>
                                                         <div>
                                                             <p className="text-muted-foreground">Livrés</p>
-                                                            <p className="font-semibold text-green-600">{b.delivered} <span className="text-muted-foreground font-normal">({delivRate}%)</span></p>
+                                                            <p className="font-semibold text-green-600">{b.deliveredCount} <span className="text-muted-foreground font-normal">({delivRate}%)</span></p>
                                                         </div>
                                                         <div>
                                                             <p className="text-muted-foreground">Lus</p>
-                                                            <p className="font-semibold text-blue-600">{b.read} <span className="text-muted-foreground font-normal">({readRate}%)</span></p>
+                                                            <p className="font-semibold text-blue-600">{b.readCount} <span className="text-muted-foreground font-normal">({readRate}%)</span></p>
                                                         </div>
                                                         <div>
                                                             <p className="text-muted-foreground">Échoués</p>
-                                                            <p className="font-semibold text-red-600">{b.failed}</p>
+                                                            <p className="font-semibold text-red-600">{b.failedCount}</p>
                                                         </div>
                                                     </div>
-                                                    <DeliveryBar delivered={b.delivered} read={b.read} total={b.recipients} />
+                                                    <DeliveryBar delivered={b.deliveredCount} read={b.readCount} total={b.totalRecipients} />
                                                 </div>
                                             )}
 
                                             {b.status === "scheduled" && b.scheduledAt && (
                                                 <div className="mt-2 flex items-center gap-1.5 text-xs text-blue-600">
                                                     <Calendar className="w-3.5 h-3.5" />
-                                                    Planifiée pour le {b.scheduledAt} · {b.recipients} destinataires
+                                                    Planifiee pour le {new Date(b.scheduledAt).toLocaleString("fr-FR")} · {b.totalRecipients} destinataires
                                                 </div>
                                             )}
 
                                             {b.status === "draft" && (
                                                 <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                                                     <AlertCircle className="w-3.5 h-3.5" />
-                                                    Brouillon · {b.recipients} destinataires estimés
+                                                    Brouillon · {b.totalRecipients} destinataires estimes
                                                 </div>
                                             )}
 
-                                            {b.sentAt && (
-                                                <p className="text-xs text-muted-foreground mt-2">Envoyée le {b.sentAt}</p>
+                                            {b.startedAt && (
+                                                <p className="text-xs text-muted-foreground mt-2">Lancement le {new Date(b.startedAt).toLocaleString("fr-FR")}</p>
                                             )}
                                         </div>
                                     </div>
@@ -228,7 +265,7 @@ export default function BroadcastPage() {
                         )
                     })}
 
-                    {filtered.length === 0 && (
+                    {rows.length === 0 && (
                         <div className="py-20 text-center text-muted-foreground">
                             <Radio className="w-8 h-8 mx-auto mb-2 opacity-40" />
                             <p className="text-sm">Aucune campagne trouvée</p>
@@ -310,10 +347,10 @@ export default function BroadcastPage() {
 
                         <div className="flex gap-2 p-4 border-t">
                             <Button variant="outline" className="flex-1" onClick={() => setShowNew(false)}>Annuler</Button>
-                            <Button variant="outline" className="flex-1" disabled={!form.name || !form.template || !form.audience}>
+                            <Button variant="outline" className="flex-1" disabled={!form.name || !form.template || !form.audience} onClick={() => void handleCreateCampaign(true)}>
                                 Sauvegarder brouillon
                             </Button>
-                            <Button className="flex-1" disabled={!form.name || !form.template || !form.audience}>
+                            <Button className="flex-1" disabled={!form.name || !form.template || !form.audience} onClick={() => void handleCreateCampaign(false)}>
                                 <Send className="w-3.5 h-3.5 mr-2" />
                                 {form.scheduleType === "now" ? "Envoyer maintenant" : "Planifier"}
                             </Button>

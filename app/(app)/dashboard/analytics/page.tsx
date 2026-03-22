@@ -1,9 +1,19 @@
+"use client"
+
+import { useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart3, TrendingUp, Users, Clock } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { api } from "@/convex/_generated/api"
 
 export default function AnalyticsPage() {
+    const orgProfile = useQuery(api.queries.getMyOrgProfile)
+    const stats = useQuery(
+        api.queries.getAnalyticsStats,
+        orgProfile?._id ? { orgId: orgProfile._id } : "skip"
+    )
+
     return (
         <div className="flex-1 flex flex-col">
             <TopNav title="Analytique" subtitle="Suivez les performances et les tendances" />
@@ -17,8 +27,8 @@ export default function AnalyticsPage() {
                             <BarChart3 className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">8,542</div>
-                            <p className="text-xs text-green-600">+18% depuis le mois dernier</p>
+                            <div className="text-2xl font-bold">{stats?.totalConversations ?? 0}</div>
+                            <p className="text-xs text-muted-foreground">Conversations gerees</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -27,8 +37,8 @@ export default function AnalyticsPage() {
                             <TrendingUp className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">92.4%</div>
-                            <p className="text-xs text-green-600">+2.4% depuis le mois dernier</p>
+                            <div className="text-2xl font-bold">{100 - (stats?.escalationRate ?? 0)}%</div>
+                            <p className="text-xs text-muted-foreground">Resolution sans escalade humaine</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -37,8 +47,8 @@ export default function AnalyticsPage() {
                             <Users className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">1,234</div>
-                            <p className="text-xs text-green-600">+124 cette semaine</p>
+                            <div className="text-2xl font-bold">{stats?.totalContacts ?? 0}</div>
+                            <p className="text-xs text-muted-foreground">Contacts actifs</p>
                         </CardContent>
                     </Card>
                     <Card>
@@ -47,8 +57,8 @@ export default function AnalyticsPage() {
                             <Clock className="w-4 h-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">1.8s</div>
-                            <p className="text-xs text-green-600">-0.4s depuis le mois dernier</p>
+                            <div className="text-2xl font-bold">{stats?.openTickets ?? 0}</div>
+                            <p className="text-xs text-muted-foreground">Tickets ouverts actuellement</p>
                         </CardContent>
                     </Card>
                 </div>

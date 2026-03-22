@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -12,12 +13,16 @@ import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import {
     Shield, Plus, Search, Pencil, Trash2, X,
-    UserPlus, MoreHorizontal, Mail, Clock, ExternalLink
+    UserPlus, MoreHorizontal, Mail, Clock
 } from "lucide-react"
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem,
     DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { api } from "@/convex/_generated/api"
+import { authClient } from "@/lib/auth-client"
+import { toast } from "sonner"
+import type { Id } from "@/convex/_generated/dataModel"
 
 const roleLabels: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
     owner: { label: "Propriétaire", variant: "default" },
@@ -26,28 +31,58 @@ const roleLabels: Record<string, { label: string; variant: "default" | "secondar
     viewer: { label: "Lecteur", variant: "outline" },
 }
 
-const initialMembers = [
-    { id: 1, name: "Ayodele Mensah", email: "ayodele@acme.bj", role: "owner", avatar: "", lastActive: "Il y a 2h", status: "active" },
-    { id: 2, name: "Kouassi Dossou", email: "kouassi@acme.bj", role: "manager", avatar: "", lastActive: "Il y a 5h", status: "active" },
-    { id: 3, name: "Fatima Bello", email: "fatima@acme.bj", role: "agent", avatar: "", lastActive: "Il y a 1j", status: "active" },
-    { id: 4, name: "Sébastien Koffi", email: "sebastien@acme.bj", role: "agent", avatar: "", lastActive: "Il y a 3j", status: "active" },
-    { id: 5, name: "Invitation en attente", email: "nouveau@acme.bj", role: "viewer", avatar: "", lastActive: "—", status: "pending" },
-]
-
 export default function TeamPage() {
-    const [members, setMembers] = useState(initialMembers)
+    const { data: session } = authClient.useSession()
+    const orgProfile = useQuery(api.queries.getMyOrgProfile)
+    const members = useQuery(
+        api.enterprise.listTeamMembers,
+        orgProfile?._id ? { orgId: orgProfile._id, search: "" } : "skip"
+    )
+
+    const bootstrapOwner = useMutation(api.enterprise.bootstrapOwnerMember)
+    const inviteMember = useMutation(api.enterprise.inviteTeamMember)
+    const updateRole = useMutation(api.enterprise.updateTeamMemberRole)
+    const removeMember = useMutation(api.enterprise.removeTeamMember)
+
     const [search, setSearch] = useState("")
     const [showInvite, setShowInvite] = useState(false)
     const [inviteEmail, setInviteEmail] = useState("")
     const [inviteRole, setInviteRole] = useState("agent")
 
-    const filtered = members.filter(m =>
+    useEffect(() => {
+        if (!orgProfile?._id || !session?.user || !members || members.length > 0) return
+        void bootstrapOwner({
+            orgId: orgProfile._id,
+            ownerName: session.user.name ?? "Owner",
+            ownerEmail: session.user.email,
+        })
+    }, [bootstrapOwner, members, orgProfile?._id, session?.user])
+
+    const filtered = (members ?? []).filter(m =>
         m.name.toLowerCase().includes(search.toLowerCase()) ||
         m.email.toLowerCase().includes(search.toLowerCase())
     )
 
-    const changeRole = (id: number, role: string) => {
-        setMembers(prev => prev.map(m => m.id === id ? { ...m, role } : m))
+    const changeRole = async (id: Id<"team_members">, role: string) => {
+        try {
+            await updateRole({ memberId: id, role: role as "owner" | "manager" | "agent" | "viewer" })
+        } catch {
+            toast.error("Impossible de modifier le role")
+        }
+    }
+
+    const remove = async (id: Id<"team_members">) => {
+        try {
+            await removeMember({ memberId: id })
+            toast.success("Membre retire")
+        } catch {
+            toast.error("Impossible de retirer ce membre")
+        }
+    }
+
+    const formatLastActive = (value?: number) => {
+        if (!value) return "-"
+        return new Date(value).toLocaleDateString("fr-FR")
     }
 
     return (
@@ -96,10 +131,9 @@ export default function TeamPage() {
                                     : "?"
                                 const isPending = member.status === "pending"
                                 return (
-                                    <div key={member.id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/20 transition-colors">
+                                        <div key={member._id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/20 transition-colors">
                                         {/* Avatar */}
                                         <Avatar className="size-9 shrink-0">
-                                            <AvatarImage src={member.avatar} />
                                             <AvatarFallback className={isPending ? "text-muted-foreground bg-muted text-xs" : "text-xs"}>
                                                 {initials}
                                             </AvatarFallback>
@@ -117,7 +151,7 @@ export default function TeamPage() {
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
+                                                <p className="text-xs text-muted-foreground truncate flex items-center gap-1 mt-0.5">
                                                 <Mail className="w-3 h-3 shrink-0" />
                                                 {member.email}
                                             </p>
@@ -126,13 +160,13 @@ export default function TeamPage() {
                                         {/* Last active */}
                                         <div className="hidden md:flex items-center gap-1 text-xs text-muted-foreground w-28">
                                             <Clock className="w-3 h-3 shrink-0" />
-                                            {member.lastActive}
+                                            {formatLastActive(member.lastActiveAt)}
                                         </div>
 
                                         {/* Role selector */}
                                         <Select
                                             value={member.role}
-                                            onValueChange={(v) => changeRole(member.id, v || "agent")}
+                                            onValueChange={(v) => void changeRole(member._id, v || "agent")}
                                             disabled={member.role === "owner"}
                                         >
                                             <SelectTrigger className="w-36 h-8 text-xs">
@@ -166,6 +200,7 @@ export default function TeamPage() {
                                                 <DropdownMenuItem
                                                     className="text-destructive"
                                                     disabled={member.role === "owner"}
+                                                    onClick={() => void remove(member._id)}
                                                 >
                                                     <Trash2 className="w-4 h-4 mr-2" />
                                                     {isPending ? "Annuler l'invitation" : "Retirer"}
@@ -250,16 +285,19 @@ export default function TeamPage() {
                             <Button
                                 className="flex-1"
                                 disabled={!inviteEmail}
-                                onClick={() => {
-                                    setMembers(prev => [...prev, {
-                                        id: Date.now(),
-                                        name: "Invitation en attente",
-                                        email: inviteEmail,
-                                        role: inviteRole,
-                                        avatar: "",
-                                        lastActive: "—",
-                                        status: "pending",
-                                    }])
+                                onClick={async () => {
+                                    if (!orgProfile?._id || !session?.user?.id) return
+                                    try {
+                                        await inviteMember({
+                                            orgId: orgProfile._id,
+                                            email: inviteEmail,
+                                            role: inviteRole as "owner" | "manager" | "agent" | "viewer",
+                                            invitedByBetterAuthUserId: session.user.id,
+                                        })
+                                        toast.success("Invitation enregistree")
+                                    } catch {
+                                        toast.error("Impossible d'envoyer l'invitation")
+                                    }
                                     setInviteEmail("")
                                     setShowInvite(false)
                                 }}

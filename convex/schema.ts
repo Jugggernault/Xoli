@@ -484,4 +484,60 @@ export default defineSchema({
     .index("by_broadcast", ["broadcastId", "status"])
     .index("by_contact", ["contactId"])
     .index("by_org", ["orgId"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // team_members
+  // Lightweight org team directory for dashboard permissions UI.
+  // ─────────────────────────────────────────────────────────────────────────
+  team_members: defineTable({
+    orgId: v.id("org_profiles"),
+    name: v.string(),
+    email: v.string(),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("manager"),
+      v.literal("agent"),
+      v.literal("viewer")
+    ),
+    status: v.union(v.literal("active"), v.literal("pending")),
+    invitedByBetterAuthUserId: v.optional(v.string()),
+    lastActiveAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_org", ["orgId", "createdAt"])
+    .index("by_org_email", ["orgId", "email"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // payment_methods
+  // Stored display metadata for billing dashboard.
+  // ─────────────────────────────────────────────────────────────────────────
+  payment_methods: defineTable({
+    orgId: v.id("org_profiles"),
+    brand: v.string(),
+    last4: v.string(),
+    expMonth: v.number(),
+    expYear: v.number(),
+    isDefault: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_org", ["orgId", "createdAt"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // invoices
+  // Billing history displayed in the payments dashboard.
+  // ─────────────────────────────────────────────────────────────────────────
+  invoices: defineTable({
+    orgId: v.id("org_profiles"),
+    invoiceNumber: v.string(),
+    amountCents: v.number(),
+    currency: v.string(),
+    status: v.union(v.literal("paid"), v.literal("open"), v.literal("failed")),
+    methodLabel: v.string(),
+    issuedAt: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_org", ["orgId", "issuedAt"])
+    .index("by_org_status", ["orgId", "status", "issuedAt"]),
 });

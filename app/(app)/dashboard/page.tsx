@@ -1,15 +1,50 @@
+"use client"
+
+import Link from "next/link"
+import { useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MessageSquare, Workflow, Ticket, Clock } from "lucide-react"
-
-const stats = [
-    { label: "Messages Totaux", value: "1,234", icon: MessageSquare, change: "+12%" },
-    { label: "Flux Actifs", value: "8", icon: Workflow, change: "+2" },
-    { label: "Tickets Ouverts", value: "23", icon: Ticket, change: "-5" },
-    { label: "Temps de Réponse Moyen", value: "2.4s", icon: Clock, change: "-0.3s" },
-]
+import { api } from "@/convex/_generated/api"
 
 export default function DashboardPage() {
+    const orgProfile = useQuery(api.queries.getMyOrgProfile)
+    const summary = useQuery(
+        api.queries.getDashboardSummary,
+        orgProfile?._id ? { orgId: orgProfile._id } : "skip"
+    )
+    const activity = useQuery(
+        api.queries.getRecentActivity,
+        orgProfile?._id ? { orgId: orgProfile._id, limit: 6 } : "skip"
+    )
+
+    const stats = [
+        {
+            label: "Messages Totaux",
+            value: summary ? summary.totalMessages.toLocaleString() : "...",
+            icon: MessageSquare,
+            change: "Sur les conversations recentes",
+        },
+        {
+            label: "Flux Actifs",
+            value: summary ? String(summary.activeFlows) : "...",
+            icon: Workflow,
+            change: "Actives pour votre organisation",
+        },
+        {
+            label: "Tickets Ouverts",
+            value: summary ? String(summary.openTickets) : "...",
+            icon: Ticket,
+            change: "Tickets necessitant une action",
+        },
+        {
+            label: "Temps de Reponse Moyen",
+            value: summary ? `${summary.avgResponseSeconds.toFixed(1)}s` : "...",
+            icon: Clock,
+            change: "Moyenne inbound -> outbound",
+        },
+    ]
+
     return (
         <div className="flex-1 flex flex-col">
             <TopNav title="Accueil" subtitle="Bienvenue sur votre tableau de bord" />
@@ -30,7 +65,7 @@ export default function DashboardPage() {
                                 <CardContent>
                                     <div className="text-2xl font-bold">{stat.value}</div>
                                     <p className="text-xs text-muted-foreground mt-1">
-                                        {stat.change} depuis la semaine dernière
+                                        {stat.change}
                                     </p>
                                 </CardContent>
                             </Card>
@@ -45,15 +80,18 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
-                            {[1, 2, 3, 4].map((i) => (
-                                <div key={i} className="flex items-center gap-4 text-sm">
+                            {(activity ?? []).map((item) => (
+                                <div key={item.id} className="flex items-center gap-4 text-sm">
                                     <div className="size-2 bg-primary rounded-full"></div>
                                     <div className="flex-1">
-                                        <p className="font-medium">Nouveau message reçu d'un client</p>
-                                        <p className="text-muted-foreground text-xs">il y a {i} heure{i > 1 ? 's' : ''}</p>
+                                        <p className="font-medium">{item.title}</p>
+                                        <p className="text-muted-foreground text-xs">{item.subtitle}</p>
                                     </div>
                                 </div>
                             ))}
+                            {(activity ?? []).length === 0 && (
+                                <p className="text-sm text-muted-foreground">Aucune activite recente.</p>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
@@ -65,15 +103,15 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="flex flex-wrap gap-2">
-                            <button className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">
+                            <Link href="/dashboard/kb/guides" className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">
                                 Télécharger un Document
-                            </button>
-                            <button className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-muted">
+                            </Link>
+                            <Link href="/dashboard/flows" className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-muted">
                                 Créer un Flux
-                            </button>
-                            <button className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-muted">
+                            </Link>
+                            <Link href="/dashboard/analytics" className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-muted">
                                 Voir les Analytiques
-                            </button>
+                            </Link>
                         </div>
                     </CardContent>
                 </Card>

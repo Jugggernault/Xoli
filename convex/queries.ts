@@ -109,3 +109,145 @@ export const getAnalyticsStats = query({
     };
   },
 });
+
+export const getDashboardSummary = query({
+  args: { orgId: v.id("org_profiles") },
+  returns: v.object({
+    totalMessages: v.number(),
+    activeFlows: v.number(),
+    openTickets: v.number(),
+    avgResponseSeconds: v.number(),
+  }),
+  handler: async (ctx, args) => {
+    const [messages, openTickets, orgFlows] = await Promise.all([
+      ctx.db
+        .query("messages")
+        .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId))
+        .collect(),
+      ctx.db
+        .query("tickets")
+        .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId).eq("status", "open"))
+        .collect(),
+      ctx.db
+        .query("org_flow_configs")
+        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+        .collect(),
+    ]);
+
+    const totalMessages = messages.length;
+
+    const inbound = messages.filter((m) => m.direction === "inbound").sort((a, b) => a.waTimestamp - b.waTimestamp);
+    const outbound = messages.filter((m) => m.direction === "outbound").sort((a, b) => a.waTimestamp - b.waTimestamp);
+
+    const maxPairs = Math.min(20, Math.min(inbound.length, outbound.length));
+    let totalResponseMs = 0;
+    let pairCount = 0;
+
+    for (let i = 0; i < maxPairs; i++) {
+      const delta = outbound[i].waTimestamp - inbound[i].waTimestamp;
+      if (delta > 0) {
+        totalResponseMs += delta;
+        pairCount += 1;
+      }
+    }
+
+    return {
+      totalMessages,
+      activeFlows: orgFlows.filter((f) => f.enabled).length,
+      openTickets: openTickets.length,
+      avgResponseSeconds: pairCount > 0 ? Math.round(totalResponseMs / pairCount / 100) / 10 : 0,
+    };
+  },
+});
+
+export const getRecentActivity = query({
+  args: {
+    orgId: v.id("org_profiles"),
+    limit: v.optional(v.number()),
+  },
+  returns: v.array(
+    v.object({
+      id: v.string(),
+      title: v.string(),
+      subtitle: v.string(),
+      timestamp: v.number(),
+      kind: v.union(
+        v.literal("message"),
+        v.literal("ticket"),
+        v.literal("document"),
+        v.literal("broadcast")
+      ),
+    })
+  ),
+  handler: async (ctx, args) => {
+    const maxItems = args.limit ?? 8;
+    const [messages, tickets, docs, broadcasts] = await Promise.all([
+      ctx.db
+        .query("messages")
+        .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId))
+        .order("desc")
+        .take(maxItems),
+      ctx.db
+        .query("tickets")
+        .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId).eq("status", "open"))
+        .order("desc")
+        .take(maxItems),
+      ctx.db
+        .query("kb_documents")
+        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+        .order("desc")
+        .take(maxItems),
+      ctx.db
+        .query("broadcasts")
+        .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId).eq("status", "running"))
+        .order("desc")
+        .take(maxItems),
+    ]);
+
+    const messageItems = await Promise.all(
+      messages.map(async (m) => {
+        const contact = await ctx.db.get(m.contactId);
+        return {
+          id: m._id,
+          title: `Message ${m.direction === "inbound" ? "recu" : "envoye"}`,
+          subtitle: `${contact?.name ?? contact?.waId ?? "Contact"}: ${m.text ?? m.type}`,
+          timestamp: m.waTimestamp,
+          kind: "message" as const,
+        };
+      })
+    );
+
+    const ticketItems = await Promise.all(
+      tickets.map(async (t) => {
+        const contact = await ctx.db.get(t.contactId);
+        return {
+          id: t._id,
+          title: "Ticket ouvert",
+          subtitle: `${t.subject} · ${contact?.name ?? contact?.waId ?? "Contact"}`,
+          timestamp: t.createdAt,
+          kind: "ticket" as const,
+        };
+      })
+    );
+
+    const docItems = docs.map((d) => ({
+      id: d._id,
+      title: "Document ajoute",
+      subtitle: d.name,
+      timestamp: d.createdAt,
+      kind: "document" as const,
+    }));
+
+    const broadcastItems = broadcasts.map((b) => ({
+      id: b._id,
+      title: "Diffusion active",
+      subtitle: b.name,
+      timestamp: b.updatedAt,
+      kind: "broadcast" as const,
+    }));
+
+    return [...messageItems, ...ticketItems, ...docItems, ...broadcastItems]
+      .sort((a, b) => b.timestamp - a.timestamp)
+      .slice(0, maxItems);
+  },
+});
