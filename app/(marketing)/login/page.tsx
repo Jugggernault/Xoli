@@ -1,21 +1,31 @@
 "use client";
 
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { toast } from "sonner"
 
-export default function LoginPage() {
+function LoginForm() {
     const router = useRouter()
-    const [email, setEmail] = useState("")
+    const searchParams = useSearchParams()
+
+    const invitedEmail = searchParams.get("email") ?? ""
+    const invitedOrg = searchParams.get("org") ?? ""
+    const isInvited = searchParams.get("invited") === "1"
+
+    const [email, setEmail] = useState(invitedEmail)
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
+
+    useEffect(() => {
+        if (invitedEmail) setEmail(invitedEmail)
+    }, [invitedEmail])
 
     const handleLogin = async () => {
         setLoading(true)
@@ -31,8 +41,11 @@ export default function LoginPage() {
                 return
             }
             toast.success("Connexion réussie", {
-                description: "Vous êtes maintenant connecté"
+                description: isInvited
+                    ? `Bienvenue ! Vous rejoignez l'équipe ${invitedOrg}.`
+                    : "Vous êtes maintenant connecté"
             })
+            // autoAcceptPendingInvitations runs automatically on dashboard load
             router.push("/dashboard")
         } catch (err: any) {
             toast.error("Erreur de connexion", {
@@ -65,10 +78,21 @@ export default function LoginPage() {
         <div className="flex items-center justify-center min-h-screen bg-muted/50">
             <Card className="w-full max-w-sm">
                 <CardHeader>
-                    <CardTitle className="text-2xl">Connexion</CardTitle>
-                    <CardDescription>
-                        Entrez votre email ci-dessous pour vous connecter.
-                    </CardDescription>
+                    {isInvited && invitedOrg ? (
+                        <>
+                            <CardTitle className="text-2xl">Rejoindre {invitedOrg}</CardTitle>
+                            <CardDescription>
+                                Connectez-vous pour accepter l&apos;invitation à rejoindre <strong>{invitedOrg}</strong>.
+                            </CardDescription>
+                        </>
+                    ) : (
+                        <>
+                            <CardTitle className="text-2xl">Connexion</CardTitle>
+                            <CardDescription>
+                                Entrez votre email ci-dessous pour vous connecter.
+                            </CardDescription>
+                        </>
+                    )}
                 </CardHeader>
                 <CardContent className="grid gap-4">
                     <div className="grid gap-2">
@@ -79,7 +103,11 @@ export default function LoginPage() {
                             placeholder="m@example.com"
                             required
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            readOnly={isInvited && !!invitedEmail}
+                            className={isInvited && invitedEmail ? "bg-muted text-muted-foreground" : ""}
+                            onChange={(e) => {
+                                if (!isInvited) setEmail(e.target.value)
+                            }}
                         />
                     </div>
                     <div className="grid gap-2">
@@ -93,10 +121,13 @@ export default function LoginPage() {
                         />
                     </div>
 
-
-
                     <Button className="w-full" onClick={handleLogin} disabled={loading}>
-                        {loading ? "Connexion en cours..." : "Se connecter"}
+                        {loading
+                            ? "Connexion en cours..."
+                            : isInvited
+                                ? "Se connecter et accepter"
+                                : "Se connecter"
+                        }
                     </Button>
 
                     <div className="relative">
@@ -118,13 +149,35 @@ export default function LoginPage() {
                 </CardContent>
                 <CardFooter className="flex justify-center">
                     <div className="text-sm text-muted-foreground">
-                        Pas encore de compte?{" "}
-                        <Link href="/signup" className="underline text-primary hover:text-primary/90">
-                            S'inscrire
-                        </Link>
+                        {isInvited ? (
+                            <>
+                                Pas encore de compte?{" "}
+                                <Link
+                                    href={`/signup?email=${encodeURIComponent(invitedEmail)}&org=${encodeURIComponent(invitedOrg)}&invited=1`}
+                                    className="underline text-primary hover:text-primary/90"
+                                >
+                                    S&apos;inscrire
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                Pas encore de compte?{" "}
+                                <Link href="/signup" className="underline text-primary hover:text-primary/90">
+                                    S&apos;inscrire
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </CardFooter>
             </Card>
         </div>
+    )
+}
+
+export default function LoginPage() {
+    return (
+        <Suspense>
+            <LoginForm />
+        </Suspense>
     )
 }

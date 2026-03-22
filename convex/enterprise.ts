@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { authComponent } from "./auth";
 
 const roleValidator = v.union(
   v.literal("owner"),
@@ -175,6 +176,42 @@ export const acceptInvitation = mutation({
     });
 
     return member._id;
+  },
+});
+
+/**
+ * Auto-accept all pending invitations for the authenticated user.
+ * Called on every dashboard load (AppSidebar) so invitations are accepted
+ * regardless of how the user signed up / logged in (email, Google, etc.).
+ */
+export const autoAcceptPendingInvitations = mutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const authUser = await authComponent.getAuthUser(ctx);
+    if (!authUser) return 0;
+
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (!email) return 0;
+
+    const pendingMembers = await ctx.db
+      .query("team_members")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .collect();
+
+    const now = Date.now();
+    let accepted = 0;
+    for (const member of pendingMembers) {
+      if (member.status !== "pending") continue;
+      await ctx.db.patch(member._id, {
+        status: "active",
+        name: (authUser as any).name ?? email,
+        lastActiveAt: now,
+        updatedAt: now,
+      });
+      accepted++;
+    }
+    return accepted;
   },
 });
 

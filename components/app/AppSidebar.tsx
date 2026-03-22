@@ -111,6 +111,7 @@ export function AppSidebar() {
     const { data: session } = authClient.useSession()
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
     const bootstrapOrgProfile = useMutation(api.company.bootstrapOrgProfile)
+    const autoAcceptInvitations = useMutation(api.enterprise.autoAcceptPendingInvitations)
 
     // Create org_profile on first dashboard load if it doesn't exist yet
     React.useEffect(() => {
@@ -118,6 +119,13 @@ export function AppSidebar() {
             void bootstrapOrgProfile({})
         }
     }, [session, orgProfile, bootstrapOrgProfile])
+
+    // Auto-accept any pending team invitations for this user's email
+    React.useEffect(() => {
+        if (session) {
+            void autoAcceptInvitations({})
+        }
+    }, [session, autoAcceptInvitations])
 
     const teams = React.useMemo(() => [
         {

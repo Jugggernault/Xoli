@@ -8,8 +8,6 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { authClient } from "@/lib/auth-client"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useMutation } from "convex/react"
-import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
 
 function SignupForm() {
@@ -33,8 +31,6 @@ function SignupForm() {
         if (invitedEmail) setEmail(invitedEmail)
     }, [invitedEmail])
 
-    const acceptInvitation = useMutation(api.enterprise.acceptInvitation)
-
     const handleSignup = async () => {
         setLoading(true)
         try {
@@ -45,25 +41,28 @@ function SignupForm() {
             })
 
             if (error) {
+                // If user already has an account, redirect them to login
+                // with the invitation params preserved.
+                const msg = (error.message ?? "").toLowerCase()
+                if (isInvited && (msg.includes("already") || msg.includes("exist") || msg.includes("duplicate"))) {
+                    toast.info("Vous avez déjà un compte", {
+                        description: "Connectez-vous pour accepter l'invitation."
+                    })
+                    const loginParams = new URLSearchParams({
+                        email: email,
+                        org: invitedOrg,
+                        invited: "1",
+                    })
+                    router.push(`/login?${loginParams.toString()}`)
+                    return
+                }
                 toast.error("Erreur lors de l'inscription", {
                     description: error.message || "Une erreur est survenue lors de l'inscription"
                 })
                 return
             }
 
-            // If this signup came from a team invitation, activate the pending record.
-            if (isInvited && invitedOrg) {
-                try {
-                    await acceptInvitation({
-                        email: email.toLowerCase(),
-                        orgName: invitedOrg,
-                        userName: `${firstName} ${lastName}`.trim() || email,
-                    })
-                } catch (inviteErr) {
-                    // Non-fatal: admin can manually activate the member from the team page.
-                    console.warn("Could not auto-accept invitation:", inviteErr)
-                }
-            } else if (isOrg && orgName) {
+            if (!isInvited && isOrg && orgName) {
                 const orgResult = await authClient.organization.create({
                     name: orgName,
                     slug: orgName.toLowerCase().replace(/\s+/g, '-'),

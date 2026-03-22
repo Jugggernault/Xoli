@@ -506,7 +506,8 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_org", ["orgId", "createdAt"])
-    .index("by_org_email", ["orgId", "email"]),
+    .index("by_org_email", ["orgId", "email"])
+    .index("by_email", ["email"]),
 
   // ─────────────────────────────────────────────────────────────────────────
   // payment_methods
