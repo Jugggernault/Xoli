@@ -104,7 +104,7 @@ http.route({
 // Extracts type-specific fields and calls the internal Convex mutation.
 // ─────────────────────────────────────────────────────────────────────────────
 async function handleInboundMessage(
-  ctx: { runMutation: (ref: unknown, args: unknown) => Promise<unknown> },
+  ctx: { runMutation: (...args: any[]) => Promise<any> },
   phoneId: string,
   msg: MetaInboundMessage,
   contactNameMap: Map<string, string>

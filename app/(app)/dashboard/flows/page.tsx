@@ -76,7 +76,7 @@ export default function FlowsPage() {
     }
 
     const flowRows = flows ?? []
-    const selectedPreview = selectedFlow && (selectedFlow.categories[0] === "Booking" ? "/whatsapp_flow2.png" : "/whatsapp_flow1.png")
+    const selectedPreview = selectedFlow?.categories[0] === "Booking" ? "/whatsapp_flow2.png" : "/whatsapp_flow1.png"
 
     return (
         <div className="flex-1 flex flex-col h-screen overflow-hidden">
