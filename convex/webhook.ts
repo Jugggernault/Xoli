@@ -147,17 +147,19 @@ export const processInboundMessage = internalMutation({
       conversation = await ctx.db.get(conversationId);
       console.info(`[webhook:inbound] Created new conversation: id=${conversationId}`);
     } else {
+      // When a customer writes to a resolved or human-escalated conversation,
+      // re-enable the AI bot so it picks up the new message automatically.
+      const shouldReactivateBot =
+        conversation.status === "resolved" || conversation.status === "human";
       await ctx.db.patch(conversation._id, {
         lastMessageAt: now,
         lastMessagePreview: preview,
         unreadCount: (conversation.unreadCount ?? 0) + 1,
-        // Re-open a resolved conversation when the customer writes again
-        status:
-          conversation.status === "resolved" ? "open" : conversation.status,
+        ...(shouldReactivateBot ? { status: "bot" as const, aiPaused: false } : {}),
         updatedAt: now,
       });
       conversation = await ctx.db.get(conversation._id);
-      console.info(`[webhook:inbound] Updated existing conversation: id=${conversation?._id}, status=${conversation?.status}`);
+      console.info(`[webhook:inbound] Updated existing conversation: id=${conversation?._id}, status=${conversation?.status}, aiPaused=${conversation?.aiPaused}${shouldReactivateBot ? " (bot reactivated)" : ""}`);
     }
 
     if (!conversation) return null;
@@ -216,12 +218,15 @@ export const processInboundMessage = internalMutation({
       console.info(`[webhook:inbound] No agent_configs for orgId=${orgId}. Using default config (agentEnabled=true, persona=professional).`);
     } else if (!agentConfig.agentEnabled) {
       console.warn(`[webhook:inbound] Agent disabled for orgId=${orgId}. Set agentEnabled=true in agent_configs.`);
-    } else if (conversation.aiPaused) {
-      console.info(`[webhook:inbound] AI is paused for conversation=${conversation._id}. Agent skipped.`);
     }
 
     // Default: agent is enabled when no config row exists
     const agentEnabled = agentConfig?.agentEnabled ?? true;
+
+    if (conversation.aiPaused) {
+      console.warn(`[webhook:inbound] ⛔ AI is paused for conversation=${conversation._id} (status=${conversation.status}). Agent NOT scheduled. Set aiPaused=false to re-enable.`);
+    }
+
     if (agentEnabled && !conversation.aiPaused) {
       // For button/list callbacks, give the agent full context
       const userText =
