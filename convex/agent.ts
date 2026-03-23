@@ -1,7 +1,7 @@
 import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { generateText, tool, stepCountIs } from "ai";
+import { generateText, tool, stepCountIs, Output } from "ai";
 import type { ModelMessage, AssistantContent, ToolContent } from "@ai-sdk/provider-utils";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
@@ -288,6 +288,43 @@ export const updateAgentMemory = internalMutation({
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────────────────
+// MessageItem — one element of the structured reply array (max 2 items)
+// ─────────────────────────────────────────────────────────────────────────────
+const MessageItem = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("text"),
+    body: z.string().describe("Message text (use WhatsApp formatting: *bold*, _italic_, ~strike~, ```code```, > quote, - bullets, 1. numbered)"),
+    header: z.string().optional().describe("Bold line above body"),
+    footer: z.string().optional().describe("Small line below body"),
+    buttons: z
+      .array(z.object({ title: z.string(), url: z.string() }))
+      .max(3)
+      .optional()
+      .describe("URL buttons"),
+  }),
+  z.object({
+    type: z.literal("location"),
+    latitude: z.number(),
+    longitude: z.number(),
+    name: z.string().optional(),
+    address: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("contact"),
+    displayName: z.string(),
+    phone: z.string(),
+    email: z.string().optional(),
+    company: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("flow"),
+    flowId: z.string(),
+    body: z.string().optional(),
+    buttonTitle: z.string().optional(),
+  }),
+]);
+
 type StoredRow = {
   role: "user" | "assistant" | "tool";
   textContent?: string;
@@ -457,167 +494,6 @@ export const runAgentTurn = internalAction({
     };
 
     const tools = {
-      send_message: tool({
-        description:
-          "Send a WhatsApp text message to the customer. Supports optional header, footer, and URL button links.",
-        inputSchema: z.object({
-          body: z.string().describe("Main message body text"),
-          header: z.string().optional().describe("Optional header line (short, bold text)"),
-          footer: z.string().optional().describe("Optional footer line (small text below body)"),
-          buttons: z
-            .array(
-              z.object({
-                title: z.string().describe("Button label (max 20 chars)"),
-                url: z.string().url().describe("URL to open when button is tapped"),
-              }),
-            )
-            .max(3)
-            .optional()
-            .describe("Up to 3 URL buttons"),
-        }),
-        execute: async ({ body, header, footer, buttons }) => {
-          const btnPayload =
-            buttons && buttons.length > 0
-              ? { type: "url" as const, title: buttons[0].title, url: buttons[0].url }
-              : undefined;
-          const result = await sendToMicroservice({
-            type: "text",
-            to: customerTo,
-            text: body,
-            header,
-            footer,
-            buttons: btnPayload,
-          });
-          if (result.success && result.message_id) {
-            await ctx.runMutation(internal.agent.recordOutboundMessage, {
-              orgId: args.orgId,
-              conversationId: args.conversationId,
-              contactId: conversation.contactId,
-              waMessageId: result.message_id,
-              type: "text",
-              text: body,
-            });
-          }
-          return result;
-        },
-      }),
-
-      send_location: tool({
-        description: "Send a geographic location pin to the customer.",
-        inputSchema: z.object({
-          latitude: z.number(),
-          longitude: z.number(),
-          name: z.string().optional().describe("Location name (e.g. store name)"),
-          address: z.string().optional().describe("Street address"),
-        }),
-        execute: async ({ latitude, longitude, name, address }) => {
-          const result = await sendToMicroservice({
-            type: "location",
-            to: customerTo,
-            latitude,
-            longitude,
-            name,
-            address,
-          });
-          if (result.success && result.message_id) {
-            await ctx.runMutation(internal.agent.recordOutboundMessage, {
-              orgId: args.orgId,
-              conversationId: args.conversationId,
-              contactId: conversation.contactId,
-              waMessageId: result.message_id,
-              type: "location",
-              locationLatitude: latitude,
-              locationLongitude: longitude,
-              locationName: name,
-              locationAddress: address,
-            });
-          }
-          return result;
-        },
-      }),
-
-      send_contact: tool({
-        description: "Send a contact card (vCard) to the customer.",
-        inputSchema: z.object({
-          name: z.string().describe("Full display name"),
-          phone: z.string().describe("Phone number with country code"),
-          email: z.string().optional(),
-          company: z.string().optional(),
-        }),
-        execute: async ({ name, phone, email, company }) => {
-          const contactCard = {
-            name: {
-              formatted_name: name,
-              first_name: name.split(" ")[0],
-              last_name: name.split(" ").slice(1).join(" ") || undefined,
-            },
-            phones: [{ phone }],
-            emails: email ? [{ email }] : [],
-            urls: company ? [{ url: company, type: "WORK" }] : [],
-          };
-          const result = await sendToMicroservice({
-            type: "contact",
-            to: customerTo,
-            contact: contactCard,
-          });
-          if (result.success && result.message_id) {
-            await ctx.runMutation(internal.agent.recordOutboundMessage, {
-              orgId: args.orgId,
-              conversationId: args.conversationId,
-              contactId: conversation.contactId,
-              waMessageId: result.message_id,
-              type: "contact",
-              sharedContactsJson: JSON.stringify([contactCard]),
-            });
-          }
-          return result;
-        },
-      }),
-
-      send_flow: tool({
-        description:
-          "Send an interactive WhatsApp Flow to the customer. Only use flowIds from [AVAILABLE FLOWS] in the system prompt.",
-        inputSchema: z.object({
-          flowId: z
-            .string()
-            .describe("The Convex flowId from [AVAILABLE FLOWS] (e.g. \"jx7abc123...\")"),
-          buttonTitle: z
-            .string()
-            .optional()
-            .default("Open")
-            .describe("CTA button label shown to the customer (max 20 chars)"),
-          body: z.string().optional().describe("Message body shown above the flow button"),
-        }),
-        execute: async ({ flowId, buttonTitle, body }) => {
-          const flow = enabledFlows.find((f) => f.id === flowId);
-          if (!flow?.wabaFlowId) {
-            return { success: false, error: "Flow not found or missing WhatsApp flow ID" };
-          }
-          const flowBody = body ?? flow.description ?? flow.name;
-          const result = await sendToMicroservice({
-            type: "text",
-            to: customerTo,
-            text: flowBody,
-            buttons: {
-              type: "flow",
-              title: buttonTitle ?? "Open",
-              flow_id: flow.wabaFlowId,
-            },
-          });
-          if (result.success && result.message_id) {
-            await ctx.runMutation(internal.agent.recordOutboundMessage, {
-              orgId: args.orgId,
-              conversationId: args.conversationId,
-              contactId: conversation.contactId,
-              waMessageId: result.message_id,
-              type: "text",
-              text: flowBody,
-            });
-          }
-          return result;
-        },
-      }),
-
       escalate_to_human: tool({
         description:
           "Escalate the conversation to a human support agent. Use when the issue is too complex, the customer requests a human, or after reaching the max turn limit.",
@@ -676,12 +552,99 @@ export const runAgentTurn = internalAction({
         system,
         messages: allMessages,
         tools: allTools,
-        stopWhen: stepCountIs(5),
+        output: Output.array({ element: MessageItem }),
+        // +1 step for the structured output generation pass
+        stopWhen: stepCountIs(6),
       });
       console.info(`[agent] Gemini responded: ${result.response.messages.length} response message(s), finishReason=${result.finishReason}`);
     } catch (e) {
       console.error("[agent] Gemini generateText failed:", e);
       return;
+    }
+
+    // ── 7b. Send structured reply messages (max 2) ─────────────────────────
+    const messages = result.output;
+    if (!messages || messages.length === 0) {
+      console.error(`[agent] Structured output empty — no reply sent.`);
+    } else {
+      // Safety cap: never send more than 2 messages
+      const toSend = messages.slice(0, 2);
+      console.info(`[agent] Sending ${toSend.length} message(s) to customer.`);
+
+      for (const msg of toSend) {
+        if (msg.type === "text") {
+          const btn =
+            msg.buttons && msg.buttons.length > 0
+              ? { type: "url" as const, title: msg.buttons[0].title, url: msg.buttons[0].url }
+              : undefined;
+          const sr = await sendToMicroservice({
+            type: "text", to: customerTo, text: msg.body,
+            header: msg.header, footer: msg.footer, buttons: btn,
+          });
+          if (sr.success && sr.message_id) {
+            await ctx.runMutation(internal.agent.recordOutboundMessage, {
+              orgId: args.orgId, conversationId: args.conversationId,
+              contactId: conversation.contactId, waMessageId: sr.message_id,
+              type: "text", text: msg.body,
+            });
+          } else { console.error(`[agent] text send failed: ${sr.error}`); }
+
+        } else if (msg.type === "location") {
+          const sr = await sendToMicroservice({
+            type: "location", to: customerTo,
+            latitude: msg.latitude, longitude: msg.longitude,
+            name: msg.name, address: msg.address,
+          });
+          if (sr.success && sr.message_id) {
+            await ctx.runMutation(internal.agent.recordOutboundMessage, {
+              orgId: args.orgId, conversationId: args.conversationId,
+              contactId: conversation.contactId, waMessageId: sr.message_id,
+              type: "location",
+              locationLatitude: msg.latitude, locationLongitude: msg.longitude,
+              locationName: msg.name, locationAddress: msg.address,
+            });
+          } else { console.error(`[agent] location send failed: ${sr.error}`); }
+
+        } else if (msg.type === "contact") {
+          const card = {
+            name: {
+              formatted_name: msg.displayName,
+              first_name: msg.displayName.split(" ")[0],
+              last_name: msg.displayName.split(" ").slice(1).join(" ") || undefined,
+            },
+            phones: [{ phone: msg.phone }],
+            emails: msg.email ? [{ email: msg.email }] : [],
+            urls: msg.company ? [{ url: msg.company, type: "WORK" }] : [],
+          };
+          const sr = await sendToMicroservice({ type: "contact", to: customerTo, contact: card });
+          if (sr.success && sr.message_id) {
+            await ctx.runMutation(internal.agent.recordOutboundMessage, {
+              orgId: args.orgId, conversationId: args.conversationId,
+              contactId: conversation.contactId, waMessageId: sr.message_id,
+              type: "contact", sharedContactsJson: JSON.stringify([card]),
+            });
+          } else { console.error(`[agent] contact send failed: ${sr.error}`); }
+
+        } else if (msg.type === "flow") {
+          const flow = enabledFlows.find((f) => f.id === msg.flowId);
+          if (!flow?.wabaFlowId) {
+            console.error(`[agent] Flow not found: ${msg.flowId}`);
+            continue;
+          }
+          const flowBody = msg.body ?? flow.description ?? flow.name;
+          const sr = await sendToMicroservice({
+            type: "text", to: customerTo, text: flowBody,
+            buttons: { type: "flow", title: msg.buttonTitle ?? "Open", flow_id: flow.wabaFlowId },
+          });
+          if (sr.success && sr.message_id) {
+            await ctx.runMutation(internal.agent.recordOutboundMessage, {
+              orgId: args.orgId, conversationId: args.conversationId,
+              contactId: conversation.contactId, waMessageId: sr.message_id,
+              type: "text", text: flowBody,
+            });
+          } else { console.error(`[agent] flow send failed: ${sr.error}`); }
+        }
+      }
     }
 
     // ── 8. Persist messages ──────────────────────────────────────────────────

@@ -35,79 +35,70 @@ export interface SystemPromptParams {
 export function buildSystemPrompt(params: SystemPromptParams): string {
   const { org, agentConfig, maxTurnsBeforeEscalation, enabledFlows, agentSummary, contactName, hasKnowledgeBase } = params;
 
-  const parts: string[] = [];
+  const p: string[] = [];
 
-  // ── Identity ──────────────────────────────────────────────────────────────
-  const identity = [
-    `You are a helpful AI customer support assistant for ${org.name}.`,
-    org.description ? `About the company: ${org.description}` : null,
-    org.industry ? `Industry: ${org.industry}` : null,
-    org.supportHours ? `Support hours: ${org.supportHours}` : null,
-    `Your default language is ${org.language}. Always detect and match the customer's language.`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  parts.push(`[IDENTITY]\n${identity}`);
-
-  // ── Persona ────────────────────────────────────────────────────────────────
+  // ── Identity + persona (merged) ───────────────────────────────────────────
   const persona = getPersona(agentConfig.agentPersona);
-  parts.push(`[PERSONA]\n${persona.prompt}`);
+  const id = [
+    `You are ${org.name}'s AI support assistant.`,
+    org.description,
+    org.industry ? `Industry: ${org.industry}.` : null,
+    org.supportHours ? `Hours: ${org.supportHours}.` : null,
+    `Default language: ${org.language}. Match the customer's language.`,
+    persona.prompt,
+  ].filter(Boolean).join(" ");
+  p.push(id);
 
-  // ── Customer context ───────────────────────────────────────────────────────
-  if (contactName) {
-    parts.push(`[CUSTOMER]\nYou are talking to: ${contactName}`);
-  }
+  // ── Context (customer + memory) ───────────────────────────────────────────
+  const ctx = [
+    contactName ? `Customer: ${contactName}.` : null,
+    agentSummary ? `Known facts: ${agentSummary}` : null,
+  ].filter(Boolean).join(" ");
+  if (ctx) p.push(ctx);
 
-  // ── Long-term memory ───────────────────────────────────────────────────────
-  if (agentSummary) {
-    parts.push(`[MEMORY — KNOWN FACTS ABOUT THIS CUSTOMER]\n${agentSummary}`);
-  }
-
-  // ── Available flows ────────────────────────────────────────────────────────
+  // ── Flows ─────────────────────────────────────────────────────────────────
   if (enabledFlows.length > 0) {
-    const flowList = enabledFlows
-      .map((f) => {
-        const lines = [`• ${f.name} (flowId: "${f.id}")`];
-        if (f.description) lines.push(`  Description: ${f.description}`);
-        if (f.whenToUse) lines.push(`  When to use: ${f.whenToUse}`);
-        return lines.join("\n");
-      })
-      .join("\n\n");
-    parts.push(
-      `[AVAILABLE FLOWS]\nUse the send_flow tool with the exact flowId value shown below.\n\n${flowList}`,
-    );
+    const fl = enabledFlows.map((f) => {
+      const parts = [`"${f.id}": ${f.name}`];
+      if (f.whenToUse) parts.push(`(${f.whenToUse})`);
+      return parts.join(" ");
+    }).join("; ");
+    p.push(`Flows: ${fl}`);
   }
 
-  // ── Tools guidance ─────────────────────────────────────────────────────────
-  const toolLines = [
-    "- send_message: Reply to the customer. Optional header, footer, and URL buttons supported.",
-    "- send_location: Share a geographic location.",
-    "- send_contact: Share a contact card.",
-    enabledFlows.length > 0
-      ? "- send_flow: Send an interactive WhatsApp Flow when appropriate (see [AVAILABLE FLOWS])."
-      : null,
-    hasKnowledgeBase
-      ? "- file_search: Search the company knowledge base for product info, FAQs, policies, etc. Use it before answering questions you are unsure about."
-      : null,
-    "- escalate_to_human: Transfer to a human agent when the issue is too complex or the customer requests it.",
-    "- update_memory: Persist important customer facts (name, preferences, past issues) for future conversations.",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  parts.push(`[TOOLS]\n${toolLines}`);
+  // ── Tools ─────────────────────────────────────────────────────────────────
+  const tools = [
+    hasKnowledgeBase ? "file_search — search KB before answering uncertain questions" : null,
+    "escalate_to_human — hand off when stuck or customer requests it",
+    "update_memory — persist important customer facts",
+  ].filter(Boolean);
+  p.push(`Tools: ${tools.join("; ")}.`);
 
-  // ── Rules ──────────────────────────────────────────────────────────────────
+  // ── Output format ─────────────────────────────────────────────────────────
+  p.push([
+    "Output: JSON array of 1\u20132 message objects. Each has a \"type\" field:",
+    "text{body,header?,footer?,buttons?[{title,url}]}",
+    "location{latitude,longitude,name?,address?}",
+    "contact{displayName,phone,email?,company?}",
+    enabledFlows.length > 0 ? "flow{flowId,body?,buttonTitle?}" : null,
+    "Send 1 message unless a second is needed (e.g. text + location). Never exceed 2.",
+  ].filter(Boolean).join(" | "));
+
+  // ── WhatsApp text formatting ──────────────────────────────────────────────
+  p.push(
+    "WhatsApp formatting for text body: *bold* _italic_ ~strike~ ```code``` > quote, - bullets, 1. numbered lists. Use them for readability."
+  );
+
+  // ── Rules ─────────────────────────────────────────────────────────────────
   const rules = [
-    "Always send a reply using send_message (or another send_* tool) — the customer must receive a response.",
-    "Keep responses concise, warm, and professional.",
-    "Do NOT invent information. Use file_search or escalate when unsure.",
-    `If the issue cannot be resolved after ${maxTurnsBeforeEscalation} exchanges, call escalate_to_human.`,
-    "Use update_memory whenever you learn something important about the customer.",
-  ];
-  if (agentConfig.customInstructions) {
-    rules.push(agentConfig.customInstructions);
-  }
-  parts.push(`[RULES]\n${rules.map((r, i) => `${i + 1}. ${r}`).join("\n")}`);
+    "Always return the JSON array.",
+    "Be concise, warm, and professional.",
+    "Never invent info — search KB or escalate.",
+    `Escalate if unresolved after ${maxTurnsBeforeEscalation} exchanges.`,
+    "Call update_memory for important facts.",
+    agentConfig.customInstructions,
+  ].filter(Boolean);
+  p.push(`Rules: ${rules.join(" ")}`);
 
-  return parts.join("\n\n");
+  return p.join("\n\n");
 }
