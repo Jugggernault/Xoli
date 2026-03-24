@@ -23,10 +23,10 @@ function StatusBadge({ status }: { status: string }) {
             </Badge>
         )
     }
-    if (status === "uploading") {
+    if (status === "uploading" || status === "processing") {
         return (
             <Badge variant="outline" className="text-blue-600 border-blue-300 gap-1">
-                <Loader2 className="w-3 h-3 animate-spin" /> En cours
+                <Loader2 className="w-3 h-3 animate-spin" /> {status === "processing" ? "Indexation..." : "En cours"}
             </Badge>
         )
     }

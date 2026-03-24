@@ -113,6 +113,7 @@ export const updateDocumentStatus = internalMutation({
     docId: v.id("kb_documents"),
     status: v.union(
       v.literal("uploading"),
+      v.literal("processing"),
       v.literal("indexed"),
       v.literal("failed")
     ),
@@ -218,7 +219,7 @@ export const indexInGoogleFileSearch = internalAction({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              display_name: `${org.name} — Base de connaissances`,
+              displayName: `${org.name} — Base de connaissances`,
             }),
           },
         );
@@ -237,37 +238,129 @@ export const indexInGoogleFileSearch = internalAction({
         });
       }
 
-      // ── 2. Upload file to the store ───────────────────────────────────────
+      // ── 2. Upload file to Google Files API ──────────────────────────────
       const fileBuffer = await blob.arrayBuffer();
+      const boundary = "----XoliBoundary" + Date.now();
       const metadata = JSON.stringify({
-        display_name: doc.name,
-        mime_type: doc.mimeType,
+        file: {
+          displayName: doc.name,
+          mimeType: doc.mimeType,
+        },
       });
-      const metaBlob = new Blob([metadata], { type: "application/json" });
-      const fileBlob = new Blob([fileBuffer], { type: doc.mimeType });
 
-      const form = new FormData();
-      form.append("metadata", metaBlob);
-      form.append("file", fileBlob, doc.name);
+      const encoder = new TextEncoder();
+      const parts = [
+        encoder.encode(
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
+          `--${boundary}\r\nContent-Type: ${doc.mimeType}\r\n\r\n`
+        ),
+        new Uint8Array(fileBuffer),
+        encoder.encode(`\r\n--${boundary}--`),
+      ];
+      const bodyBlob = new Blob(parts);
 
       const uploadRes = await fetch(
-        `${GEMINI_API}/upload/v1beta/${storeName}:uploadFile?key=${apiKey}`,
-        { method: "POST", body: form },
+        `${GEMINI_API}/upload/v1beta/files?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body: bodyBlob,
+        },
       );
 
       if (!uploadRes.ok) {
+        const errorText = await uploadRes.text();
+        console.error(`[kb] Files API upload failed: ${uploadRes.status} ${errorText}`);
         throw new Error(
-          `Failed to upload to File Search Store: ${uploadRes.status} ${await uploadRes.text()}`,
+          `Failed to upload file: ${uploadRes.status} ${errorText}`,
         );
       }
 
-      const uploadData = (await uploadRes.json()) as { name: string };
+      const uploadData = (await uploadRes.json()) as {
+        file: { name: string; uri: string; state: string };
+      };
+      const fileName = uploadData.file.name; // "files/abc123"
+      console.log(`[kb] File uploaded to Files API: ${fileName}`);
 
-      // ── 3. Mark document as indexed ───────────────────────────────────────
+      // Wait for the file to become ACTIVE
+      let fileState = uploadData.file.state;
+      for (let i = 0; i < 30 && fileState === "PROCESSING"; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const checkRes = await fetch(
+          `${GEMINI_API}/v1beta/${fileName}?key=${apiKey}`,
+        );
+        if (checkRes.ok) {
+          const checkData = (await checkRes.json()) as { state: string };
+          fileState = checkData.state;
+        }
+      }
+
+      if (fileState !== "ACTIVE") {
+        throw new Error(`File not ready after upload. State: ${fileState}`);
+      }
+
+      // ── 3. Import file into File Search Store ───────────────────────────
+      // Set status to processing so the UI shows progress
+      await ctx.runMutation(internal.kb.updateDocumentStatus, {
+        docId: args.docId,
+        status: "processing",
+      });
+
+      const importRes = await fetch(
+        `${GEMINI_API}/v1beta/${storeName}:importFile?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fileName }),
+        },
+      );
+
+      if (!importRes.ok) {
+        const errorText = await importRes.text();
+        console.error(`[kb] importFile failed: ${importRes.status} ${errorText}`);
+        throw new Error(
+          `Failed to import file into store: ${importRes.status} ${errorText}`,
+        );
+      }
+
+      // importFile returns a long-running Operation — poll until done
+      const operation = (await importRes.json()) as {
+        name: string;
+        done?: boolean;
+        error?: { message: string };
+        response?: { name: string };
+      };
+
+      let op = operation;
+      const maxAttempts = 30; // max ~2.5 minutes
+      for (let i = 0; i < maxAttempts && !op.done; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const pollRes = await fetch(
+          `${GEMINI_API}/v1beta/${op.name}?key=${apiKey}`,
+        );
+        if (!pollRes.ok) {
+          throw new Error(`Failed to poll operation: ${pollRes.status} ${await pollRes.text()}`);
+        }
+        op = await pollRes.json();
+      }
+
+      if (op.error) {
+        throw new Error(`File Search indexing failed: ${op.error.message}`);
+      }
+      if (!op.done) {
+        throw new Error("File Search indexing timed out");
+      }
+
+      // The response contains the created document resource name
+      const googleFileId = op.response?.name ?? op.name;
+
+      // ── 4. Mark document as indexed ───────────────────────────────────────
       await ctx.runMutation(internal.kb.updateDocumentStatus, {
         docId: args.docId,
         status: "indexed",
-        googleFileId: uploadData.name,
+        googleFileId,
       });
     } catch (err) {
       const errorMessage =
@@ -283,6 +376,8 @@ export const indexInGoogleFileSearch = internalAction({
 
 // ─────────────────────────────────────────────────────────────────────────────
 // deleteFromGoogleFileSearch (internal action)
+// Deletes a document from the File Search Store.
+// googleFileId format: "fileSearchStores/{store}/documents/{doc}"
 // ─────────────────────────────────────────────────────────────────────────────
 export const deleteFromGoogleFileSearch = internalAction({
   args: { googleFileId: v.string() },
@@ -291,10 +386,13 @@ export const deleteFromGoogleFileSearch = internalAction({
     if (!apiKey) return;
 
     try {
-      await fetch(
+      const res = await fetch(
         `${GEMINI_API}/v1beta/${args.googleFileId}?key=${apiKey}`,
         { method: "DELETE" },
       );
+      if (!res.ok) {
+        console.error(`[kb] Delete returned ${res.status}: ${await res.text()}`);
+      }
     } catch (err) {
       // Log but don't throw — document is already removed from our DB
       console.error("[kb] Failed to delete from Google File Search:", err);

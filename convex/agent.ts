@@ -1,7 +1,7 @@
 import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { generateText, tool, stepCountIs, Output } from "ai";
+import { generateText, tool, stepCountIs } from "ai";
 import type { ModelMessage, AssistantContent, ToolContent } from "@ai-sdk/provider-utils";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
@@ -552,9 +552,7 @@ export const runAgentTurn = internalAction({
         system,
         messages: allMessages,
         tools: allTools,
-        output: Output.array({ element: MessageItem }),
-        // +1 step for the structured output generation pass
-        stopWhen: stepCountIs(6),
+        stopWhen: stepCountIs(5),
       });
       console.info(`[agent] Gemini responded: ${result.response.messages.length} response message(s), finishReason=${result.finishReason}`);
     } catch (e) {
@@ -562,8 +560,17 @@ export const runAgentTurn = internalAction({
       return;
     }
 
-    // ── 7b. Send structured reply messages (max 2) ─────────────────────────
-    const messages = result.output;
+    // ── 7b. Parse text output as JSON array and send messages (max 2) ────────
+    let messages: z.infer<typeof MessageItem>[] | null = null;
+    try {
+      // Gemini may wrap JSON in markdown code fences — strip them
+      const raw = result.text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      const parsed = JSON.parse(raw);
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      messages = arr.map((item: unknown) => MessageItem.parse(item));
+    } catch (e) {
+      console.error("[agent] Failed to parse structured reply from model text:", result.text, e);
+    }
     if (!messages || messages.length === 0) {
       console.error(`[agent] Structured output empty — no reply sent.`);
     } else {

@@ -271,6 +271,7 @@ export default defineSchema({
     // simplified lifecycle: no manual chunking step
     status: v.union(
       v.literal("uploading"),
+      v.literal("processing"),
       v.literal("indexed"),
       v.literal("failed")
     ),

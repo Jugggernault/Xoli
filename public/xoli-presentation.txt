@@ -1,0 +1,116 @@
+XOLI — PRÉSENTATION PRODUIT
+============================
+
+Qu'est-ce que Xoli ?
+---------------------
+Xoli est une plateforme SaaS qui permet aux entreprises d'automatiser leur service client via WhatsApp. Grâce à une intelligence artificielle de dernière génération, Xoli répond aux questions de vos clients 24h/24 et 7j/7, directement dans WhatsApp — le canal de communication qu'ils utilisent déjà au quotidien.
+
+Xoli est conçu pour les PME qui souhaitent offrir une expérience client rapide et professionnelle sans mobiliser une équipe support disponible en permanence.
+
+
+Pourquoi Xoli ?
+---------------
+- Disponibilité totale : l'agent IA répond instantanément, à toute heure, même les week-ends et jours fériés.
+- Zéro friction pour vos clients : ils envoient un message sur WhatsApp comme d'habitude — aucune application à télécharger.
+- Mise en service rapide : importez vos documents (PDF, Word, FAQ, etc.), connectez votre numéro WhatsApp et l'agent est opérationnel.
+- Réduction des coûts support : moins de tickets traités manuellement, vos équipes se concentrent sur les cas complexes.
+- Centralisation : toutes les conversations, tickets et statistiques sont regroupés dans un tableau de bord unique.
+
+
+Fonctionnalités principales
+----------------------------
+
+1. Agent IA sur WhatsApp
+   Xoli déploie un agent conversationnel intelligent sur votre numéro WhatsApp Business. Il comprend les questions en langage naturel, s'adapte à la langue du client et répond avec les informations issues de votre base de connaissances.
+
+2. Base de connaissances (Knowledge Base)
+   Importez vos documents d'entreprise directement sur la plateforme : fiches produit, guides d'utilisation, FAQ, conditions générales, tarifs, etc. L'agent les indexe automatiquement et les utilise pour répondre avec précision.
+   Formats acceptés : PDF, Word (.doc/.docx), PowerPoint (.ppt/.pptx), Markdown, HTML, CSV, TXT.
+   Taille maximale par fichier : 50 Mo.
+
+3. Flows conversationnels
+   Créez des parcours guidés sous forme de boutons et de formulaires directement dans la conversation WhatsApp. Exemples : prise de rendez-vous, demande de devis, signalement d'un problème, collecte d'informations client.
+
+4. Escalade vers un agent humain
+   Si l'agent IA ne peut pas répondre ou si le client le demande, la conversation est transmise à un membre de votre équipe. Une notification est envoyée immédiatement et la conversation reste centralisée dans le tableau de bord.
+
+5. Tableau de bord
+   Suivez toutes les interactions en temps réel : conversations en cours, tickets ouverts, historique des échanges, performances de l'agent (taux de résolution, temps de réponse, volume de messages).
+
+6. Gestion d'équipe (plan Organisation)
+   Invitez plusieurs membres, attribuez des rôles (administrateur, agent, superviseur), gérez les permissions et répartissez les tickets entre vos collaborateurs.
+
+7. Broadcasts et modèles de messages
+   Envoyez des messages proactifs à vos contacts (promotions, rappels, notifications) en utilisant des modèles approuvés WhatsApp Business.
+
+
+Plans et tarifs
+---------------
+
+Plan Indépendant — 29 € / mois
+  - 1 licence utilisateur
+  - Agent IA sur WhatsApp
+  - Base de connaissances illimitée
+  - Modèles de messages standards
+  - Rapports basiques
+  - Support 24/7 (chat et email)
+
+Plan Organisation — 99 € / mois
+  - Tout ce que comprend le plan Indépendant, plus :
+  - Licences utilisateurs illimitées
+  - Gestion des membres d'équipe
+  - Permissions personnalisées par rôle
+  - Rapports avancés et export de données (CSV)
+  - Support prioritaire (temps de réponse < 2h)
+  - Onboarding dédié
+
+
+Comment démarrer ?
+------------------
+1. Créez votre compte sur xoli.chat
+2. Connectez votre numéro WhatsApp Business dans les paramètres.
+3. Importez vos documents dans la section "Base de connaissances".
+4. Configurez le profil et le ton de votre agent IA.
+5. Votre agent est en ligne et commence à répondre à vos clients.
+
+L'ensemble de la configuration prend généralement moins d'une heure.
+
+
+Sécurité et confidentialité
+-----------------------------
+- Les données de chaque entreprise sont strictement isolées des autres (architecture multi-tenant).
+- Toutes les communications sont chiffrées en transit (TLS) et au repos.
+- Conformité aux exigences de protection des données personnelles.
+- Contrôle total sur vos données : export et suppression disponibles à tout moment.
+
+
+Contact et support
+------------------
+- Site web : xoli.chat
+- Support : disponible 24/7 via le chat intégré ou par email
+- Support prioritaire (réponse < 2h) : inclus dans le plan Organisation
+
+
+Questions fréquentes
+---------------------
+
+Q : Ai-je besoin d'un numéro WhatsApp Business dédié ?
+R : Oui, Xoli se connecte à un numéro WhatsApp Business officiel (via l'API WhatsApp Business de Meta). Si vous n'en avez pas encore, notre équipe peut vous accompagner dans la procédure d'obtention.
+
+Q : L'agent peut-il répondre dans plusieurs langues ?
+R : Oui. L'agent détecte automatiquement la langue utilisée par le client et lui répond dans cette même langue.
+
+Q : Que se passe-t-il si l'agent ne sait pas répondre à une question ?
+R : L'agent propose au client de créer un ticket ou d'être mis en contact avec un agent humain. Votre équipe reçoit une notification immédiate.
+
+Q : Puis-je tester l'agent avant de le mettre en production ?
+R : Oui, vous pouvez configurer et tester l'agent depuis le tableau de bord avant de l'activer sur votre numéro WhatsApp.
+
+Q : Mes documents sont-ils accessibles à d'autres entreprises ?
+R : Non. Chaque base de connaissances est strictement privée et associée uniquement à votre compte.
+
+Q : Combien de documents puis-je importer ?
+R : Il n'y a pas de limite au nombre de documents. La taille maximale est de 50 Mo par fichier.
+
+Q : Peut-on personnaliser la personnalité de l'agent ?
+R : Oui. Vous pouvez définir le nom, le ton (professionnel, amical, concis, etc.) et les instructions spécifiques que l'agent doit suivre.
