@@ -68,7 +68,7 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
 
   // ── Tools ─────────────────────────────────────────────────────────────────
   const tools = [
-    hasKnowledgeBase ? "file_search — search KB before answering uncertain questions" : null,
+    hasKnowledgeBase ? "The KB has been pre-searched. Use the KB context provided below to answer. Never invent URLs or info not in the KB" : null,
     "escalate_to_human — hand off when stuck or customer requests it",
     "update_memory — persist important customer facts",
   ].filter(Boolean);
@@ -86,7 +86,7 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
 
   // ── WhatsApp text formatting ──────────────────────────────────────────────
   p.push(
-    "WhatsApp formatting for text body: *bold* _italic_ ~strike~ ```code``` > quote, - bullets, 1. numbered lists. Use them for readability."
+    "WhatsApp formatting for text body: *bold* _italic_ ~strike~ ```code``` > quote, - bullets, 1. numbered lists. NEVER use markdown links [text](url) — they render as broken text in WhatsApp. When sharing a URL, ALWAYS put it in a button via the buttons array [{title,url}], NOT in the body text. You can send up to 3 URL buttons per message."
   );
 
   // ── Rules ─────────────────────────────────────────────────────────────────

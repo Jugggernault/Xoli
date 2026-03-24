@@ -266,7 +266,8 @@ export default defineSchema({
     mimeType: v.string(),
     sizeBytes: v.number(),
     storageId: v.optional(v.id("_storage")), // Convex file storage (source copy)
-    googleFileId: v.optional(v.string()), // Google Files API ID (after upload to File Search)
+    googleFileId: v.optional(v.string()), // Store document: "fileSearchStores/.../documents/..."
+    googleFilesApiName: v.optional(v.string()), // Files API resource: "files/..."
 
     // simplified lifecycle: no manual chunking step
     status: v.union(

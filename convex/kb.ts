@@ -89,9 +89,10 @@ export const deleteDocument = mutation({
     if (!doc) return;
 
     // Schedule Google cleanup before deleting the DB record
-    if (doc.googleFileId) {
+    if (doc.googleFileId || doc.googleFilesApiName) {
       await ctx.scheduler.runAfter(0, internal.kb.deleteFromGoogleFileSearch, {
         googleFileId: doc.googleFileId,
+        googleFilesApiName: doc.googleFilesApiName,
       });
     }
 
@@ -118,15 +119,18 @@ export const updateDocumentStatus = internalMutation({
       v.literal("failed")
     ),
     googleFileId: v.optional(v.string()),
+    googleFilesApiName: v.optional(v.string()),
     processingError: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.docId, {
+    const patch: Record<string, unknown> = {
       status: args.status,
-      googleFileId: args.googleFileId,
-      processingError: args.processingError,
       updatedAt: Date.now(),
-    });
+    };
+    if (args.googleFileId !== undefined) patch.googleFileId = args.googleFileId;
+    if (args.googleFilesApiName !== undefined) patch.googleFilesApiName = args.googleFilesApiName;
+    if (args.processingError !== undefined) patch.processingError = args.processingError;
+    await ctx.db.patch(args.docId, patch);
   },
 });
 
@@ -238,44 +242,56 @@ export const indexInGoogleFileSearch = internalAction({
         });
       }
 
-      // ── 2. Upload file to Google Files API ──────────────────────────────
+      // ── 2. Upload file to Google Files API (resumable protocol) ────────
       const fileBuffer = await blob.arrayBuffer();
-      const boundary = "----XoliBoundary" + Date.now();
-      const metadata = JSON.stringify({
-        file: {
-          displayName: doc.name,
-          mimeType: doc.mimeType,
-        },
-      });
+      const numBytes = fileBuffer.byteLength;
 
-      const encoder = new TextEncoder();
-      const parts = [
-        encoder.encode(
-          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
-          `--${boundary}\r\nContent-Type: ${doc.mimeType}\r\n\r\n`
-        ),
-        new Uint8Array(fileBuffer),
-        encoder.encode(`\r\n--${boundary}--`),
-      ];
-      const bodyBlob = new Blob(parts);
-
-      const uploadRes = await fetch(
+      // Step 2a: Start resumable upload — send metadata, get upload URL
+      const uploadDate = new Date(doc.createdAt).toISOString().slice(0, 10);
+      const displayName = `[${uploadDate}] ${doc.name}`;
+      const startRes = await fetch(
         `${GEMINI_API}/upload/v1beta/files?key=${apiKey}`,
         {
           method: "POST",
           headers: {
-            "Content-Type": `multipart/related; boundary=${boundary}`,
+            "X-Goog-Upload-Protocol": "resumable",
+            "X-Goog-Upload-Command": "start",
+            "X-Goog-Upload-Header-Content-Length": String(numBytes),
+            "X-Goog-Upload-Header-Content-Type": doc.mimeType,
+            "Content-Type": "application/json",
           },
-          body: bodyBlob,
+          body: JSON.stringify({
+            file: { displayName },
+          }),
         },
       );
 
+      if (!startRes.ok) {
+        const errorText = await startRes.text();
+        console.error(`[kb] Resumable start failed: ${startRes.status} ${errorText}`);
+        throw new Error(`Failed to start upload: ${startRes.status} ${errorText}`);
+      }
+
+      const uploadUrl = startRes.headers.get("X-Goog-Upload-URL");
+      if (!uploadUrl) {
+        throw new Error("No upload URL returned from resumable start");
+      }
+
+      // Step 2b: Upload the actual file bytes
+      const uploadRes = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "X-Goog-Upload-Command": "upload, finalize",
+          "X-Goog-Upload-Offset": "0",
+          "Content-Length": String(numBytes),
+        },
+        body: fileBuffer,
+      });
+
       if (!uploadRes.ok) {
         const errorText = await uploadRes.text();
-        console.error(`[kb] Files API upload failed: ${uploadRes.status} ${errorText}`);
-        throw new Error(
-          `Failed to upload file: ${uploadRes.status} ${errorText}`,
-        );
+        console.error(`[kb] File upload failed: ${uploadRes.status} ${errorText}`);
+        throw new Error(`Failed to upload file: ${uploadRes.status} ${errorText}`);
       }
 
       const uploadData = (await uploadRes.json()) as {
@@ -313,7 +329,7 @@ export const indexInGoogleFileSearch = internalAction({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileName }),
+          body: JSON.stringify({ sourceFileName: fileName }),
         },
       );
 
@@ -361,6 +377,7 @@ export const indexInGoogleFileSearch = internalAction({
         docId: args.docId,
         status: "indexed",
         googleFileId,
+        googleFilesApiName: fileName,
       });
     } catch (err) {
       const errorMessage =
@@ -380,22 +397,42 @@ export const indexInGoogleFileSearch = internalAction({
 // googleFileId format: "fileSearchStores/{store}/documents/{doc}"
 // ─────────────────────────────────────────────────────────────────────────────
 export const deleteFromGoogleFileSearch = internalAction({
-  args: { googleFileId: v.string() },
+  args: {
+    googleFileId: v.optional(v.string()),
+    googleFilesApiName: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (!apiKey) return;
 
-    try {
-      const res = await fetch(
-        `${GEMINI_API}/v1beta/${args.googleFileId}?key=${apiKey}`,
-        { method: "DELETE" },
-      );
-      if (!res.ok) {
-        console.error(`[kb] Delete returned ${res.status}: ${await res.text()}`);
+    // 1. Delete document from the File Search Store
+    if (args.googleFileId) {
+      try {
+        const res = await fetch(
+          `${GEMINI_API}/v1beta/${args.googleFileId}?key=${apiKey}`,
+          { method: "DELETE" },
+        );
+        if (!res.ok) {
+          console.error(`[kb] Delete store doc returned ${res.status}: ${await res.text()}`);
+        }
+      } catch (err) {
+        console.error("[kb] Failed to delete store document:", err);
       }
-    } catch (err) {
-      // Log but don't throw — document is already removed from our DB
-      console.error("[kb] Failed to delete from Google File Search:", err);
+    }
+
+    // 2. Delete file from Google Files API
+    if (args.googleFilesApiName) {
+      try {
+        const res = await fetch(
+          `${GEMINI_API}/v1beta/${args.googleFilesApiName}?key=${apiKey}`,
+          { method: "DELETE" },
+        );
+        if (!res.ok) {
+          console.error(`[kb] Delete file returned ${res.status}: ${await res.text()}`);
+        }
+      } catch (err) {
+        console.error("[kb] Failed to delete from Files API:", err);
+      }
     }
   },
 });
