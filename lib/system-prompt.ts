@@ -68,7 +68,7 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
 
   // ── Tools ─────────────────────────────────────────────────────────────────
   const tools = [
-    hasKnowledgeBase ? "The KB has been pre-searched. Use the KB context provided below to answer. Never invent URLs or info not in the KB" : null,
+    hasKnowledgeBase ? "file_search — search KB before answering. Never invent URLs or info not in the KB. Prioritize recent documents (date-prefixed)" : null,
     "escalate_to_human — hand off when stuck or customer requests it",
     "update_memory — persist important customer facts",
   ].filter(Boolean);

@@ -529,47 +529,29 @@ export const runAgentTurn = internalAction({
       }),
     };
 
-    // ── 6. File Search pre-retrieval (separate call to avoid mixing tool types)
+    // ── 6. Build model + tools (file_search included when org has KB) ────────
     const google = createGoogleGenerativeAI({ apiKey });
-    let kbContext = "";
-    if (org.googleFileSearchStoreId) {
-      try {
-        console.info(`[agent] Running file_search pre-retrieval...`);
-        const kbResult = await generateText({
-          model: google("gemini-3.1-flash-lite-preview"),
-          system: `You are a knowledge base retrieval assistant. Search the knowledge base and return ALL relevant information verbatim. Do not add commentary. If nothing relevant is found, respond with "NO_KB_RESULT".`,
-          messages: [{ role: "user", content: args.userText }],
-          tools: {
+    const model = google("gemini-3.1-flash-lite-preview");
+
+    const allTools =
+      org.googleFileSearchStoreId
+        ? {
+            ...tools,
             file_search: google.tools.fileSearch({
               fileSearchStoreNames: [org.googleFileSearchStoreId],
             }),
-          },
-          stopWhen: stepCountIs(2),
-        });
-        if (kbResult.text && kbResult.text !== "NO_KB_RESULT") {
-          kbContext = kbResult.text;
-          console.info(`[agent] KB pre-retrieval returned ${kbContext.length} chars`);
-        }
-      } catch (e) {
-        console.error("[agent] File search pre-retrieval failed:", e);
-      }
-    }
+          }
+        : tools;
 
-    const model = google("gemini-3.1-flash-lite-preview");
-
-    // ── 7. Run the agent loop (function tools only — no provider tools) ──────
-    // Inject KB context into system prompt if available
-    const systemWithKb = kbContext
-      ? `${system}\n\nKnowledge Base context (use this to answer, do NOT invent info beyond this):\n${kbContext}`
-      : system;
+    // ── 7. Run the agent loop ────────────────────────────────────────────────
     console.info(`[agent] Calling Gemini with ${allMessages.length} message(s)...`);
     let result;
     try {
       result = await generateText({
         model,
-        system: systemWithKb,
+        system,
         messages: allMessages,
-        tools,
+        tools: allTools,
         stopWhen: stepCountIs(5),
       });
       console.info(`[agent] Gemini responded: ${result.response.messages.length} response message(s), finishReason=${result.finishReason}`);
