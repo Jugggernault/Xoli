@@ -12,7 +12,12 @@ import { authComponent } from "./auth";
 export const getMyOrgProfile = query({
   args: {},
   handler: async (ctx) => {
-    const authUser = await authComponent.getAuthUser(ctx);
+    let authUser;
+    try {
+      authUser = await authComponent.getAuthUser(ctx);
+    } catch {
+      return null;
+    }
     if (!authUser) return null;
 
     // Individual accounts have betterAuthUserId set directly

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { TicketIcon, Clock, CheckCircle2, XCircle } from "lucide-react"
 import { toast } from "sonner"
+import { StatCardSkeleton, ListRowSkeleton } from "@/components/ui/skeletons"
 
 const PRIORITY_STYLES: Record<string, string> = {
     urgent: "bg-red-100 text-red-700",
@@ -83,33 +84,39 @@ export default function TicketsPage() {
             <div className="flex-1 p-6 space-y-6">
                 {/* Stats */}
                 <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Tickets Ouverts</CardTitle>
-                            <TicketIcon className="w-4 h-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats?.open ?? "—"}</div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">En Attente</CardTitle>
-                            <Clock className="w-4 h-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats?.pending ?? "—"}</div>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-sm font-medium">Résolus</CardTitle>
-                            <CheckCircle2 className="w-4 h-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{stats?.resolved ?? "—"}</div>
-                        </CardContent>
-                    </Card>
+                    {stats === undefined
+                        ? Array.from({ length: 3 }).map((_, i) => <StatCardSkeleton key={i} />)
+                        : (
+                        <>
+                        <Card className="transition-shadow duration-200 hover:shadow-md">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Tickets Ouverts</CardTitle>
+                                <TicketIcon className="w-4 h-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{stats?.open ?? "—"}</div>
+                            </CardContent>
+                        </Card>
+                        <Card className="transition-shadow duration-200 hover:shadow-md">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">En Attente</CardTitle>
+                                <Clock className="w-4 h-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{stats?.pending ?? "—"}</div>
+                            </CardContent>
+                        </Card>
+                        <Card className="transition-shadow duration-200 hover:shadow-md">
+                            <CardHeader className="flex flex-row items-center justify-between pb-2">
+                                <CardTitle className="text-sm font-medium">Résolus</CardTitle>
+                                <CheckCircle2 className="w-4 h-4 text-muted-foreground" />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{stats?.resolved ?? "—"}</div>
+                            </CardContent>
+                        </Card>
+                        </>
+                    )}
                 </div>
 
                 {/* Tickets List */}
@@ -120,7 +127,9 @@ export default function TicketsPage() {
                     </CardHeader>
                     <CardContent>
                         {!tickets ? (
-                            <div className="py-8 text-center text-muted-foreground">Chargement…</div>
+                            <div className="space-y-3">
+                                {Array.from({ length: 4 }).map((_, i) => <ListRowSkeleton key={i} />)}
+                            </div>
                         ) : tickets.length === 0 ? (
                             <div className="py-8 text-center text-muted-foreground">Aucun ticket pour le moment</div>
                         ) : (
@@ -128,7 +137,7 @@ export default function TicketsPage() {
                                 {tickets.map((ticket) => (
                                     <div
                                         key={ticket._id}
-                                        className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50"
+                                        className="flex items-center gap-4 p-4 border rounded-lg transition-colors duration-150 hover:bg-muted/50 hover:border-border/80"
                                     >
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 mb-1 flex-wrap">

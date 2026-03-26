@@ -44,7 +44,7 @@ export default function PricingPage() {
 
           {/* Plan cards */}
           {PRICING_PLANS.map((plan) => (
-            <div key={plan.name} className="border-l border-r px-8 pb-10 text-center flex flex-col items-center">
+            <div key={plan.name} className="border-l border-r px-8 pb-10 text-center flex flex-col items-center hover:bg-muted/20 transition-colors duration-150">
               <h3 className="text-lg font-bold uppercase tracking-wider mb-3">{plan.name}</h3>
               <p className="text-sm text-muted-foreground mb-8 leading-relaxed h-10 flex items-center">{plan.description}</p>
               <div className="mb-8">
@@ -75,7 +75,7 @@ export default function PricingPage() {
 
             {/* Feature rows — label and values are in the SAME grid row */}
             {section.items.map((item) => (
-              <div key={item.name} className="grid grid-cols-3">
+              <div key={item.name} className="grid grid-cols-3 hover:bg-muted/30 transition-colors duration-100 rounded-sm">
                 <div className="pl-2 py-4 flex items-center gap-2">
                   <span className="text-sm">{item.name}</span>
                   <TooltipProvider delay={100}>
@@ -120,7 +120,7 @@ export default function PricingPage() {
 
         <div className="grid grid-cols-1 gap-8">
           {PRICING_PLANS.map((plan) => (
-            <div key={plan.name} className="border p-8">
+            <div key={plan.name} className="border p-8 hover:border-primary/40 hover:shadow-md transition-all duration-200">
               <h3 className="text-lg font-bold uppercase tracking-wider mb-2">{plan.name}</h3>
               <p className="text-sm text-muted-foreground mb-6">{plan.description}</p>
               <div className="mb-6">

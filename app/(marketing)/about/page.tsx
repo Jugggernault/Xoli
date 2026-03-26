@@ -60,7 +60,7 @@ const values = [
     icon: Shield,
     title: "Confiance & Sécurité",
     description:
-      "Données chiffrées, isolation multi-tenant stricte, conformité RGPD. La confiance de vos clients commence par la confiance dans notre infrastructure.",
+      "Données chiffrées, isolation multi-tenant stricte et sécurité de haut niveau. La confiance de vos clients commence par la confiance dans notre infrastructure.",
   },
   {
     icon: Globe,
@@ -122,7 +122,7 @@ const faqs = [
   },
   {
     q: "Mes données clients sont-elles sécurisées ?",
-    a: "Absolutement. Chaque tenant dispose d'un espace de données totalement isolé. Everything is encrypted at-rest (AES-256) and in-transit (TLS 1.2+). Xoli est conçu dans le respect des principes RGPD.",
+    a: "Absolument. Chaque tenant dispose d'un espace de données totalement isolé. Tout est chiffré au repos (AES-256) et en transit (TLS 1.2+).",
   },
   {
     q: "Puis-je connecter plusieurs numéros WhatsApp ?",
@@ -195,7 +195,7 @@ export default function AboutPage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="bg-background rounded-[1.5rem] p-8 flex flex-col justify-between aspect-square"
+                  className="bg-background rounded-[1.5rem] p-8 flex flex-col justify-between aspect-square hover:shadow-md transition-shadow duration-200"
                 >
                   <span className="text-4xl font-bold tracking-tight text-foreground">{stat.value}</span>
                   <span className="text-sm text-muted-foreground font-medium leading-tight">{stat.label}</span>
@@ -219,7 +219,7 @@ export default function AboutPage() {
           </div>
           <div className="grid md:grid-cols-2 gap-6">
             {values.map((v) => (
-              <div key={v.title} className="bg-card rounded-[2rem] p-8 md:p-10 flex gap-6">
+              <div key={v.title} className="bg-card rounded-[2rem] p-8 md:p-10 flex gap-6 hover:shadow-md transition-shadow duration-200">
                 <div className="shrink-0 size-12 rounded-full bg-primary/10 flex items-center justify-center">
                   <v.icon className="size-5 text-primary" />
                 </div>
@@ -234,7 +234,7 @@ export default function AboutPage() {
       </section>
 
       {/* ── Team ── */}
-      <section className="py-24 bg-background overflow-hidden">
+      {/* <section className="py-24 bg-background overflow-hidden">
         <div className="container px-4 md:px-6 max-w-6xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-medium tracking-tight text-foreground mb-16">
             Notre équipe
@@ -245,7 +245,7 @@ export default function AboutPage() {
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* ── FAQ ── */}
       <section id="faq" className="py-24">
@@ -260,7 +260,7 @@ export default function AboutPage() {
           </div>
           <div className="space-y-2">
             {faqs.map((faq, i) => (
-              <details key={i} className="group bg-card rounded-[1.5rem] overflow-hidden">
+              <details key={i} className="group bg-card rounded-[1.5rem] overflow-hidden hover:shadow-sm transition-shadow duration-200">
                 <summary className="flex items-center justify-between gap-4 px-8 py-6 cursor-pointer list-none select-none">
                   <span className="font-semibold text-foreground text-lg">{faq.q}</span>
                   <ChevronDown className="size-5 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />

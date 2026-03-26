@@ -1,11 +1,28 @@
+"use client";
+
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app/AppSidebar"
+import { authClient } from "@/lib/auth-client"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 
 export default function AppLayout({
     children,
 }: {
     children: React.ReactNode
 }) {
+    const { data: session, isPending } = authClient.useSession()
+    const router = useRouter()
+
+    useEffect(() => {
+        if (!isPending && !session) {
+            router.replace("/login")
+        }
+    }, [session, isPending, router])
+
+    if (isPending) return null
+    if (!session) return null
+
     return (
         <SidebarProvider>
             <div className="flex min-h-screen w-full bg-muted/30">

@@ -137,17 +137,17 @@ export function Navbar() {
                 <DropdownMenu open={userMenuOpen} onOpenChange={setUserMenuOpen}>
                   <DropdownMenuTrigger className="rounded-full outline-none">
                     <Avatar className="h-8 w-8 cursor-pointer hover:opacity-80 transition-opacity">
-                        <AvatarImage src={session.user.image || ""} alt={session.user.name || ""} />
-                        <AvatarFallback>{session.user.name?.charAt(0) || "U"}</AvatarFallback>
+                        <AvatarImage src={session.user?.image || ""} alt={session.user?.name || ""} />
+                        <AvatarFallback>{session.user?.name?.charAt(0) || "U"}</AvatarFallback>
                     </Avatar>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-56" align="end">
                     <DropdownMenuGroup>
                       <DropdownMenuLabel className="font-normal">
                         <div className="flex flex-col space-y-1">
-                          <p className="text-sm font-medium leading-none">{session.user.name}</p>
+                          <p className="text-sm font-medium leading-none">{session.user?.name}</p>
                           <p className="text-xs leading-none text-muted-foreground">
-                            {session.user.email}
+                            {session.user?.email}
                           </p>
                         </div>
                       </DropdownMenuLabel>
@@ -230,12 +230,12 @@ export function Navbar() {
                         <div className="flex flex-col gap-2">
                              <div className="flex items-center gap-3 mb-2 p-2 rounded-lg bg-muted/50">
                                 <Avatar className="h-10 w-10">
-                                    <AvatarImage src={session.user.image || ""} alt={session.user.name || ""} />
-                                    <AvatarFallback>{session.user.name?.charAt(0) || "U"}</AvatarFallback>
+                                    <AvatarImage src={session.user?.image || ""} alt={session.user?.name || ""} />
+                                    <AvatarFallback>{session.user?.name?.charAt(0) || "U"}</AvatarFallback>
                                 </Avatar>
                                 <div className="flex flex-col overflow-hidden">
-                                    <span className="font-medium truncate">{session.user.name}</span>
-                                    <span className="text-xs text-muted-foreground truncate">{session.user.email}</span>
+                                    <span className="font-medium truncate">{session.user?.name}</span>
+                                    <span className="text-xs text-muted-foreground truncate">{session.user?.email}</span>
                                 </div>
                             </div>
                             <Link href="/dashboard" className={cn(buttonVariants({ variant: "secondary" }), "w-full justify-start")}>

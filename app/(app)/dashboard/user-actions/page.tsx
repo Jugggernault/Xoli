@@ -15,6 +15,7 @@ import {
     Send, RefreshCw,
 } from "lucide-react"
 import { toast } from "sonner"
+import { CardSkeleton } from "@/components/ui/skeletons"
 
 type TabId = "pending" | "resolved" | "closed"
 
@@ -231,10 +232,10 @@ export default function UserActionsPage() {
                         <button
                             key={id}
                             onClick={() => setActiveTab(id)}
-                            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-all duration-150 ${
                                 activeTab === id
                                     ? "border-primary text-primary"
-                                    : "border-transparent text-muted-foreground hover:text-foreground"
+                                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/50"
                             }`}
                         >
                             <Icon className="w-3.5 h-3.5" />
@@ -250,9 +251,8 @@ export default function UserActionsPage() {
 
                 {/* Ticket grid */}
                 {!allTickets ? (
-                    <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        Chargement…
+                    <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                        {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} lines={3} />)}
                     </div>
                 ) : filtered.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-2">

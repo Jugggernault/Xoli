@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Search, Users, MessageSquare, RefreshCw, Phone } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const TAG_STYLES: Record<string, string> = {
     VIP: "bg-amber-100 text-amber-700",
@@ -61,29 +62,43 @@ export default function ContactsPage() {
             <div className="flex-1 p-6 space-y-5">
                 {/* Stats bar */}
                 <div className="grid gap-4 md:grid-cols-3">
-                    <div className="flex items-center gap-3 p-4 border rounded-lg bg-card">
-                        <Users className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <p className="text-2xl font-bold">{contacts?.length ?? "—"}</p>
-                            <p className="text-xs text-muted-foreground">Total Contacts</p>
+                    {contacts === undefined ? (
+                        Array.from({ length: 3 }).map((_, i) => (
+                            <div key={i} className="flex items-center gap-3 p-4 border rounded-lg bg-card">
+                                <Skeleton className="w-5 h-5 rounded-full shrink-0" />
+                                <div className="space-y-1.5">
+                                    <Skeleton className="h-7 w-12" />
+                                    <Skeleton className="h-3 w-20" />
+                                </div>
+                            </div>
+                        ))
+                    ) : (
+                        <>
+                        <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
+                            <Users className="w-5 h-5 text-muted-foreground" />
+                            <div>
+                                <p className="text-2xl font-bold">{contacts?.length ?? "—"}</p>
+                                <p className="text-xs text-muted-foreground">Total Contacts</p>
+                            </div>
                         </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 border rounded-lg bg-card">
-                        <MessageSquare className="w-5 h-5 text-green-500" />
-                        <div>
-                            <p className="text-2xl font-bold">{contacts?.filter((c) => c.optedIn).length ?? "—"}</p>
-                            <p className="text-xs text-muted-foreground">Opt-in actifs</p>
+                        <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
+                            <MessageSquare className="w-5 h-5 text-green-500" />
+                            <div>
+                                <p className="text-2xl font-bold">{contacts?.filter((c) => c.optedIn).length ?? "—"}</p>
+                                <p className="text-xs text-muted-foreground">Opt-in actifs</p>
+                            </div>
                         </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 border rounded-lg bg-card">
-                        <Phone className="w-5 h-5 text-blue-500" />
-                        <div>
-                            <p className="text-2xl font-bold">
-                                {contacts?.reduce((sum, c) => sum + (c.messageCount ?? 0), 0) ?? "—"}
-                            </p>
-                            <p className="text-xs text-muted-foreground">Messages total</p>
+                        <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
+                            <Phone className="w-5 h-5 text-blue-500" />
+                            <div>
+                                <p className="text-2xl font-bold">
+                                    {contacts?.reduce((sum, c) => sum + (c.messageCount ?? 0), 0) ?? "—"}
+                                </p>
+                                <p className="text-xs text-muted-foreground">Messages total</p>
+                            </div>
                         </div>
-                    </div>
+                        </>
+                    )}
                 </div>
 
                 {/* Search */}
@@ -109,9 +124,19 @@ export default function ContactsPage() {
                     </div>
 
                     {!contacts ? (
-                        <div className="flex items-center justify-center py-12 gap-2 text-muted-foreground">
-                            <RefreshCw className="w-4 h-4 animate-spin" />
-                            Chargement…
+                        <div className="divide-y">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                                <div key={i} className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 items-center">
+                                    <Skeleton className="w-9 h-9 rounded-full" />
+                                    <div className="space-y-1.5">
+                                        <Skeleton className="h-4 w-36" />
+                                        <Skeleton className="h-3 w-24" />
+                                    </div>
+                                    <Skeleton className="h-4 w-16 hidden md:block" />
+                                    <Skeleton className="h-4 w-8 hidden md:block" />
+                                    <Skeleton className="h-3 w-14" />
+                                </div>
+                            ))}
                         </div>
                     ) : filtered.length === 0 ? (
                         <div className="py-12 text-center text-muted-foreground text-sm">
@@ -121,7 +146,7 @@ export default function ContactsPage() {
                         filtered.map((contact) => (
                             <div
                                 key={contact._id}
-                                className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b hover:bg-muted/20 items-center"
+                                className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b transition-colors duration-150 hover:bg-muted/30 items-center"
                             >
                                 <Avatar className="w-9 h-9">
                                     <AvatarFallback className="text-xs bg-primary/10 text-primary">

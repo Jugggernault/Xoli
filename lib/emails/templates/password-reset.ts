@@ -44,7 +44,7 @@ export function passwordResetEmailHtml(data: PasswordResetEmailData): {
     <div class="warn-box">
       <p>
         Si vous n'êtes pas à l'origine de cette demande, contactez
-        <a href="mailto:support@xoli.co" style="color:#7a4f2a;">support@xoli.co</a>.
+        <a href="mailto:support@xoli.chat" style="color:#7a4f2a;">support@xoli.chat</a>.
       </p>
     </div>
   `;

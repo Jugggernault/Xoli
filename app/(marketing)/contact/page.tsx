@@ -53,17 +53,17 @@ export default function ContactPage() {
             </p>
             
             <div className="space-y-8">
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-4 p-3 -mx-3 rounded-xl transition-colors duration-150 hover:bg-muted/40">
                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                   <Mail className="size-5" />
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground">Email</h3>
-                  <p className="text-muted-foreground">contact@xoli.ai</p>
+                  <p className="text-muted-foreground">support@xoli.chat</p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-4 p-3 -mx-3 rounded-xl transition-colors duration-150 hover:bg-muted/40">
                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                   <MessageSquare className="size-5" />
                 </div>
@@ -73,7 +73,7 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-4 p-3 -mx-3 rounded-xl transition-colors duration-150 hover:bg-muted/40">
                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
                   <PhoneCall className="size-5" />
                 </div>

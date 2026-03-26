@@ -17,6 +17,7 @@ import {
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
+import { StatCardSkeleton, CardSkeleton } from "@/components/ui/skeletons"
 
 type BroadcastStatus = "completed" | "scheduled" | "draft" | "failed" | "running"
 
@@ -124,7 +125,9 @@ export default function BroadcastPage() {
             <div className="flex-1 p-6 space-y-6">
                 {/* Stats */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
+                    {broadcasts === undefined
+                        ? Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)
+                        : [
                         { label: "Campagnes envoyees", value: rows.filter(b => b.status === "completed").length, icon: Send, sub: `${rows.filter(b => b.status === "scheduled").length} planifiee(s)` },
                         { label: "Destinataires atteints", value: totalRecipients.toLocaleString(), icon: Users, sub: "Total cumulé" },
                         { label: "Taux de livraison", value: `${delivRate}%`, icon: CheckCircle2, sub: `${totalDelivered.toLocaleString()} livrés` },
@@ -132,7 +135,7 @@ export default function BroadcastPage() {
                     ].map((stat) => {
                         const Icon = stat.icon
                         return (
-                            <Card key={stat.label}>
+                            <Card key={stat.label} className="transition-shadow duration-200 hover:shadow-md">
                                 <CardContent className="p-4">
                                     <div className="flex items-center justify-between mb-2">
                                         <p className="text-xs text-muted-foreground font-medium">{stat.label}</p>
@@ -172,7 +175,11 @@ export default function BroadcastPage() {
 
                 {/* Campaigns list */}
                 <div className="space-y-3">
-                    {rows.map(b => {
+                    {broadcasts === undefined ? (
+                        Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} lines={3} />)
+                    ) : rows.length === 0 ? (
+                        <div className="py-12 text-center text-muted-foreground text-sm">Aucune campagne</div>
+                    ) : rows.map(b => {
                         const Status = statusConfig[b.status]
                         const StatusIcon = Status.icon
                         const delivRate = b.totalRecipients > 0 ? Math.round((b.deliveredCount / b.totalRecipients) * 100) : 0

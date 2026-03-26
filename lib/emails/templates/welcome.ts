@@ -42,7 +42,7 @@ export function welcomeEmailHtml(data: WelcomeEmailData): {
     <hr class="divider" />
 
     <p style="font-size:13px;">
-      Une question ? <a href="mailto:support@xoli.co">support@xoli.co</a>
+      Une question ? <a href="mailto:support@xoli.chat">support@xoli.chat</a>
     </p>
   `;
 

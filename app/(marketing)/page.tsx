@@ -1,4 +1,5 @@
-import HeroFeatures from "@/components/marketing/HeroFeatures"
+import Hero from "@/components/marketing/Hero"
+import Features from "@/components/marketing/Features"
 import Pricing from "@/components/marketing/Pricing"
 import Testimonials from "@/components/marketing/Testimonials"
 import SocialProof from "@/components/marketing/SocialProof"
@@ -8,11 +9,10 @@ import UseCases from "@/components/marketing/UseCases"
 export default function MarketingPage() {
     return (
         <>
-            <HeroFeatures />
-            <SocialProof />
+            <Hero />
+            <Features />
             <UseCases />
             <HowItWorks />
-            <Testimonials />
             <Pricing />
         </>
     )

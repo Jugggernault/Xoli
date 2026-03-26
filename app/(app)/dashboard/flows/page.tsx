@@ -11,6 +11,7 @@ import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function FlowsPage() {
     const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null)
@@ -96,7 +97,27 @@ export default function FlowsPage() {
                 </div>
 
                 <div className="flex gap-4 overflow-x-auto py-2 px-6 -mx-6 scrollbar-hide snap-x scroll-pl-6">
-                    {flowRows.map((flow) => (
+                    {flows === undefined
+                        ? Array.from({ length: 3 }).map((_, i) => (
+                            <div key={i} className="min-w-[320px] snap-start border rounded-xl p-4 space-y-3">
+                                <div className="flex justify-between">
+                                    <Skeleton className="h-5 w-14 rounded-full" />
+                                    <Skeleton className="h-5 w-16 rounded" />
+                                </div>
+                                <Skeleton className="h-5 w-48" />
+                                <Skeleton className="h-3 w-full" />
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Skeleton className="h-14 rounded-lg" />
+                                    <Skeleton className="h-14 rounded-lg" />
+                                </div>
+                                <div className="flex gap-2">
+                                    <Skeleton className="h-8 flex-1 rounded" />
+                                    <Skeleton className="h-8 w-8 rounded" />
+                                    <Skeleton className="h-8 w-8 rounded" />
+                                </div>
+                            </div>
+                        ))
+                        : flowRows.map((flow) => (
                         <Card
                             key={flow._id}
                             className={`min-w-[320px] snap-start cursor-pointer transition-all duration-200 border-border ${selectedFlow?._id === flow._id

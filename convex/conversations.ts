@@ -1,4 +1,6 @@
-import { query } from "./_generated/server";
+import { query, internalQuery, action } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -100,5 +102,121 @@ export const getContacts = query({
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
       .order("desc")
       .take(args.limit ?? 100);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getConversationsPaginated
+// Paginated list of all conversations for an org, sorted latest→oldest.
+// Uses the by_org_last_message index for efficient DESC ordering.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getConversationsPaginated = query({
+  args: {
+    orgId: v.id("org_profiles"),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    const result = await ctx.db
+      .query("conversations")
+      .withIndex("by_org_last_message", (q) => q.eq("orgId", args.orgId))
+      .order("desc")
+      .paginate(args.paginationOpts);
+
+    const enrichedPage = await Promise.all(
+      result.page.map(async (conv) => {
+        const contact = await ctx.db.get(conv.contactId);
+        return {
+          ...conv,
+          contactName: contact?.name ?? contact?.waId ?? "Inconnu",
+          contactPhone: contact?.displayPhone ?? contact?.waId ?? "",
+          contactWaId: contact?.waId ?? "",
+        };
+      })
+    );
+
+    return { ...result, page: enrichedPage };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getConversationForSend (internal)
+// Loads conversation + contact + whatsapp config for the sendHumanMessage action.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getConversationForSend = internalQuery({
+  args: { conversationId: v.id("conversations") },
+  handler: async (ctx, args) => {
+    const conv = await ctx.db.get(args.conversationId);
+    if (!conv) return null;
+    const [contact, waConfig] = await Promise.all([
+      ctx.db.get(conv.contactId),
+      ctx.db
+        .query("whatsapp_configs")
+        .withIndex("by_org", (q) => q.eq("orgId", conv.orgId))
+        .first(),
+    ]);
+    return { conv, contact, waConfig };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// sendHumanMessage
+// Sends a text message from the dashboard (human agent) via the WABA microservice.
+// Records the outbound message in the DB, updates the conversation preview.
+// ─────────────────────────────────────────────────────────────────────────────
+export const sendHumanMessage = action({
+  args: {
+    conversationId: v.id("conversations"),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const data = await ctx.runQuery(
+      internal.conversations.getConversationForSend,
+      { conversationId: args.conversationId }
+    );
+    if (!data || !data.contact || !data.waConfig) {
+      throw new Error("Conversation, contact ou configuration WhatsApp introuvable");
+    }
+    const { conv, contact, waConfig } = data;
+
+    const microserviceUrl = process.env.WABA_MICROSERVICE_URL;
+    if (!microserviceUrl) throw new Error("WABA_MICROSERVICE_URL not set");
+    const internalSecret = process.env.INTERNAL_SECRET;
+    if (!internalSecret) throw new Error("INTERNAL_SECRET not set");
+
+    const envelope = {
+      phone_id: waConfig.phoneId,
+      access_token: waConfig.accessToken,
+      message: {
+        type: "text",
+        to: contact.waId,
+        text: args.text,
+      },
+    };
+
+    const res = await fetch(`${microserviceUrl}/send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Internal-Secret": internalSecret,
+      },
+      body: JSON.stringify(envelope),
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      throw new Error(`Microservice error ${res.status}: ${body}`);
+    }
+
+    const json = await res.json() as { message_id?: string };
+    const waMessageId = json.message_id ?? `human-${Date.now()}`;
+
+    await ctx.runMutation(internal.agent.recordOutboundMessage, {
+      orgId: conv.orgId,
+      conversationId: conv._id,
+      contactId: conv.contactId,
+      waMessageId,
+      type: "text",
+      text: args.text,
+    });
   },
 });

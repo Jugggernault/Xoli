@@ -15,6 +15,7 @@ import { toast } from "sonner"
 import { Eye, EyeOff, CheckCircle2, AlertCircle, Rocket, Copy, Check } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type Tab = "profil" | "whatsapp" | "notifications"
 type ConfigMode = "manual" | "onboarding"
@@ -236,8 +237,8 @@ export default function CompanyPage() {
                         <button
                             key={id}
                             onClick={() => setActiveTab(id as Tab)}
-                            className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                                activeTab === id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+                            className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-all duration-150 ${
+                                activeTab === id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/50"
                             }`}
                         >
                             {label}
@@ -246,6 +247,22 @@ export default function CompanyPage() {
                 </div>
 
                 {activeTab === "profil" && (
+                    settings === undefined ? (
+                        <Card>
+                            <CardHeader>
+                                <Skeleton className="h-5 w-40" />
+                                <Skeleton className="h-4 w-72 mt-1" />
+                            </CardHeader>
+                            <CardContent className="grid gap-4 sm:grid-cols-2">
+                                {Array.from({ length: 6 }).map((_, i) => (
+                                    <div key={i} className={`space-y-1.5 ${i < 2 ? "sm:col-span-2" : ""}`}>
+                                        <Skeleton className="h-4 w-24" />
+                                        <Skeleton className="h-9 w-full" />
+                                    </div>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    ) : (
                     <Card>
                         <CardHeader>
                             <CardTitle>Profil entreprise</CardTitle>
@@ -287,6 +304,7 @@ export default function CompanyPage() {
                             </div>
                         </CardContent>
                     </Card>
+                    )
                 )}
 
                 {activeTab === "whatsapp" && (

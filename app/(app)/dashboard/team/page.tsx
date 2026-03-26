@@ -23,6 +23,7 @@ import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
+import { MemberRowSkeleton } from "@/components/ui/skeletons"
 
 const roleLabels: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
     owner: { label: "Propriétaire", variant: "default" },
@@ -124,14 +125,16 @@ export default function TeamPage() {
                 <Card>
                     <CardContent className="p-0">
                         <div className="divide-y">
-                            {filtered.map((member) => {
+                            {members === undefined
+                                ? Array.from({ length: 3 }).map((_, i) => <MemberRowSkeleton key={i} />)
+                                : filtered.map((member) => {
                                 const role = roleLabels[member.role]
                                 const initials = member.name !== "Invitation en attente"
                                     ? member.name.split(" ").map(n => n[0]).join("").toUpperCase()
                                     : "?"
                                 const isPending = member.status === "pending"
                                 return (
-                                        <div key={member._id} className="flex items-center gap-4 px-4 py-3.5 hover:bg-muted/20 transition-colors">
+                                        <div key={member._id} className="flex items-center gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-muted/30">
                                         {/* Avatar */}
                                         <Avatar className="size-9 shrink-0">
                                             <AvatarFallback className={isPending ? "text-muted-foreground bg-muted text-xs" : "text-xs"}>

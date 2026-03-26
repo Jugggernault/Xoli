@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Phone, CheckCircle, XCircle, Settings } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import Link from "next/link"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function WhatsAppPage() {
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
@@ -24,11 +25,21 @@ export default function WhatsAppPage() {
 
             <div className="flex-1 p-6 space-y-6">
                 {/* Connection Status */}
-                <Card>
+                <Card className="hover:shadow-sm transition-shadow">
                     <CardHeader>
                         <CardTitle>État de la connexion</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
+                        {settings === undefined ? (
+                            <div className="flex items-center gap-4 p-4 rounded-lg border">
+                                <Skeleton className="w-8 h-8 rounded-full" />
+                                <div className="flex-1 space-y-1.5">
+                                    <Skeleton className="h-4 w-32" />
+                                    <Skeleton className="h-3 w-48" />
+                                </div>
+                                <Skeleton className="h-8 w-28" />
+                            </div>
+                        ) : (
                         <div className={`flex items-center gap-4 p-4 rounded-lg border ${isConnected ? "bg-green-50 border-green-200" : "bg-yellow-50 border-yellow-200"}`}>
                             {isConnected ? <CheckCircle className="w-8 h-8 text-green-600" /> : <XCircle className="w-8 h-8 text-yellow-600" />}
                             <div className="flex-1">
@@ -40,6 +51,7 @@ export default function WhatsAppPage() {
                                 Configurer
                             </Button>
                         </div>
+                        )}
                     </CardContent>
                 </Card>
 

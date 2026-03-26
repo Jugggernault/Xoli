@@ -1,25 +1,25 @@
 "use client"
 
-import { useState } from "react"
-import { useMutation, useQuery } from "convex/react"
+import { useState, useEffect } from "react"
+import { useMutation, useQuery, useAction } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import {
     FileText, Plus, Search, Eye, Pencil, Trash2, Copy,
     CheckCircle2, Clock, XCircle, Smartphone, AlignLeft,
-    Hash, Type, ChevronRight, X, PauseCircle
+    Hash, Type, ChevronRight, X, PauseCircle, RefreshCw,
+    AlertCircle, Loader2
 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
+import { CardSkeleton } from "@/components/ui/skeletons"
 
 type TemplateCategory = "marketing" | "utility" | "authentication"
 type TemplateStatus = "draft" | "approved" | "pending" | "rejected" | "paused"
@@ -39,6 +39,10 @@ const statusConfig: Record<TemplateStatus, { label: string; icon: React.ElementT
 }
 
 const VARIABLE_RE = /\{\{(\d+)\}\}/g
+
+function extractVarIndices(text: string): number[] {
+    return [...new Set([...text.matchAll(/\{\{(\d+)\}\}/g)].map(m => parseInt(m[1], 10)))].sort((a, b) => a - b)
+}
 
 function WhatsAppPreview({ body, header, footer }: { body: string; header?: string; footer?: string }) {
     const styled = body.replace(/\*(.+?)\*/g, "<strong>$1</strong>").replace(/\{\{(\d+)\}\}/g, '<span class="bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 px-0.5 rounded text-xs font-mono">{{$1}}</span>')
@@ -77,12 +81,20 @@ export default function TemplatesPage() {
     const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
 
     // Builder state
+    const [editingTemplateId, setEditingTemplateId] = useState<Id<"templates"> | null>(null)
     const [tplName, setTplName] = useState("")
     const [tplCategory, setTplCategory] = useState<TemplateCategory>("utility")
     const [tplHeader, setTplHeader] = useState("")
     const [tplBody, setTplBody] = useState("")
     const [tplFooter, setTplFooter] = useState("")
     const [tplLanguage, setTplLanguage] = useState("fr")
+    const [tplBodySamples, setTplBodySamples] = useState<string[]>([])
+    const [tplHeaderSamples, setTplHeaderSamples] = useState<string[]>([])
+
+    // Async operation state
+    const [submitting, setSubmitting] = useState(false)
+    const [syncingIds, setSyncingIds] = useState<Set<string>>(new Set())
+    const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set())
 
     const templates = useQuery(
         api.templates.listTemplates,
@@ -96,7 +108,21 @@ export default function TemplatesPage() {
             : "skip"
     )
     const createTemplate = useMutation(api.templates.createTemplate)
-    const deleteTemplate = useMutation(api.templates.deleteTemplate)
+    const updateTemplate = useMutation(api.templates.updateTemplate)
+    const submitTemplate = useAction(api.templates.submitTemplate)
+    const submitExistingTemplate = useAction(api.templates.submitExistingTemplate)
+    const syncTemplate = useAction(api.templates.syncTemplate)
+    const deleteTemplate = useAction(api.templates.deleteTemplate)
+
+    useEffect(() => {
+        const indices = extractVarIndices(tplBody)
+        setTplBodySamples(prev => indices.map((_, i) => prev[i] ?? ""))
+    }, [tplBody])
+
+    useEffect(() => {
+        const indices = extractVarIndices(tplHeader)
+        setTplHeaderSamples(prev => indices.map((_, i) => prev[i] ?? ""))
+    }, [tplHeader])
 
     const normalizedTemplates = (templates ?? []).map((tpl) => ({
         ...tpl,
@@ -105,39 +131,132 @@ export default function TemplatesPage() {
 
     const selectedTemplate = normalizedTemplates.find((tpl) => tpl._id === selectedTemplateId) ?? null
 
-    async function handleCreateTemplate(submitForApproval: boolean) {
+    function resetBuilder() {
+        setTplName(""); setTplHeader(""); setTplBody(""); setTplFooter("")
+        setTplCategory("utility"); setTplLanguage("fr")
+        setTplBodySamples([]); setTplHeaderSamples([])
+        setEditingTemplateId(null)
+        setShowBuilder(false)
+    }
+
+    function openNewBuilder() {
+        resetBuilder()
+        setShowBuilder(true)
+    }
+
+    function openBuilderForEdit(id: Id<"templates">) {
+        const tpl = normalizedTemplates.find(t => t._id === id)
+        if (!tpl) return
+        let parsed: { header?: string | null; body?: string; footer?: string | null } = {}
+        try { parsed = JSON.parse(tpl.componentsJson) } catch { /* keep defaults */ }
+        setTplName(tpl.name)
+        setTplCategory(tpl.category)
+        setTplHeader(parsed.header || "")
+        setTplBody(parsed.body || tpl.bodyText)
+        setTplFooter(parsed.footer || "")
+        setTplLanguage(tpl.language)
+        setEditingTemplateId(id)
+        setSelectedTemplateId(null)
+        setShowBuilder(true)
+    }
+
+    async function handleSaveDraft() {
         if (!orgProfile?._id || !session?.user?.id || !tplName || !tplBody) return
         try {
-            const id = await createTemplate({
-                orgId: orgProfile._id,
-                name: tplName,
-                language: tplLanguage,
-                category: tplCategory,
-                header: tplHeader || undefined,
-                bodyText: tplBody,
-                footer: tplFooter || undefined,
-                createdByBetterAuthUserId: session.user.id,
-                submitForApproval,
-            })
-            setShowBuilder(false)
-            setSelectedTemplateId(id)
-            setTplName("")
-            setTplHeader("")
-            setTplBody("")
-            setTplFooter("")
-            toast.success(submitForApproval ? "Modele soumis" : "Modele enregistre en brouillon")
+            if (editingTemplateId) {
+                await updateTemplate({
+                    templateId: editingTemplateId,
+                    name: tplName,
+                    language: tplLanguage,
+                    category: tplCategory,
+                    header: tplHeader || undefined,
+                    bodyText: tplBody,
+                    footer: tplFooter || undefined,
+                })
+                toast.success("Brouillon mis à jour")
+            } else {
+                const id = await createTemplate({
+                    orgId: orgProfile._id,
+                    name: tplName,
+                    language: tplLanguage,
+                    category: tplCategory,
+                    header: tplHeader || undefined,
+                    bodyText: tplBody,
+                    footer: tplFooter || undefined,
+                    createdByBetterAuthUserId: session.user.id,
+                })
+                setSelectedTemplateId(id)
+                toast.success("Brouillon enregistré")
+            }
+            resetBuilder()
         } catch {
-            toast.error("Impossible de creer le modele")
+            toast.error("Impossible d'enregistrer le brouillon")
+        }
+    }
+
+    async function handleSubmit() {
+        if (!orgProfile?._id || !session?.user?.id || !tplName || !tplBody) return
+        setSubmitting(true)
+        try {
+            if (editingTemplateId) {
+                await submitExistingTemplate({
+                    templateId: editingTemplateId,
+                    name: tplName,
+                    language: tplLanguage,
+                    category: tplCategory,
+                    header: tplHeader || undefined,
+                    bodyText: tplBody,
+                    footer: tplFooter || undefined,
+                    headerSamples: tplHeaderSamples.some(Boolean) ? tplHeaderSamples : undefined,
+                    bodySamples: tplBodySamples.some(Boolean) ? tplBodySamples : undefined,
+                })
+                setSelectedTemplateId(editingTemplateId)
+            } else {
+                const id = await submitTemplate({
+                    orgId: orgProfile._id,
+                    name: tplName,
+                    language: tplLanguage,
+                    category: tplCategory,
+                    header: tplHeader || undefined,
+                    bodyText: tplBody,
+                    footer: tplFooter || undefined,
+                    createdByBetterAuthUserId: session.user.id,
+                    headerSamples: tplHeaderSamples.some(Boolean) ? tplHeaderSamples : undefined,
+                    bodySamples: tplBodySamples.some(Boolean) ? tplBodySamples : undefined,
+                })
+                setSelectedTemplateId(id)
+            }
+            toast.success("Modèle soumis pour approbation Meta")
+            resetBuilder()
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Erreur lors de la soumission")
+        } finally {
+            setSubmitting(false)
+        }
+    }
+
+    async function handleSync(templateId: Id<"templates">) {
+        setSyncingIds(prev => new Set([...prev, templateId]))
+        try {
+            await syncTemplate({ templateId })
+            toast.success("Statut synchronisé")
+        } catch {
+            toast.error("Impossible de synchroniser")
+        } finally {
+            setSyncingIds(prev => { const s = new Set(prev); s.delete(templateId); return s })
         }
     }
 
     async function handleDeleteTemplate(templateId: Id<"templates">) {
+        setDeletingIds(prev => new Set([...prev, templateId]))
         try {
             await deleteTemplate({ templateId })
             if (selectedTemplateId === templateId) setSelectedTemplateId(null)
-            toast.success("Modele supprime")
+            toast.success("Modèle supprimé")
         } catch {
-            toast.error("Impossible de supprimer le modele")
+            toast.error("Impossible de supprimer le modèle")
+        } finally {
+            setDeletingIds(prev => { const s = new Set(prev); s.delete(templateId); return s })
         }
     }
 
@@ -178,7 +297,7 @@ export default function TemplatesPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <Button onClick={() => { setShowBuilder(true); setSelectedTemplateId(null) }}>
+                    <Button onClick={openNewBuilder}>
                         <Plus className="w-4 h-4 mr-2" />
                         Nouveau modèle
                     </Button>
@@ -186,24 +305,31 @@ export default function TemplatesPage() {
 
                 {/* Stats row */}
                 <div className="grid grid-cols-3 gap-3">
-                        {[
-                            { label: "Approuves", count: normalizedTemplates.filter(t => t.status === "approved").length, color: "text-green-600" },
+                    {templates === undefined
+                        ? Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} lines={1} />)
+                        : [
+                            { label: "Approuvés", count: normalizedTemplates.filter(t => t.status === "approved").length, color: "text-green-600" },
                             { label: "En attente", count: normalizedTemplates.filter(t => t.status === "pending").length, color: "text-yellow-600" },
-                            { label: "Rejetes", count: normalizedTemplates.filter(t => t.status === "rejected").length, color: "text-red-600" },
-                    ].map(s => (
-                        <Card key={s.label} className="p-4">
-                            <p className={`text-2xl font-bold ${s.color}`}>{s.count}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{s.label}</p>
-                        </Card>
-                    ))}
+                            { label: "Rejetés", count: normalizedTemplates.filter(t => t.status === "rejected").length, color: "text-red-600" },
+                        ].map(s => (
+                            <Card key={s.label} className="p-4 hover:shadow-sm transition-shadow">
+                                <p className={`text-2xl font-bold ${s.color}`}>{s.count}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">{s.label}</p>
+                            </Card>
+                        ))
+                    }
                 </div>
 
                 {/* Template list */}
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {normalizedTemplates.map((tpl) => {
+                    {templates === undefined
+                        ? Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} lines={4} />)
+                        : normalizedTemplates.map((tpl) => {
                         const cat = categoryLabels[tpl.category]
                         const status = statusConfig[tpl.status as TemplateStatus]
                         const StatusIcon = status.icon
+                        const isDeleting = deletingIds.has(tpl._id)
+                        const isSyncing = syncingIds.has(tpl._id)
                         return (
                             <Card key={tpl._id} className="flex flex-col hover:shadow-md transition-shadow">
                                 <CardHeader className="pb-3">
@@ -216,11 +342,16 @@ export default function TemplatesPage() {
                                             <Button variant="ghost" size="icon" className="size-7" onClick={() => { setSelectedTemplateId(tpl._id); setShowBuilder(false) }}>
                                                 <Eye className="w-3.5 h-3.5" />
                                             </Button>
-                                            <Button variant="ghost" size="icon" className="size-7">
-                                                <Copy className="w-3.5 h-3.5" />
+                                            {(tpl.status === "pending" || tpl.status === "approved") && (
+                                                <Button variant="ghost" size="icon" className="size-7" disabled={isSyncing} onClick={() => void handleSync(tpl._id)}>
+                                                    {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                                                </Button>
+                                            )}
+                                            <Button variant="ghost" size="icon" className="size-7" disabled={tpl.status !== "draft"} onClick={() => tpl.status === "draft" && openBuilderForEdit(tpl._id)}>
+                                                <Pencil className="w-3.5 h-3.5" />
                                             </Button>
-                                            <Button variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" onClick={() => void handleDeleteTemplate(tpl._id)}>
-                                                <Trash2 className="w-3.5 h-3.5" />
+                                            <Button variant="ghost" size="icon" className="size-7 text-destructive hover:text-destructive" disabled={isDeleting} onClick={() => void handleDeleteTemplate(tpl._id)}>
+                                                {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                                             </Button>
                                         </div>
                                     </div>
@@ -234,6 +365,12 @@ export default function TemplatesPage() {
                                 </CardHeader>
                                 <CardContent className="pt-0 flex-1 flex flex-col gap-3">
                                     <p className="text-sm text-muted-foreground line-clamp-3 flex-1">{tpl.bodyText}</p>
+                                    {tpl.rejectionReason && (
+                                        <div className="flex items-start gap-1.5 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-md">
+                                            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                                            <span className="line-clamp-2">{tpl.rejectionReason}</span>
+                                        </div>
+                                    )}
                                     <div className="flex items-center justify-between text-xs text-muted-foreground border-t pt-3">
                                         <span className="flex items-center gap-1"><Hash className="w-3 h-3" />{[...tpl.bodyText.matchAll(VARIABLE_RE)].length} variable(s)</span>
                                         <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => { setSelectedTemplateId(tpl._id); setShowBuilder(false) }}>
@@ -259,6 +396,15 @@ export default function TemplatesPage() {
                             <Button variant="ghost" size="icon" onClick={() => setSelectedTemplateId(null)}><X className="w-4 h-4" /></Button>
                         </div>
                         <div className="p-4 space-y-4">
+                            {selectedTemplate.rejectionReason && (
+                                <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+                                    <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" />
+                                    <div>
+                                        <p className="text-xs font-medium text-red-600">Motif de rejet</p>
+                                        <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">{selectedTemplate.rejectionReason}</p>
+                                    </div>
+                                </div>
+                            )}
                             <WhatsAppPreview body={selectedTemplate.bodyText} />
                             <div className="space-y-2">
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Corps du message</p>
@@ -267,10 +413,12 @@ export default function TemplatesPage() {
                         </div>
                         <div className="flex gap-2 p-4 border-t">
                             <Button variant="outline" className="flex-1" onClick={() => setSelectedTemplateId(null)}>Fermer</Button>
-                            <Button className="flex-1">
-                                <Pencil className="w-3.5 h-3.5 mr-2" />
-                                Modifier
-                            </Button>
+                            {selectedTemplate.status === "draft" && (
+                                <Button className="flex-1" onClick={() => openBuilderForEdit(selectedTemplate._id)}>
+                                    <Pencil className="w-3.5 h-3.5 mr-2" />
+                                    Modifier
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -278,14 +426,14 @@ export default function TemplatesPage() {
 
             {/* Template Builder Drawer */}
             {showBuilder && (
-                <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowBuilder(false)}>
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={resetBuilder}>
                     <div className="bg-background rounded-t-xl sm:rounded-xl shadow-xl w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-background z-10">
                             <div>
-                                <p className="font-semibold">Nouveau modèle de message</p>
-                                <p className="text-xs text-muted-foreground">Soumis pour approbation Meta après création</p>
+                                <p className="font-semibold">{editingTemplateId ? "Modifier le brouillon" : "Nouveau modèle de message"}</p>
+                                <p className="text-xs text-muted-foreground">{editingTemplateId ? "Mettez à jour votre brouillon avant de le soumettre" : "Enregistrez en brouillon ou soumettez directement à Meta"}</p>
                             </div>
-                            <Button variant="ghost" size="icon" onClick={() => setShowBuilder(false)}><X className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={resetBuilder}><X className="w-4 h-4" /></Button>
                         </div>
 
                         <div className="grid sm:grid-cols-2 gap-0 divide-x">
@@ -349,6 +497,38 @@ export default function TemplatesPage() {
                                         </SelectContent>
                                     </Select>
                                 </div>
+
+                                {(tplBodySamples.length > 0 || tplHeaderSamples.length > 0) && (
+                                    <div className="space-y-2 pt-1 border-t">
+                                        <Label className="flex items-center gap-1.5 text-xs pt-2">
+                                            <Hash className="w-3.5 h-3.5" /> Exemples de variables <span className="text-muted-foreground font-normal">(requis par Meta)</span>
+                                        </Label>
+                                        <div className="space-y-2">
+                                            {tplHeaderSamples.map((val, i) => (
+                                                <div key={`h${i}`} className="flex items-center gap-2">
+                                                    <span className="text-xs font-mono text-muted-foreground w-20 shrink-0">En-tête {`{{${i + 1}}}`}</span>
+                                                    <Input
+                                                        placeholder="Valeur exemple"
+                                                        value={val}
+                                                        onChange={e => setTplHeaderSamples(prev => { const arr = [...prev]; arr[i] = e.target.value; return arr })}
+                                                        className="h-7 text-xs"
+                                                    />
+                                                </div>
+                                            ))}
+                                            {tplBodySamples.map((val, i) => (
+                                                <div key={`b${i}`} className="flex items-center gap-2">
+                                                    <span className="text-xs font-mono text-muted-foreground w-20 shrink-0">Corps {`{{${i + 1}}}`}</span>
+                                                    <Input
+                                                        placeholder="Valeur exemple"
+                                                        value={val}
+                                                        onChange={e => setTplBodySamples(prev => { const arr = [...prev]; arr[i] = e.target.value; return arr })}
+                                                        className="h-7 text-xs"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Preview */}
@@ -371,11 +551,12 @@ export default function TemplatesPage() {
                         </div>
 
                         <div className="flex gap-2 p-4 border-t sticky bottom-0 bg-background">
-                            <Button variant="outline" className="flex-1" onClick={() => setShowBuilder(false)}>Annuler</Button>
-                            <Button className="flex-1" disabled={!tplName || !tplBody} onClick={() => void handleCreateTemplate(false)}>
+                            <Button variant="outline" className="flex-1" onClick={resetBuilder}>Annuler</Button>
+                            <Button variant="secondary" className="flex-1" disabled={!tplName || !tplBody} onClick={() => void handleSaveDraft()}>
                                 Sauvegarder brouillon
                             </Button>
-                            <Button className="flex-1" disabled={!tplName || !tplBody} onClick={() => void handleCreateTemplate(true)}>
+                            <Button className="flex-1" disabled={!tplName || !tplBody || submitting} onClick={() => void handleSubmit()}>
+                                {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                                 Soumettre pour approbation
                             </Button>
                         </div>

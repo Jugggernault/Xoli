@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function PaymentsPage() {
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
@@ -69,6 +70,25 @@ export default function PaymentsPage() {
             <div className="flex-1 p-6 space-y-6">
                 {/* Subscription Card */}
                 <div className="grid gap-6 md:grid-cols-2">
+                    {overview === undefined ? (
+                        <>
+                            <div className="border rounded-xl p-6 space-y-4">
+                                <Skeleton className="h-6 w-40" />
+                                <Skeleton className="h-10 w-24" />
+                                <Skeleton className="h-4 w-56" />
+                                <div className="flex gap-2">
+                                    <Skeleton className="h-9 w-28" />
+                                    <Skeleton className="h-9 w-20" />
+                                </div>
+                            </div>
+                            <div className="border rounded-xl p-6 space-y-4">
+                                <Skeleton className="h-6 w-40" />
+                                <Skeleton className="h-14 w-full rounded-lg" />
+                                <Skeleton className="h-9 w-full" />
+                            </div>
+                        </>
+                    ) : (
+                        <>
                     <Card className="border-primary/20 bg-primary/5">
                         <CardHeader>
                             <CardTitle className="text-lg">Plan Actuel : {overview?.plan ?? "Pro"}</CardTitle>
@@ -115,6 +135,8 @@ export default function PaymentsPage() {
                             </Button>
                         </CardContent>
                     </Card>
+                    </>
+                    )}
                 </div>
 
                 {/* Billing History */}
@@ -125,7 +147,7 @@ export default function PaymentsPage() {
                     <CardContent>
                         <div className="space-y-4">
                             {(overview?.invoices ?? []).map((tx) => (
-                                <div key={tx._id} className="flex items-center gap-4 p-4 border rounded-lg">
+                                <div key={tx._id} className="flex items-center gap-4 p-4 border rounded-lg transition-colors duration-150 hover:bg-muted/30">
                                     <div className="p-2 bg-green-100 rounded-full">
                                         <DollarSign className="w-4 h-4 text-green-700" />
                                     </div>

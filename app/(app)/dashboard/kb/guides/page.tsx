@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
+import { DocRowSkeleton } from "@/components/ui/skeletons"
 
 function StatusBadge({ status }: { status: string }) {
     if (status === "indexed") {
@@ -135,13 +136,19 @@ export default function GuidesPage() {
                 </div>
 
                 {/* Document list */}
-                {allDocs.length > 0 && (
+                {docs === undefined ? (
+                    <Card>
+                        <CardContent className="pt-4 space-y-2">
+                            {Array.from({ length: 3 }).map((_, i) => <DocRowSkeleton key={i} />)}
+                        </CardContent>
+                    </Card>
+                ) : allDocs.length > 0 && (
                     <Card>
                         <CardContent className="pt-4 space-y-2">
                             {allDocs.map((doc) => (
                                 <div
                                     key={doc._id}
-                                    className="flex items-center gap-3 p-3 rounded-lg border bg-card"
+                                    className="flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors duration-150 hover:bg-muted/30"
                                 >
                                     <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
                                     <div className="flex-1 min-w-0">

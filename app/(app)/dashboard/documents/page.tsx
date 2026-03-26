@@ -11,6 +11,7 @@ import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
+import { DocRowSkeleton } from "@/components/ui/skeletons"
 
 const ACCEPTED = [
     "application/pdf",
@@ -121,8 +122,10 @@ export default function DocumentsPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
-                            {documents.map((doc, i) => (
-                                <div key={doc._id} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50">
+                            {(guides === undefined || resources === undefined)
+                                ? Array.from({ length: 3 }).map((_, i) => <DocRowSkeleton key={i} />)
+                                : documents.map((doc, i) => (
+                                <div key={doc._id} className="flex items-center gap-4 p-4 border rounded-lg transition-colors duration-150 hover:bg-muted/40">
                                     <FileText className="w-8 h-8 text-primary" />
                                     <div className="flex-1">
                                         <h4 className="font-medium">{doc.name}</h4>
@@ -143,7 +146,7 @@ export default function DocumentsPage() {
                                     </div>
                                 </div>
                             ))}
-                            {documents.length === 0 && (
+                            {guides !== undefined && resources !== undefined && documents.length === 0 && (
                                 <div className="text-sm text-muted-foreground">Aucun document disponible.</div>
                             )}
                         </div>

@@ -122,6 +122,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_org_status", ["orgId", "status", "lastMessageAt"])
+    .index("by_org_last_message", ["orgId", "lastMessageAt"])
     .index("by_contact", ["contactId"])
     .index("by_org_agent", ["orgId", "assignedAgentId"]),
 

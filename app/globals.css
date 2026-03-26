@@ -126,6 +126,61 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* ── Interaction: pointer cursor on all clickable elements ── */
+  button:not(:disabled),
+  a,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"],
+  [data-slot="button"]:not(:disabled),
+  [data-slot="select-trigger"],
+  [data-slot="dialog-close"],
+  label[for],
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"],
+  input[type="file"],
+  summary {
+    cursor: pointer;
+  }
+
+  /* ── Interaction: subtle press feedback on buttons ── */
+  button:not(:disabled):active,
+  [data-slot="button"]:not(:disabled):active {
+    transform: scale(0.97);
+    transition: transform 75ms ease;
+  }
+
+  /* ── Interaction: smooth link transitions ── */
+  a {
+    transition: color 150ms ease, opacity 150ms ease;
+  }
+
+  /* ── Interaction: smooth focus transitions ── */
+  :focus-visible {
+    transition: outline-offset 75ms ease;
+  }
+}
+
+@layer utilities {
+  /* Lift effect for clickable cards */
+  .card-hover {
+    transition: box-shadow 200ms ease, transform 200ms ease, background-color 200ms ease;
+  }
+  .card-hover:hover {
+    box-shadow: 0 4px 24px -4px rgb(0 0 0 / 0.08), 0 1px 6px -1px rgb(0 0 0 / 0.06);
+    transform: translateY(-1px);
+  }
+  .card-hover:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px -1px rgb(0 0 0 / 0.05);
+  }
 }
 
 @layer utilities {
