@@ -15,11 +15,13 @@ import {
     MessageSquare, AlertCircle, Radio
 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
+import type { Doc } from "@/convex/_generated/dataModel"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import { StatCardSkeleton, CardSkeleton } from "@/components/ui/skeletons"
 
 type BroadcastStatus = "completed" | "scheduled" | "draft" | "failed" | "running"
+type BroadcastRow = Doc<"broadcasts"> & { templateName?: string }
 
 const statusConfig: Record<BroadcastStatus, { label: string; icon: React.ElementType; className: string }> = {
     completed: { label: "Envoyee", icon: CheckCircle2, className: "text-green-600" },
@@ -78,13 +80,13 @@ export default function BroadcastPage() {
     )
     const createBroadcast = useMutation(api.broadcasts.createBroadcast)
 
-    const templateOptions = (templates ?? []).map((tpl) => tpl.name)
+    const templateOptions: string[] = (templates ?? []).map((tpl: { name: string }) => tpl.name)
 
     async function handleCreateCampaign(saveAsDraft: boolean) {
         if (!orgProfile?._id || !session?.user?.id || !form.name || !form.template || !form.audience) return
 
         try {
-            const template = (templates ?? []).find((tpl) => tpl.name === form.template)
+            const template = (templates ?? []).find((tpl: { name: string }) => tpl.name === form.template)
             if (!template) {
                 toast.error("Modele invalide")
                 return
@@ -110,7 +112,7 @@ export default function BroadcastPage() {
         }
     }
 
-    const rows = broadcasts ?? []
+    const rows: BroadcastRow[] = (broadcasts ?? []) as BroadcastRow[]
 
     const totalRecipients = rows.filter(b => b.status === "completed").reduce((acc, b) => acc + b.totalRecipients, 0)
     const totalDelivered = rows.filter(b => b.status === "completed").reduce((acc, b) => acc + b.deliveredCount, 0)
@@ -180,7 +182,7 @@ export default function BroadcastPage() {
                     ) : rows.length === 0 ? (
                         <div className="py-12 text-center text-muted-foreground text-sm">Aucune campagne</div>
                     ) : rows.map(b => {
-                        const Status = statusConfig[b.status]
+                        const Status = statusConfig[b.status as BroadcastStatus]
                         const StatusIcon = Status.icon
                         const delivRate = b.totalRecipients > 0 ? Math.round((b.deliveredCount / b.totalRecipients) * 100) : 0
                         const readRate = b.deliveredCount > 0 ? Math.round((b.readCount / b.deliveredCount) * 100) : 0

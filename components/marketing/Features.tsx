@@ -65,7 +65,7 @@ export default function Features() {
                         {/* Left Column (Stacked Cards) */}
                         <div className="flex flex-col gap-6 items-end">
                             {/* Mockup 1: Top Left Card (Landscape) */}
-                            <div className="w-[340px] h-[210px] bg-white dark:bg-slate-950 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-100 dark:border-slate-800 flex flex-col overflow-hidden">
+                            <div className="w-85 h-52.5 bg-white dark:bg-slate-950 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-100 dark:border-slate-800 flex flex-col overflow-hidden">
                                 <div className="border-b border-slate-100 dark:border-slate-800 p-4 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                                     <div className="flex items-center gap-2">
                                         <div className="p-1.5 bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 rounded-lg">
@@ -110,7 +110,7 @@ export default function Features() {
                             </div>
 
                             {/* Mockup 2: Bottom Left Card (Portrait) */}
-                            <div className="w-[280px] h-[390px] bg-white dark:bg-slate-950 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-100 dark:border-slate-800 flex flex-col overflow-hidden">
+                            <div className="w-70 h-97.5 bg-white dark:bg-slate-950 rounded-2xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.08)] border border-slate-100 dark:border-slate-800 flex flex-col overflow-hidden">
                                 <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
                                     <div className="flex items-center gap-2">
                                         <Send className="w-4 h-4 text-emerald-600 dark:text-emerald-500" />
@@ -160,7 +160,7 @@ export default function Features() {
                         </div>
 
                         {/* Mockup 3: Main Phone Right */}
-                        <div className="w-[290px] h-[624px] bg-transparent rounded-[40px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.12)] flex flex-col items-center justify-center relative overflow-hidden">
+                        <div className="w-72.5 h-156 bg-transparent rounded-[40px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.12)] flex flex-col items-center justify-center relative overflow-hidden">
                             {/* Content Area (Screenshot) */}
                             <div className="w-full h-full relative">
                                 <Image

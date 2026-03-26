@@ -16,7 +16,7 @@ function isConnRefused(e: unknown): boolean {
 
 export async function GET(req: NextRequest, ctx: unknown) {
   try {
-    return await _GET(req, ctx);
+    return await _GET(req);
   } catch (e) {
     if (isConnRefused(e) && new URL(req.url).pathname.includes("get-session")) {
       return NextResponse.json({ session: null, user: null });
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, ctx: unknown) {
 
 export async function POST(req: NextRequest, ctx: unknown) {
   try {
-    return await _POST(req, ctx);
+    return await _POST(req);
   } catch (e) {
     if (isConnRefused(e)) {
       return NextResponse.json({ error: "Service unavailable" }, { status: 503 });

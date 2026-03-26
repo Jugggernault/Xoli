@@ -8,6 +8,7 @@ import {
 } from "./_generated/server";
 import { internal, api } from "./_generated/api";
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 
 const META_GRAPH_VERSION = "v22.0";
 
@@ -503,8 +504,8 @@ export const submitTemplate = action({
     bodySamples: v.optional(v.array(v.string())),
   },
   returns: v.id("templates"),
-  handler: async (ctx, args) => {
-    const templateId = await ctx.runMutation(api.templates.createTemplate, {
+  handler: async (ctx, args): Promise<Id<"templates">> => {
+    const templateId: Id<"templates"> = await ctx.runMutation(api.templates.createTemplate, {
       orgId: args.orgId,
       name: args.name,
       language: args.language,
