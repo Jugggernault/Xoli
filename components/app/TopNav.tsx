@@ -1,6 +1,7 @@
 "use client"
 
-import { Bell, Search } from "lucide-react"
+import { SearchIcon } from "@/components/ui/search"
+import { BellIcon } from "@/components/ui/bell"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 
@@ -21,7 +22,7 @@ export function TopNav({ title, subtitle }: TopNavProps) {
                 <div className="flex items-center gap-4">
                     {/* Search */}
                     <div className="relative hidden md:block">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Rechercher..."
                             className="pl-9 w-64"
@@ -30,7 +31,7 @@ export function TopNav({ title, subtitle }: TopNavProps) {
 
                     {/* Notifications */}
                     <Button variant="ghost" size="icon">
-                        <Bell className="w-5 h-5" />
+                        <BellIcon size={20} />
                     </Button>
 
                     {/* User dropdown would go here */}

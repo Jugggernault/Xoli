@@ -5,7 +5,10 @@ import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { FileText, Upload, Search, MoreVertical } from "lucide-react"
+import { MoreVertical } from "lucide-react"
+import { FileTextIcon } from "@/components/ui/file-text"
+import { UploadIcon } from "@/components/ui/upload"
+import { SearchIcon } from "@/components/ui/search"
 import { Input } from "@/components/ui/input"
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
@@ -99,7 +102,7 @@ export default function DocumentsPage() {
                             className="border-2 border-dashed rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer"
                             onClick={() => inputRef.current?.click()}
                         >
-                            <Upload className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
+                            <UploadIcon size={48} className="mx-auto text-muted-foreground mb-4" />
                             <h3 className="font-semibold mb-2">Glissez et déposez des fichiers ici</h3>
                             <p className="text-sm text-muted-foreground mb-4">
                                 ou cliquez pour parcourir (PDF, DOCX, TXT, CSV, images)
@@ -115,7 +118,7 @@ export default function DocumentsPage() {
                         <CardTitle>Documents Téléchargés</CardTitle>
                         <div className="flex items-center gap-2">
                             <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                                <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                                 <Input placeholder="Rechercher..." className="pl-9 w-64" value={search} onChange={(e) => setSearch(e.target.value)} />
                             </div>
                         </div>
@@ -126,7 +129,7 @@ export default function DocumentsPage() {
                                 ? Array.from({ length: 3 }).map((_, i) => <DocRowSkeleton key={i} />)
                                 : documents.map((doc, i) => (
                                 <div key={doc._id} className="flex items-center gap-4 p-4 border rounded-lg transition-colors duration-150 hover:bg-muted/40">
-                                    <FileText className="w-8 h-8 text-primary" />
+                                    <FileTextIcon size={32} className="text-primary" />
                                     <div className="flex-1">
                                         <h4 className="font-medium">{doc.name}</h4>
                                         <p className="text-sm text-muted-foreground">

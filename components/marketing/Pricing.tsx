@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { CheckIcon } from "@/components/ui/check"
 import { Button } from "@/components/ui/button"
 
 export default function Pricing() {
@@ -35,7 +35,7 @@ export default function Pricing() {
                             "Modèles standards"
                         ].map((item) => (
                             <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground justify-center">
-                                <Check className="size-4 shrink-0 text-foreground" />
+                                <CheckIcon size={16} className="shrink-0 text-foreground" />
                                 {item}
                             </li>
                         ))}
@@ -65,7 +65,7 @@ export default function Pricing() {
                             "Support prioritaire"
                         ].map((item) => (
                            <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground justify-center">
-                                <Check className="size-4 shrink-0 text-foreground" />
+                                <CheckIcon size={16} className="shrink-0 text-foreground" />
                                 {item}
                             </li>
                         ))}

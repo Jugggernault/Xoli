@@ -4,7 +4,8 @@ import { useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Phone, CheckCircle, XCircle, Settings } from "lucide-react"
+import { Phone, CheckCircle, XCircle } from "lucide-react"
+import { SettingsIcon } from "@/components/ui/settings"
 import { api } from "@/convex/_generated/api"
 import Link from "next/link"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -47,7 +48,7 @@ export default function WhatsAppPage() {
                                 <p className="text-sm text-muted-foreground">{wa?.phoneNumber ?? "Aucun numero configure"}</p>
                             </div>
                             <Button variant="outline" size="sm" render={<Link href="/dashboard/company" />}>
-                                <Settings className="w-4 h-4 mr-2" />
+                                <SettingsIcon size={16} className="mr-2" />
                                 Configurer
                             </Button>
                         </div>

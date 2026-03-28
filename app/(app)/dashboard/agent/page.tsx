@@ -12,7 +12,9 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { toast } from "sonner"
 import { AGENT_PERSONAS, DEFAULT_PERSONA_KEY } from "@/lib/agent-personas"
-import { Bot, Sparkles, MessageSquareText } from "lucide-react"
+import { MessageSquareText } from "lucide-react"
+import { BotIcon } from "@/components/ui/bot"
+import { SparklesIcon } from "@/components/ui/sparkles"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -132,7 +134,7 @@ export default function AgentSettingsPage() {
                                         "flex h-9 w-9 items-center justify-center rounded-lg",
                                         agentEnabled ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                                     )}>
-                                        <Bot className="h-4.5 w-4.5" />
+                                        <BotIcon size={18} />
                                     </div>
                                     <div>
                                         <CardTitle className="text-base">Activation de l&apos;agent</CardTitle>
@@ -157,7 +159,7 @@ export default function AgentSettingsPage() {
                         <CardHeader className="pb-3">
                             <div className="flex items-center gap-3">
                                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                                    <Sparkles className="h-4.5 w-4.5" />
+                                    <SparklesIcon size={18} />
                                 </div>
                                 <div>
                                     <CardTitle className="text-base">Personnalité</CardTitle>

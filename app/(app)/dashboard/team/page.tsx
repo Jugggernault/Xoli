@@ -12,9 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Label } from "@/components/ui/label"
 import {
-    Shield, Plus, Search, Pencil, Trash2, X,
-    UserPlus, MoreHorizontal, Mail, Clock
+    Shield, Plus, Pencil, Trash2, X,
+    UserPlus, MoreHorizontal, Mail
 } from "lucide-react"
+import { SearchIcon } from "@/components/ui/search"
+import { ClockIcon } from "@/components/ui/clock"
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem,
     DropdownMenuSeparator, DropdownMenuTrigger,
@@ -120,7 +122,7 @@ export default function TeamPage() {
 
                 {/* Search */}
                 <div className="relative max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Rechercher..."
                         className="pl-9"
@@ -173,7 +175,7 @@ export default function TeamPage() {
 
                                         {/* Last active */}
                                         <div className="hidden md:flex items-center gap-1 text-xs text-muted-foreground w-28">
-                                            <Clock className="w-3 h-3 shrink-0" />
+                                            <ClockIcon size={12} className="shrink-0" />
                                             {formatLastActive(member.lastActiveAt)}
                                         </div>
 

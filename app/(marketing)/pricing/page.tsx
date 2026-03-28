@@ -9,7 +9,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Check, Info, Minus } from "lucide-react";
+import { Info, Minus } from "lucide-react";
+import { CheckIcon } from "@/components/ui/check";
 import { cn } from "@/lib/utils";
 import { PRICING_PLANS, PRICING_FEATURES } from "@/lib/pricing-data";
 
@@ -164,7 +165,7 @@ export default function PricingPage() {
 }
 
 function renderTierValue(value: boolean | string | undefined) {
-  if (value === true) return <Check className="h-5 w-5 text-foreground" />;
+  if (value === true) return <CheckIcon size={20} className="text-foreground" />;
   if (value === false || value === undefined) return <Minus className="h-5 w-5 text-muted-foreground/30" />;
   return <span className="text-sm font-medium">{value}</span>;
 }

@@ -9,9 +9,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
-    Upload, FileText, Trash2, AlertCircle, CheckCircle2,
+    Trash2, AlertCircle, CheckCircle2,
     Loader2, CloudUpload, Download
 } from "lucide-react"
+import { FileTextIcon } from "@/components/ui/file-text"
+import { UploadIcon } from "@/components/ui/upload"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
 import { DocRowSkeleton } from "@/components/ui/skeletons"
@@ -107,7 +109,7 @@ export default function ResourcesPage() {
                 {/* Upload button row */}
                 <div className="flex justify-end">
                     <Button onClick={() => inputRef.current?.click()} disabled={uploading || !profile}>
-                        <Upload className="w-4 h-4 mr-2" />
+                        <UploadIcon size={16} className="mr-2" />
                         Ajouter une ressource
                     </Button>
                     <input
@@ -159,7 +161,7 @@ export default function ResourcesPage() {
                                     className="flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors duration-150 hover:bg-muted/30"
                                 >
                                     <div className="p-2 bg-primary/10 rounded-lg shrink-0">
-                                        <FileText className="w-5 h-5 text-primary" />
+                                        <FileTextIcon size={20} className="text-primary" />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-medium truncate">{doc.name}</p>
@@ -187,7 +189,7 @@ export default function ResourcesPage() {
 
                 {allDocs.length === 0 && !uploading && (
                     <div className="text-center py-10 text-muted-foreground">
-                        <FileText className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                        <FileTextIcon size={32} className="mx-auto mb-2 opacity-30" />
                         <p className="text-sm">Aucune ressource indexée pour le moment.</p>
                         <p className="text-xs mt-1">
                             Téléversez des documents pour les rendre disponibles à l\u2019agent IA.

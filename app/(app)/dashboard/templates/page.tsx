@@ -10,11 +10,15 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
-    FileText, Plus, Search, Eye, Pencil, Trash2, Copy,
+    FileText, Pencil, Trash2, Copy,
     CheckCircle2, Clock, XCircle, Smartphone, AlignLeft,
-    Hash, Type, ChevronRight, X, PauseCircle, RefreshCw,
+    Hash, Type, ChevronRight, X, PauseCircle,
     AlertCircle, Loader2
 } from "lucide-react"
+import { SearchIcon } from "@/components/ui/search"
+import { PlusIcon } from "@/components/ui/plus"
+import { EyeIcon } from "@/components/ui/eye"
+import { RefreshCWIcon } from "@/components/ui/refresh-cw"
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
@@ -275,7 +279,7 @@ export default function TemplatesPage() {
                 <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                     <div className="flex gap-2 flex-1 flex-wrap">
                         <div className="relative flex-1 min-w-48">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                             <Input placeholder="Rechercher un modèle..." className="pl-9" value={search} onChange={e => setSearch(e.target.value)} />
                         </div>
                         <Select value={filterCategory} onValueChange={(v) => setFilterCategory(v || "all")}>
@@ -298,7 +302,7 @@ export default function TemplatesPage() {
                         </Select>
                     </div>
                     <Button onClick={openNewBuilder}>
-                        <Plus className="w-4 h-4 mr-2" />
+                        <PlusIcon size={16} className="mr-2" />
                         Nouveau modèle
                     </Button>
                 </div>
@@ -340,11 +344,11 @@ export default function TemplatesPage() {
                                         </div>
                                         <div className="flex gap-1 shrink-0">
                                             <Button variant="ghost" size="icon" className="size-7" onClick={() => { setSelectedTemplateId(tpl._id); setShowBuilder(false) }}>
-                                                <Eye className="w-3.5 h-3.5" />
+                                                <EyeIcon size={14} />
                                             </Button>
                                             {(tpl.status === "pending" || tpl.status === "approved") && (
                                                 <Button variant="ghost" size="icon" className="size-7" disabled={isSyncing} onClick={() => void handleSync(tpl._id)}>
-                                                    {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                                                    {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCWIcon size={14} />}
                                                 </Button>
                                             )}
                                             <Button variant="ghost" size="icon" className="size-7" disabled={tpl.status !== "draft"} onClick={() => tpl.status === "draft" && openBuilderForEdit(tpl._id)}>

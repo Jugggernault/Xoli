@@ -12,7 +12,11 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
-import { Eye, EyeOff, CheckCircle2, AlertCircle, Rocket, Copy, Check } from "lucide-react"
+import { EyeOff, CheckCircle2, AlertCircle } from "lucide-react"
+import { EyeIcon } from "@/components/ui/eye"
+import { RocketIcon } from "@/components/ui/rocket"
+import { CopyIcon } from "@/components/ui/copy"
+import { CheckIcon } from "@/components/ui/check"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -58,8 +62,8 @@ function SecretInput({
                     <Tooltip>
                         <TooltipTrigger render={<button type="button" onClick={copy} className={iconBtn} />}>
                             {copied
-                                ? <Check className="h-3.5 w-3.5 text-green-500" />
-                                : <Copy className="h-3.5 w-3.5" />}
+                                ? <CheckIcon size={14} className="text-green-500" />
+                                : <CopyIcon size={14} />}
                         </TooltipTrigger>
                         <TooltipContent>{copied ? "Copie !" : "Copier"}</TooltipContent>
                     </Tooltip>
@@ -67,7 +71,7 @@ function SecretInput({
                         <TooltipTrigger render={<button type="button" onClick={() => setVisible(!visible)} className={iconBtn} />}>
                             {visible
                                 ? <EyeOff className="h-3.5 w-3.5" />
-                                : <Eye className="h-3.5 w-3.5" />}
+                                : <EyeIcon size={14} />}
                         </TooltipTrigger>
                         <TooltipContent>{visible ? "Masquer" : "Afficher"}</TooltipContent>
                     </Tooltip>
@@ -111,8 +115,8 @@ function CopyableInput({
                     <Tooltip>
                         <TooltipTrigger render={<button type="button" onClick={copy} className={iconBtn} />}>
                             {copied
-                                ? <Check className="h-3.5 w-3.5 text-green-500" />
-                                : <Copy className="h-3.5 w-3.5" />}
+                                ? <CheckIcon size={14} className="text-green-500" />
+                                : <CopyIcon size={14} />}
                         </TooltipTrigger>
                         <TooltipContent>{copied ? "Copie !" : "Copier"}</TooltipContent>
                     </Tooltip>
@@ -346,7 +350,7 @@ export default function CompanyPage() {
                                 size="sm"
                                 onClick={() => setConfigMode("onboarding")}
                             >
-                                <Rocket className="h-4 w-4 mr-1.5" />
+                                <RocketIcon size={16} className="mr-1.5" />
                                 Onboarding guide
                             </Button>
                         </div>
@@ -436,7 +440,7 @@ export default function CompanyPage() {
                                 </CardHeader>
                                 <CardContent className="space-y-6">
                                     <div className="rounded-lg border-2 border-dashed border-muted-foreground/25 p-8 text-center">
-                                        <Rocket className="mx-auto h-10 w-10 text-muted-foreground/50 mb-3" />
+                                        <RocketIcon size={40} className="mx-auto text-muted-foreground/50 mb-3" />
                                         <h3 className="text-sm font-semibold mb-1">Embedded Signup Flow</h3>
                                         <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
                                             Ce flux integre vous permettra de connecter votre compte Meta Business,

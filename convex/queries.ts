@@ -411,3 +411,187 @@ export const getRecentActivity = query({
       .slice(0, maxItems);
   },
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getAnalyticsChartData
+// Time-series data for the analytics dashboard charts.
+// Returns daily aggregates for the last N days (default 30).
+// ─────────────────────────────────────────────────────────────────────────────
+export const getAnalyticsChartData = query({
+  args: {
+    orgId: v.id("org_profiles"),
+    days: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const numDays = args.days ?? 30;
+    const now = Date.now();
+    const startMs = now - numDays * 86_400_000;
+
+    // Fetch all messages in the period
+    const allMessages = await ctx.db
+      .query("messages")
+      .withIndex("by_org_status", (q) => q.eq("orgId", args.orgId))
+      .collect();
+
+    const recentMessages = allMessages.filter((m) => m.createdAt >= startMs);
+
+    // Fetch all conversations for status breakdown
+    const conversationStatuses = ["bot", "open", "human", "pending", "resolved"] as const;
+    const allConversations = (
+      await Promise.all(
+        conversationStatuses.map((s) =>
+          ctx.db
+            .query("conversations")
+            .withIndex("by_org_status", (q) =>
+              q.eq("orgId", args.orgId).eq("status", s)
+            )
+            .collect()
+        )
+      )
+    ).flat();
+
+    // Fetch tickets
+    const allTickets = (
+      await Promise.all(
+        (["open", "pending", "resolved", "closed"] as const).map((s) =>
+          ctx.db
+            .query("tickets")
+            .withIndex("by_org_status", (q) =>
+              q.eq("orgId", args.orgId).eq("status", s)
+            )
+            .collect()
+        )
+      )
+    ).flat();
+    const recentTickets = allTickets.filter((t) => t.createdAt >= startMs);
+
+    // Fetch contacts
+    const allContacts = await ctx.db
+      .query("contacts")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .collect();
+
+    // Build daily buckets
+    const dailyMessages: {
+      date: string;
+      inbound: number;
+      outbound: number;
+      botHandled: number;
+      humanHandled: number;
+    }[] = [];
+
+    for (let i = 0; i < numDays; i++) {
+      const dayStart = startMs + i * 86_400_000;
+      const dayEnd = dayStart + 86_400_000;
+      const dayStr = new Date(dayStart).toISOString().slice(0, 10);
+
+      const dayMsgs = recentMessages.filter(
+        (m) => m.createdAt >= dayStart && m.createdAt < dayEnd
+      );
+      const inbound = dayMsgs.filter((m) => m.direction === "inbound").length;
+      const outbound = dayMsgs.filter((m) => m.direction === "outbound").length;
+      const botHandled = dayMsgs.filter(
+        (m) => m.direction === "outbound" && m.sentByAgent
+      ).length;
+      const humanHandled = dayMsgs.filter(
+        (m) =>
+          m.direction === "outbound" &&
+          !m.sentByAgent &&
+          m.sentByBetterAuthUserId
+      ).length;
+
+      dailyMessages.push({ date: dayStr, inbound, outbound, botHandled, humanHandled });
+    }
+
+    // Conversation status distribution
+    const conversationBreakdown = {
+      bot: allConversations.filter((c) => c.status === "bot").length,
+      open: allConversations.filter((c) => c.status === "open").length,
+      human: allConversations.filter((c) => c.status === "human").length,
+      resolved: allConversations.filter((c) => c.status === "resolved").length,
+    };
+
+    // Ticket volume over time
+    const dailyTickets: { date: string; opened: number; resolved: number }[] = [];
+    for (let i = 0; i < numDays; i++) {
+      const dayStart = startMs + i * 86_400_000;
+      const dayEnd = dayStart + 86_400_000;
+      const dayStr = new Date(dayStart).toISOString().slice(0, 10);
+
+      const opened = recentTickets.filter(
+        (t) => t.createdAt >= dayStart && t.createdAt < dayEnd
+      ).length;
+      const resolved = recentTickets.filter(
+        (t) => t.resolvedAt && t.resolvedAt >= dayStart && t.resolvedAt < dayEnd
+      ).length;
+
+      dailyTickets.push({ date: dayStr, opened, resolved });
+    }
+
+    // Contact growth — cumulative new contacts per day
+    const dailyContacts: { date: string; newContacts: number; cumulative: number }[] = [];
+    const contactsBefore = allContacts.filter((c) => c.createdAt < startMs).length;
+    let cumulative = contactsBefore;
+    for (let i = 0; i < numDays; i++) {
+      const dayStart = startMs + i * 86_400_000;
+      const dayEnd = dayStart + 86_400_000;
+      const dayStr = new Date(dayStart).toISOString().slice(0, 10);
+
+      const newContacts = allContacts.filter(
+        (c) => c.createdAt >= dayStart && c.createdAt < dayEnd
+      ).length;
+      cumulative += newContacts;
+      dailyContacts.push({ date: dayStr, newContacts, cumulative });
+    }
+
+    // Response time by day (avg per day for last period)
+    const dailyResponseTime: { date: string; avgSeconds: number }[] = [];
+    for (let i = 0; i < numDays; i++) {
+      const dayStart = startMs + i * 86_400_000;
+      const dayEnd = dayStart + 86_400_000;
+      const dayStr = new Date(dayStart).toISOString().slice(0, 10);
+
+      const dayInbound = recentMessages.filter(
+        (m) =>
+          m.direction === "inbound" &&
+          m.createdAt >= dayStart &&
+          m.createdAt < dayEnd
+      );
+      const dayOutbound = recentMessages.filter(
+        (m) =>
+          m.direction === "outbound" &&
+          m.createdAt >= dayStart &&
+          m.createdAt < dayEnd
+      );
+
+      let totalMs = 0;
+      let count = 0;
+      // Match inbound→outbound per conversation (simple heuristic)
+      for (const inMsg of dayInbound) {
+        const reply = dayOutbound.find(
+          (o) =>
+            o.conversationId === inMsg.conversationId &&
+            o.createdAt > inMsg.createdAt
+        );
+        if (reply) {
+          totalMs += reply.createdAt - inMsg.createdAt;
+          count++;
+        }
+      }
+
+      dailyResponseTime.push({
+        date: dayStr,
+        avgSeconds: count > 0 ? Math.round(totalMs / count / 100) / 10 : 0,
+      });
+    }
+
+    return {
+      dailyMessages,
+      conversationBreakdown,
+      dailyTickets,
+      dailyContacts,
+      dailyResponseTime,
+      totalMessages: allMessages.length,
+    };
+  },
+});

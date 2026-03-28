@@ -1,19 +1,23 @@
 "use client"
 
 import { useState } from "react"
-import { useMutation, useQuery } from "convex/react"
+import { useAction, useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
-    Send, Plus, Search, Users, CheckCircle2, Eye,
-    Clock, XCircle, BarChart2, Calendar, X, Repeat,
-    MessageSquare, AlertCircle, Radio
+    CheckCircle2, MessageSquare,
+    Clock, XCircle, Calendar, X, Repeat,
+    AlertCircle, Radio, Send, Users, Eye
 } from "lucide-react"
+import { SendIcon } from "@/components/ui/send"
+import { PlusIcon } from "@/components/ui/plus"
+import { SearchIcon } from "@/components/ui/search"
+import { UsersIcon } from "@/components/ui/users"
 import { api } from "@/convex/_generated/api"
 import type { Doc } from "@/convex/_generated/dataModel"
 import { authClient } from "@/lib/auth-client"
@@ -31,15 +35,30 @@ const statusConfig: Record<BroadcastStatus, { label: string; icon: React.Element
     running: { label: "En cours", icon: Repeat, className: "text-primary" },
 }
 
-const audienceOptions = [
-    "Tous les contacts opt-in",
-    "Segment: VIP",
-    "Segment: Leads",
-    "Segment: Clients",
-    "Segment: Inactifs",
-    "Segment: Nouveau",
-    "Tous les contacts",
-]
+const TAG_STYLES: Record<string, string> = {
+    VIP: "bg-amber-100 text-amber-700",
+    Lead: "bg-blue-100 text-blue-700",
+    Client: "bg-green-100 text-green-700",
+    Inactif: "bg-gray-100 text-gray-600",
+    Support: "bg-red-100 text-red-700",
+    Nouveau: "bg-purple-100 text-purple-700",
+}
+
+function parseAudienceLabel(json: string): string {
+    try {
+        const parsed = JSON.parse(json) as { tags?: string[]; optedInOnly?: boolean }
+        const parts: string[] = []
+        if (parsed.tags && parsed.tags.length > 0) {
+            parts.push(parsed.tags.join(", "))
+        } else {
+            parts.push("Tous")
+        }
+        if (parsed.optedInOnly) parts.push("opt-in")
+        return parts.join(" · ")
+    } catch {
+        return "Audience"
+    }
+}
 
 function DeliveryBar({ delivered, read, total }: { delivered: number; read: number; total: number }) {
     if (total === 0) return <div className="h-1.5 rounded-full bg-muted w-full" />
@@ -62,7 +81,10 @@ export default function BroadcastPage() {
     const [showNew, setShowNew] = useState(false)
 
     // New broadcast form state
-    const [form, setForm] = useState({ name: "", template: "", audience: "", scheduleType: "now", scheduledAt: "" })
+    const [form, setForm] = useState({ name: "", template: "", scheduleType: "now", scheduledAt: "" })
+    const [selectedTags, setSelectedTags] = useState<string[]>([])
+    const [optedInOnly, setOptedInOnly] = useState(true)
+    const [sending, setSending] = useState<string | null>(null)
 
     const templates = useQuery(
         api.templates.listTemplates,
@@ -78,17 +100,28 @@ export default function BroadcastPage() {
             }
             : "skip"
     )
+
+    const availableTags = useQuery(
+        api.contacts.getDistinctTags,
+        orgProfile?._id ? { orgId: orgProfile._id } : "skip"
+    )
+    const audienceCount = useQuery(
+        api.contacts.countContactsByFilter,
+        orgProfile?._id ? { orgId: orgProfile._id, tags: selectedTags, optedInOnly } : "skip"
+    )
+
     const createBroadcast = useMutation(api.broadcasts.createBroadcast)
+    const sendBroadcastAction = useAction(api.broadcasts.sendBroadcast)
 
     const templateOptions: string[] = (templates ?? []).map((tpl: { name: string }) => tpl.name)
 
     async function handleCreateCampaign(saveAsDraft: boolean) {
-        if (!orgProfile?._id || !session?.user?.id || !form.name || !form.template || !form.audience) return
+        if (!orgProfile?._id || !session?.user?.id || !form.name || !form.template) return
 
         try {
             const template = (templates ?? []).find((tpl: { name: string }) => tpl.name === form.template)
             if (!template) {
-                toast.error("Modele invalide")
+                toast.error("Modèle invalide")
                 return
             }
 
@@ -97,18 +130,32 @@ export default function BroadcastPage() {
                 name: form.name,
                 templateId: template._id,
                 createdByBetterAuthUserId: session.user.id,
-                audienceFilterJson: JSON.stringify({ label: form.audience }),
+                audienceFilterJson: JSON.stringify({ tags: selectedTags, optedInOnly }),
                 scheduleType: saveAsDraft ? "draft" : (form.scheduleType === "later" ? "later" : "now"),
                 scheduledAt: form.scheduleType === "later" && form.scheduledAt
                     ? new Date(form.scheduledAt).getTime()
                     : undefined,
             })
 
-            setForm({ name: "", template: "", audience: "", scheduleType: "now", scheduledAt: "" })
+            setForm({ name: "", template: "", scheduleType: "now", scheduledAt: "" })
+            setSelectedTags([])
+            setOptedInOnly(true)
             setShowNew(false)
-            toast.success(saveAsDraft ? "Brouillon enregistre" : "Campagne creee")
+            toast.success(saveAsDraft ? "Brouillon enregistré" : "Campagne créée")
         } catch {
-            toast.error("Impossible de creer la campagne")
+            toast.error("Impossible de créer la campagne")
+        }
+    }
+
+    async function handleSendBroadcast(broadcastId: string) {
+        try {
+            setSending(broadcastId)
+            await sendBroadcastAction({ broadcastId: broadcastId as never })
+            toast.success("Envoi lancé")
+        } catch {
+            toast.error("Erreur lors de l'envoi")
+        } finally {
+            setSending(null)
         }
     }
 
@@ -155,7 +202,7 @@ export default function BroadcastPage() {
                 <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                     <div className="flex gap-2 flex-wrap">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                             <Input placeholder="Rechercher une campagne..." className="pl-9 w-64" value={search} onChange={e => setSearch(e.target.value)} />
                         </div>
                         {(["all", "completed", "running", "scheduled", "draft", "failed"] as const).map(s => (
@@ -170,7 +217,7 @@ export default function BroadcastPage() {
                         ))}
                     </div>
                     <Button onClick={() => setShowNew(true)}>
-                        <Plus className="w-4 h-4 mr-2" />
+                        <PlusIcon size={16} className="mr-2" />
                         Nouvelle campagne
                     </Button>
                 </div>
@@ -186,14 +233,7 @@ export default function BroadcastPage() {
                         const StatusIcon = Status.icon
                         const delivRate = b.totalRecipients > 0 ? Math.round((b.deliveredCount / b.totalRecipients) * 100) : 0
                         const readRate = b.deliveredCount > 0 ? Math.round((b.readCount / b.deliveredCount) * 100) : 0
-                        const audienceLabel = (() => {
-                            try {
-                                const parsed = JSON.parse(b.audienceFilterJson) as { label?: string }
-                                return parsed.label ?? "Audience"
-                            } catch {
-                                return "Audience"
-                            }
-                        })()
+                        const audienceLabel = parseAudienceLabel(b.audienceFilterJson)
                         return (
                             <Card key={b._id} className="hover:shadow-sm transition-shadow">
                                 <CardContent className="p-4">
@@ -221,12 +261,21 @@ export default function BroadcastPage() {
                                                         {Status.label}
                                                     </span>
                                                     {(b.status === "scheduled" || b.status === "draft") && (
-                                                        <Button variant="outline" size="sm" className="h-7 text-xs">Modifier</Button>
+                                                        <Button
+                                                            variant="default"
+                                                            size="sm"
+                                                            className="h-7 text-xs"
+                                                            disabled={sending === b._id}
+                                                            onClick={() => void handleSendBroadcast(b._id)}
+                                                        >
+                                                            <SendIcon size={12} className="mr-1" />
+                                                            {sending === b._id ? "Envoi…" : "Envoyer"}
+                                                        </Button>
                                                     )}
                                                 </div>
                                             </div>
 
-                                            {b.status === "completed" && (
+                                            {(b.status === "completed" || b.status === "running") && (
                                                 <div className="mt-3 space-y-2">
                                                     <div className="grid grid-cols-4 gap-4 text-xs">
                                                         <div>
@@ -279,7 +328,7 @@ export default function BroadcastPage() {
                             <Radio className="w-8 h-8 mx-auto mb-2 opacity-40" />
                             <p className="text-sm">Aucune campagne trouvée</p>
                             <Button className="mt-4" onClick={() => setShowNew(true)}>
-                                <Plus className="w-4 h-4 mr-2" />
+                                <PlusIcon size={16} className="mr-2" />
                                 Créer une campagne
                             </Button>
                         </div>
@@ -319,16 +368,44 @@ export default function BroadcastPage() {
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label><Users className="inline w-3.5 h-3.5 mr-1" />Audience cible</Label>
-                                <Select value={form.audience} onValueChange={(v: string | null) => setForm(f => ({ ...f, audience: v || "" }))}>
-                                    <SelectTrigger><SelectValue placeholder="Choisir un segment" /></SelectTrigger>
-                                    <SelectContent>
-                                        {audienceOptions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                {form.audience && (
-                                    <p className="text-xs text-muted-foreground">~{Math.floor(Math.random() * 200 + 50)} contacts opt-in estimés</p>
-                                )}
+                                <Label><UsersIcon size={14} className="inline mr-1" />Audience cible</Label>
+                                <div className="flex flex-wrap gap-1.5 mb-2">
+                                    {(availableTags ?? []).map((tag) => {
+                                        const active = selectedTags.includes(tag)
+                                        return (
+                                            <Badge
+                                                key={tag}
+                                                variant={active ? "default" : "outline"}
+                                                className={`cursor-pointer text-xs px-2 py-0.5 ${active ? (TAG_STYLES[tag] ?? "") : "opacity-60 hover:opacity-100"}`}
+                                                onClick={() =>
+                                                    setSelectedTags((prev) =>
+                                                        active ? prev.filter((t) => t !== tag) : [...prev, tag]
+                                                    )
+                                                }
+                                            >
+                                                {tag}
+                                            </Badge>
+                                        )
+                                    })}
+                                    {(availableTags ?? []).length === 0 && (
+                                        <p className="text-xs text-muted-foreground">Aucun tag disponible</p>
+                                    )}
+                                </div>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={optedInOnly}
+                                        onChange={(e) => setOptedInOnly(e.target.checked)}
+                                        className="rounded border-border"
+                                    />
+                                    Contacts opt-in uniquement
+                                </label>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    {selectedTags.length === 0 ? "Tous les contacts" : selectedTags.join(", ")}
+                                    {" · "}
+                                    <span className="font-medium">{audienceCount ?? "…"} contact{(audienceCount ?? 0) !== 1 ? "s" : ""}</span>
+                                    {" "}correspondant{(audienceCount ?? 0) !== 1 ? "s" : ""}
+                                </p>
                             </div>
 
                             <div className="space-y-2">
@@ -356,11 +433,11 @@ export default function BroadcastPage() {
 
                         <div className="flex gap-2 p-4 border-t">
                             <Button variant="outline" className="flex-1" onClick={() => setShowNew(false)}>Annuler</Button>
-                            <Button variant="outline" className="flex-1" disabled={!form.name || !form.template || !form.audience} onClick={() => void handleCreateCampaign(true)}>
+                            <Button variant="outline" className="flex-1" disabled={!form.name || !form.template} onClick={() => void handleCreateCampaign(true)}>
                                 Sauvegarder brouillon
                             </Button>
-                            <Button className="flex-1" disabled={!form.name || !form.template || !form.audience} onClick={() => void handleCreateCampaign(false)}>
-                                <Send className="w-3.5 h-3.5 mr-2" />
+                            <Button className="flex-1" disabled={!form.name || !form.template} onClick={() => void handleCreateCampaign(false)}>
+                                <SendIcon size={14} className="mr-2" />
                                 {form.scheduleType === "now" ? "Envoyer maintenant" : "Planifier"}
                             </Button>
                         </div>

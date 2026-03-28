@@ -317,6 +317,49 @@ export const updateDeliveryStatus = internalMutation({
     }
 
     await ctx.db.patch(message._id, patch);
+
+    // ── Broadcast recipient tracking ──────────────────────────────────────
+    // If this waMessageId belongs to a broadcast recipient, update it and
+    // increment the broadcast aggregate counters.
+    const recipient = await ctx.db
+      .query("broadcast_recipients")
+      .withIndex("by_wa_message_id", (q) =>
+        q.eq("orgId", config.orgId).eq("waMessageId", args.waMessageId)
+      )
+      .first();
+
+    if (recipient) {
+      const recipientRank = STATUS_RANK[recipient.status] ?? 0;
+      const newRank = STATUS_RANK[args.status] ?? 0;
+      if (newRank > recipientRank) {
+        const recipientPatch: Record<string, unknown> = { status: args.status };
+        if (args.status === "delivered") recipientPatch.deliveredAt = ts;
+        if (args.status === "read") recipientPatch.readAt = ts;
+        if (args.status === "failed") recipientPatch.errorCode = args.errorCode;
+        await ctx.db.patch(recipient._id, recipientPatch);
+
+        // Update broadcast counters
+        const broadcast = await ctx.db.get(recipient.broadcastId);
+        if (broadcast) {
+          const countPatch: Record<string, unknown> = { updatedAt: Date.now() };
+          if (args.status === "delivered") {
+            countPatch.deliveredCount = broadcast.deliveredCount + 1;
+          }
+          if (args.status === "read") {
+            // Only increment read if we hadn't already counted it
+            countPatch.readCount = broadcast.readCount + 1;
+            // If it wasn't already marked delivered, count both
+            if (recipientRank < STATUS_RANK["delivered"]) {
+              countPatch.deliveredCount = broadcast.deliveredCount + 1;
+            }
+          }
+          if (args.status === "failed") {
+            countPatch.failedCount = broadcast.failedCount + 1;
+          }
+          await ctx.db.patch(broadcast._id, countPatch);
+        }
+      }
+    }
   },
 });
 

@@ -1,13 +1,26 @@
 "use client"
 
 import { useState } from "react"
-import { useQuery } from "convex/react"
+import { useQuery, useMutation } from "convex/react"
 import { api } from "@/convex/_generated/api"
+import type { Id } from "@/convex/_generated/dataModel"
 import { TopNav } from "@/components/app/TopNav"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Search, Users, MessageSquare, RefreshCw, Phone } from "lucide-react"
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription,
+} from "@/components/ui/sheet"
+import { Phone, X, Lock } from "lucide-react"
+import { SearchIcon } from "@/components/ui/search"
+import { UsersIcon } from "@/components/ui/users"
+import { MessageSquareIcon } from "@/components/ui/message-square"
+import { PlusIcon } from "@/components/ui/plus"
 import { Skeleton } from "@/components/ui/skeleton"
 
 const TAG_STYLES: Record<string, string> = {
@@ -18,6 +31,9 @@ const TAG_STYLES: Record<string, string> = {
     Support: "bg-red-100 text-red-700",
     Nouveau: "bg-purple-100 text-purple-700",
 }
+
+const AUTO_TAGS = ["Inactif", "Nouveau"]
+const PRESET_TAGS = ["VIP", "Lead", "Client", "Support"]
 
 function formatRelative(ts?: number) {
     if (!ts) return "—"
@@ -38,6 +54,14 @@ function initials(name?: string, waId?: string) {
 
 export default function ContactsPage() {
     const [search, setSearch] = useState("")
+    const [selectedContact, setSelectedContact] = useState<{
+        _id: Id<"contacts">
+        name?: string
+        waId: string
+        displayPhone?: string
+        tags: string[]
+    } | null>(null)
+    const [tagInput, setTagInput] = useState("")
 
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
     const orgId = orgProfile?._id
@@ -46,6 +70,9 @@ export default function ContactsPage() {
         api.conversations.getContacts,
         orgId ? { orgId } : "skip"
     )
+
+    const addTag = useMutation(api.contacts.addContactTag)
+    const removeTag = useMutation(api.contacts.removeContactTag)
 
     const filtered = (contacts ?? []).filter(
         (c) =>
@@ -75,14 +102,14 @@ export default function ContactsPage() {
                     ) : (
                         <>
                         <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
-                            <Users className="w-5 h-5 text-muted-foreground" />
+                            <UsersIcon size={20} className="text-muted-foreground" />
                             <div>
                                 <p className="text-2xl font-bold">{contacts?.length ?? "—"}</p>
                                 <p className="text-xs text-muted-foreground">Total Contacts</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
-                            <MessageSquare className="w-5 h-5 text-green-500" />
+                            <MessageSquareIcon size={20} className="text-green-500" />
                             <div>
                                 <p className="text-2xl font-bold">{contacts?.filter((c) => c.optedIn).length ?? "—"}</p>
                                 <p className="text-xs text-muted-foreground">Opt-in actifs</p>
@@ -103,7 +130,7 @@ export default function ContactsPage() {
 
                 {/* Search */}
                 <div className="relative max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Rechercher un contact…"
                         className="pl-9"
@@ -146,7 +173,8 @@ export default function ContactsPage() {
                         filtered.map((contact) => (
                             <div
                                 key={contact._id}
-                                className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b transition-colors duration-150 hover:bg-muted/30 items-center"
+                                className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b transition-colors duration-150 hover:bg-muted/30 items-center cursor-pointer"
+                                onClick={() => setSelectedContact(contact)}
                             >
                                 <Avatar className="w-9 h-9">
                                     <AvatarFallback className="text-xs bg-primary/10 text-primary">
@@ -186,6 +214,121 @@ export default function ContactsPage() {
                     )}
                 </div>
             </div>
+
+            {/* Tag editor sheet */}
+            <Sheet open={!!selectedContact} onOpenChange={(open) => { if (!open) setSelectedContact(null) }}>
+                <SheetContent side="right">
+                    <SheetHeader>
+                        <SheetTitle>
+                            {selectedContact?.name ?? selectedContact?.waId}
+                        </SheetTitle>
+                        <SheetDescription>
+                            {selectedContact?.displayPhone ?? selectedContact?.waId}
+                        </SheetDescription>
+                    </SheetHeader>
+
+                    <div className="p-4 space-y-4">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Tags</p>
+
+                        {/* Current tags */}
+                        <div className="flex flex-wrap gap-2">
+                            {selectedContact?.tags.map((tag) => {
+                                const isAuto = AUTO_TAGS.includes(tag)
+                                return (
+                                    <Badge
+                                        key={tag}
+                                        variant="secondary"
+                                        className={`text-xs px-2 py-0.5 ${TAG_STYLES[tag] ?? ""}`}
+                                    >
+                                        {isAuto && <Lock className="w-3 h-3 mr-1 opacity-50" />}
+                                        {tag}
+                                        {!isAuto && (
+                                            <button
+                                                className="ml-1 hover:text-destructive"
+                                                onClick={async () => {
+                                                    await removeTag({ contactId: selectedContact._id, tag })
+                                                    setSelectedContact((prev) =>
+                                                        prev ? { ...prev, tags: prev.tags.filter((t) => t !== tag) } : null
+                                                    )
+                                                }}
+                                            >
+                                                <X className="w-3 h-3" />
+                                            </button>
+                                        )}
+                                    </Badge>
+                                )
+                            })}
+                            {selectedContact?.tags.length === 0 && (
+                                <p className="text-sm text-muted-foreground">Aucun tag</p>
+                            )}
+                        </div>
+
+                        {/* Quick add preset tags */}
+                        <div>
+                            <p className="text-xs text-muted-foreground mb-2">Ajouter un tag</p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {PRESET_TAGS.filter(
+                                    (t) => !selectedContact?.tags.includes(t)
+                                ).map((tag) => (
+                                    <Button
+                                        key={tag}
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-xs h-7"
+                                        onClick={async () => {
+                                            await addTag({ contactId: selectedContact!._id, tag })
+                                            setSelectedContact((prev) =>
+                                                prev ? { ...prev, tags: [...prev.tags, tag] } : null
+                                            )
+                                        }}
+                                    >
+                                        <PlusIcon size={12} className="mr-1" />
+                                        {tag}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Custom tag input */}
+                        <div className="flex gap-2">
+                            <Input
+                                placeholder="Tag personnalisé…"
+                                value={tagInput}
+                                onChange={(e) => setTagInput(e.target.value)}
+                                onKeyDown={async (e) => {
+                                    if (e.key === "Enter" && tagInput.trim()) {
+                                        const tag = tagInput.trim()
+                                        if (!selectedContact?.tags.includes(tag) && !AUTO_TAGS.includes(tag)) {
+                                            await addTag({ contactId: selectedContact!._id, tag })
+                                            setSelectedContact((prev) =>
+                                                prev ? { ...prev, tags: [...prev.tags, tag] } : null
+                                            )
+                                        }
+                                        setTagInput("")
+                                    }
+                                }}
+                                className="flex-1"
+                            />
+                            <Button
+                                size="sm"
+                                disabled={!tagInput.trim()}
+                                onClick={async () => {
+                                    const tag = tagInput.trim()
+                                    if (tag && !selectedContact?.tags.includes(tag) && !AUTO_TAGS.includes(tag)) {
+                                        await addTag({ contactId: selectedContact!._id, tag })
+                                        setSelectedContact((prev) =>
+                                            prev ? { ...prev, tags: [...prev.tags, tag] } : null
+                                        )
+                                    }
+                                    setTagInput("")
+                                }}
+                            >
+                                Ajouter
+                            </Button>
+                        </div>
+                    </div>
+                </SheetContent>
+            </Sheet>
         </div>
     )
 }

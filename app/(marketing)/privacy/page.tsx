@@ -1,6 +1,5 @@
 import Link from "next/link"
 import {
-  Clock,
   Calendar,
   Share2,
   Linkedin,
@@ -10,6 +9,7 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from "lucide-react"
+import { ClockIcon } from "@/components/ui/clock"
 import { Button } from "@/components/ui/button"
 
 export default function PrivacyPage() {
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
                 <span>Mis à jour le 25 Mars, 2026</span>
               </div>
               <div className="flex items-center gap-2">
-                <Clock className="size-4" />
+                <ClockIcon size={16} />
                 <span>12 min de lecture</span>
               </div>
             </div>

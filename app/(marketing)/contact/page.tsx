@@ -9,7 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Check, Mail, MessageSquare, PhoneCall } from "lucide-react";
+import { Mail, PhoneCall } from "lucide-react";
+import { CheckIcon } from "@/components/ui/check";
+import { MessageSquareIcon } from "@/components/ui/message-square";
 import Link from "next/link";
 
 export default function ContactPage() {
@@ -40,7 +42,7 @@ export default function ContactPage() {
             ].map((item) => (
               <div key={item} className="flex items-center gap-3">
                 <div className="shrink-0 w-5 h-5 rounded-full bg-foreground/10 flex items-center justify-center">
-                  <Check className="w-3 h-3" />
+                  <CheckIcon size={12} />
                 </div>
                 <span className="text-lg font-medium">{item}</span>
               </div>
@@ -65,7 +67,7 @@ export default function ContactPage() {
 
               <div className="flex items-start gap-4 p-3 -mx-3 rounded-xl transition-colors duration-150 hover:bg-muted/40">
                 <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <MessageSquare className="size-5" />
+                  <MessageSquareIcon size={20} />
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground">WhatsApp</h3>

@@ -4,7 +4,8 @@ import { useState } from "react"
 import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CreditCard, DollarSign, Download, Plus } from "lucide-react"
+import { CreditCard, DollarSign, Download } from "lucide-react"
+import { PlusIcon } from "@/components/ui/plus"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api } from "@/convex/_generated/api"
@@ -130,7 +131,7 @@ export default function PaymentsPage() {
                                 <Input value={newLast4} onChange={(e) => setNewLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="1234" />
                             </div>
                             <Button variant="outline" className="w-full" onClick={() => void handleAddMethod()}>
-                                <Plus className="w-4 h-4 mr-2" />
+                                <PlusIcon size={16} className="mr-2" />
                                 Ajouter une méthode
                             </Button>
                         </CardContent>

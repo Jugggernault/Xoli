@@ -6,7 +6,9 @@ import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Workflow, ChevronRight, MessageSquare, Smartphone, Share2, Trash2, Power } from "lucide-react"
+import { ChevronRight, Smartphone, Share2, Trash2, Power } from "lucide-react"
+import { WorkflowIcon } from "@/components/ui/workflow"
+import { MessageSquareIcon } from "@/components/ui/message-square"
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
@@ -87,11 +89,11 @@ export default function FlowsPage() {
             <div className="p-6 pb-2">
                 <div className="flex justify-between items-center mb-4">
                     <h2 className="text-xl font-semibold flex items-center gap-2">
-                        <Workflow className="w-5 h-5 text-primary" />
+                        <WorkflowIcon size={20} className="text-primary" />
                         Vos Flux
                     </h2>
                     <Button onClick={() => void handleCreateFlow()}>
-                        <Workflow className="w-4 h-4 mr-2" />
+                        <WorkflowIcon size={16} className="mr-2" />
                         Nouveau Flux
                     </Button>
                 </div>
@@ -204,7 +206,7 @@ export default function FlowsPage() {
                             <Share2 className="w-3.5 h-3.5" /> Partager
                         </Button>
                         <Button variant="secondary" size="sm" className="text-xs gap-2">
-                            <MessageSquare className="w-3.5 h-3.5" /> Logs
+                            <MessageSquareIcon size={14} /> Logs
                         </Button>
                     </div>
                 </div>

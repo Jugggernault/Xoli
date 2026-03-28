@@ -10,10 +10,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import {
-    CheckCircle2, XCircle, Clock, MessageSquare,
-    Phone, Search, Flame, Minus, TrendingDown,
-    Send, RefreshCw,
+    CheckCircle2, XCircle, Clock,
+    Phone, Flame, Minus, TrendingDown,
+    RefreshCw,
 } from "lucide-react"
+import { MessageSquareIcon } from "@/components/ui/message-square"
+import { SearchIcon } from "@/components/ui/search"
+import { SendIcon } from "@/components/ui/send"
 import { toast } from "sonner"
 import { CardSkeleton } from "@/components/ui/skeletons"
 
@@ -84,7 +87,7 @@ function TicketCard({
 
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
-                                <MessageSquare className="w-3 h-3" />
+                                <MessageSquareIcon size={12} />
                                 {ticket.contactName}
                             </span>
                             <span className="flex items-center gap-1">
@@ -217,7 +220,7 @@ export default function UserActionsPage() {
             <div className="flex-1 p-6 space-y-5">
                 {/* Search */}
                 <div className="relative max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         placeholder="Rechercher…"
                         className="pl-9"
@@ -314,7 +317,7 @@ export default function UserActionsPage() {
                                     onClick={handleSendReply}
                                     disabled={!replyText.trim() || !!sendingId}
                                 >
-                                    <Send className="w-4 h-4 mr-2" />
+                                    <SendIcon size={16} className="mr-2" />
                                     {sendingId ? "Envoi…" : "Envoyer & Valider"}
                                 </Button>
                             </div>

@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button-variants"
-import { ArrowRight, MessageSquare, Sparkles } from "lucide-react"
+import { ArrowRightIcon } from "@/components/ui/arrow-right"
 
 export default function Hero() {
     return (
@@ -26,7 +26,7 @@ export default function Hero() {
                     <div className="flex flex-wrap gap-3">
                         <Link href="/signup" className={buttonVariants({ size: "lg" })}>
                             Commencer gratuitement
-                            <ArrowRight className="ml-2 size-4" />
+                            <ArrowRightIcon size={16} className="ml-2" />
                         </Link>
                         <Link href="#features" className={buttonVariants({ size: "lg", variant: "outline" })}>
                             Découvrir les fonctionnalités

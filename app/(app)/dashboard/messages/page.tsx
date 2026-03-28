@@ -7,7 +7,11 @@ import type { Id } from "@/convex/_generated/dataModel"
 import { TopNav } from "@/components/app/TopNav"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search, Bot, User, RefreshCw, Send } from "lucide-react"
+import { User } from "lucide-react"
+import { SearchIcon } from "@/components/ui/search"
+import { BotIcon } from "@/components/ui/bot"
+import { SendIcon } from "@/components/ui/send"
+import { RefreshCWIcon } from "@/components/ui/refresh-cw"
 import { ConvRowSkeleton } from "@/components/ui/skeletons"
 
 const STATUS_LABELS: Record<string, string> = {
@@ -119,7 +123,7 @@ export default function MessagesPage() {
                 <div className="w-80 border-r flex flex-col shrink-0">
                     <div className="p-4 border-b">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                             <Input
                                 placeholder="Rechercher des conversations..."
                                 className="pl-9"
@@ -173,7 +177,7 @@ export default function MessagesPage() {
                                 {/* Infinite scroll sentinel */}
                                 <div ref={sentinelRef} className="py-2 flex justify-center">
                                     {convStatus === "LoadingMore" && (
-                                        <RefreshCw className="w-4 h-4 animate-spin text-muted-foreground" />
+                                        <RefreshCWIcon size={16} className="animate-spin text-muted-foreground" />
                                     )}
                                 </div>
                             </>
@@ -197,7 +201,7 @@ export default function MessagesPage() {
                             <div className="flex-1 p-6 overflow-y-auto space-y-3">
                                 {!messages ? (
                                     <div className="flex items-center justify-center py-8 text-muted-foreground gap-2">
-                                        <RefreshCw className="w-4 h-4 animate-spin" />
+                                        <RefreshCWIcon size={16} className="animate-spin" />
                                         Chargement…
                                     </div>
                                 ) : messages.length === 0 ? (
@@ -227,7 +231,7 @@ export default function MessagesPage() {
                                                 </div>
                                                 {isOutbound && (
                                                     <div className="size-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                                                        <Bot className="w-3 h-3 text-primary" />
+                                                    <BotIcon size={12} className="text-primary" />
                                                     </div>
                                                 )}
                                             </div>
@@ -258,9 +262,9 @@ export default function MessagesPage() {
                                     disabled={!messageText.trim() || sending}
                                 >
                                     {sending ? (
-                                        <RefreshCw className="w-4 h-4 animate-spin" />
+                                        <RefreshCWIcon size={16} className="animate-spin" />
                                     ) : (
-                                        <Send className="w-4 h-4" />
+                                        <SendIcon size={16} />
                                     )}
                                 </Button>
                             </div>

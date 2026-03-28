@@ -452,7 +452,8 @@ export default defineSchema({
     orgId: v.id("org_profiles"),
     name: v.string(),
     templateId: v.id("templates"),
-    audienceFilterJson: v.string(), // JSON {tags, segments, optedIn, ...}
+    audienceFilterJson: v.string(), // JSON {tags: string[], optedInOnly: boolean}
+    variableMappingJson: v.optional(v.string()), // JSON {"1": "contact.name", "2": "literal:value"}
     status: v.union(
       v.literal("draft"),
       v.literal("scheduled"),
@@ -471,7 +472,8 @@ export default defineSchema({
     createdByBetterAuthUserId: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_org_status", ["orgId", "status", "createdAt"]),
+  })
+    .index("by_org_status", ["orgId", "status", "createdAt"]),
 
   // ─────────────────────────────────────────────────────────────────────────
   // broadcast_recipients
@@ -497,7 +499,8 @@ export default defineSchema({
   })
     .index("by_broadcast", ["broadcastId", "status"])
     .index("by_contact", ["contactId"])
-    .index("by_org", ["orgId"]),
+    .index("by_org", ["orgId"])
+    .index("by_wa_message_id", ["orgId", "waMessageId"]),
 
   // ─────────────────────────────────────────────────────────────────────────
   // team_members

@@ -1,4 +1,5 @@
-import { Monitor, Smartphone, Zap } from "lucide-react"
+import { Monitor, Smartphone } from "lucide-react"
+import { ZapIcon } from "@/components/ui/zap"
 
 export default function HowItWorks() {
   return (
@@ -37,7 +38,7 @@ export default function HowItWorks() {
              {/* Step 3 */}
             <div className="flex flex-col items-center">
                 <div className="size-32 rounded-full border border-border/50 bg-card flex items-center justify-center mb-8 shadow-sm">
-                    <Zap className="size-12 text-foreground" strokeWidth={1.5} />
+                    <ZapIcon size={48} className="text-foreground" />
                 </div>
                 <h3 className="text-2xl font-medium mb-4">3. Automatisation</h3>
                 <p className="text-muted-foreground text-base leading-relaxed max-w-xs">

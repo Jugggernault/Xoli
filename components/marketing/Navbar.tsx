@@ -30,7 +30,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Menu, LayoutDashboard, Settings, CreditCard, LogOut } from "lucide-react";
+import { LayoutDashboard, CreditCard, LogOut } from "lucide-react";
+import { MenuIcon } from "@/components/ui/menu";
+import { SettingsIcon } from "@/components/ui/settings";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
@@ -155,7 +157,7 @@ export function Navbar() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="p-0">
                       <Link href="/dashboard/company" className="flex w-full items-center px-2 py-1.5 cursor-pointer">
-                        <Settings className="mr-2 h-4 w-4" />
+                        <SettingsIcon size={16} className="mr-2" />
                         Société
                       </Link>
                     </DropdownMenuItem>
@@ -190,7 +192,7 @@ export function Navbar() {
           <div className="md:hidden">
             <Sheet>
               <SheetTrigger className={buttonVariants({ variant: "ghost", size: "icon" })}>
-                  <Menu className="h-6 w-6" />
+                  <MenuIcon size={24} />
                   <span className="sr-only">Toggle menu</span>
               </SheetTrigger>
               <SheetContent side="right">
@@ -243,7 +245,7 @@ export function Navbar() {
                                 Dashboard
                             </Link>
                             <Link href="/dashboard/company" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>
-                                <Settings className="mr-2 h-4 w-4" />
+                                <SettingsIcon size={16} className="mr-2" />
                                 Société
                             </Link>
                             <Link href="/dashboard/payments" className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start")}>

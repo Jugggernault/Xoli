@@ -6,7 +6,8 @@ import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { TicketIcon, Clock, CheckCircle2, XCircle } from "lucide-react"
+import { TicketIcon, CheckCircle2, XCircle } from "lucide-react"
+import { ClockIcon } from "@/components/ui/clock"
 import { toast } from "sonner"
 import { StatCardSkeleton, ListRowSkeleton } from "@/components/ui/skeletons"
 
@@ -100,7 +101,7 @@ export default function TicketsPage() {
                         <Card className="transition-shadow duration-200 hover:shadow-md">
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium">En Attente</CardTitle>
-                                <Clock className="w-4 h-4 text-muted-foreground" />
+                                <ClockIcon size={16} className="text-muted-foreground" />
                             </CardHeader>
                             <CardContent>
                                 <div className="text-2xl font-bold">{stats?.pending ?? "—"}</div>

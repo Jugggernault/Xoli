@@ -9,9 +9,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
-    Upload, FileText, Trash2, AlertCircle, CheckCircle2,
+    Trash2, AlertCircle, CheckCircle2,
     Loader2, CloudUpload
 } from "lucide-react"
+import { FileTextIcon } from "@/components/ui/file-text"
+import { UploadIcon } from "@/components/ui/upload"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
 import { DocRowSkeleton } from "@/components/ui/skeletons"
@@ -150,7 +152,7 @@ export default function GuidesPage() {
                                     key={doc._id}
                                     className="flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors duration-150 hover:bg-muted/30"
                                 >
-                                    <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
+                                    <FileTextIcon size={20} className="text-muted-foreground shrink-0" />
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-medium truncate">{doc.name}</p>
                                         <p className="text-xs text-muted-foreground">
@@ -174,7 +176,7 @@ export default function GuidesPage() {
 
                 {allDocs.length === 0 && !uploading && (
                     <div className="text-center py-12 text-muted-foreground">
-                        <Upload className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                        <UploadIcon size={32} className="mx-auto mb-2 opacity-40" />
                         <p className="text-sm">Aucun guide indexé pour le moment.</p>
                         <p className="text-xs mt-1">
                             Les guides téléversés seront disponibles pour l\u2019agent IA.
