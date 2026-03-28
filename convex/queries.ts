@@ -5,7 +5,9 @@ import { authComponent } from "./auth";
 // ─────────────────────────────────────────────────────────────────────────────
 // getMyOrgProfile
 // Returns the org_profile for the currently authenticated user.
-// Checks by betterAuthUserId (individual accounts) first.
+// Priority:
+//   1. Individual org_profile tied to this betterAuthUserId (account owner)
+//   2. Org joined as an active team member (invited collaborator)
 // Client dashboard pages call this once to get the orgId, then use it
 // for all subsequent data queries.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,15 +22,30 @@ export const getMyOrgProfile = query({
     }
     if (!authUser) return null;
 
-    // Individual accounts have betterAuthUserId set directly
-    const profile = await ctx.db
+    // Priority 1: Individual/owner account — has a direct betterAuthUserId link
+    const ownProfile = await ctx.db
       .query("org_profiles")
       .withIndex("by_better_auth_user_id", (q) =>
         q.eq("betterAuthUserId", authUser._id)
       )
       .first();
 
-    return profile ?? null;
+    if (ownProfile) return ownProfile;
+
+    // Priority 2: This user was invited as a team member — find their active
+    // membership and return the corresponding org_profile.
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (!email) return null;
+
+    const activeMembership = await ctx.db
+      .query("team_members")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .filter((q) => q.eq(q.field("status"), "active"))
+      .first();
+
+    if (!activeMembership) return null;
+
+    return ctx.db.get(activeMembership.orgId);
   },
 });
 

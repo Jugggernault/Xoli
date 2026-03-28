@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
+import { requireRole } from "./rbac";
 
 export const getCompanySettings = query({
   args: { orgId: v.id("org_profiles") },
@@ -116,6 +117,7 @@ export const updateCompanyProfile = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner"]);
     await ctx.db.patch(args.orgId, {
       name: args.name,
       description: args.description,
@@ -141,6 +143,7 @@ export const upsertWhatsAppConfig = mutation({
   },
   returns: v.id("whatsapp_configs"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner"]);
     const now = Date.now();
     const existing = await ctx.db
       .query("whatsapp_configs")
@@ -208,7 +211,7 @@ export const bootstrapOrgProfile = mutation({
     const authUser = await authComponent.getAuthUser(ctx);
     if (!authUser) throw new Error("Not authenticated");
 
-    // Check if profile already exists
+    // Check if profile already exists (account owner)
     const existing = await ctx.db
       .query("org_profiles")
       .withIndex("by_better_auth_user_id", (q) =>
@@ -217,6 +220,19 @@ export const bootstrapOrgProfile = mutation({
       .first();
 
     if (existing) return existing._id;
+
+    // If the user is already an active team member of another org, do NOT
+    // create a new individual org for them — return that org's id instead.
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (email) {
+      const activeMembership = await ctx.db
+        .query("team_members")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .filter((q) => q.eq(q.field("status"), "active"))
+        .first();
+
+      if (activeMembership) return activeMembership.orgId;
+    }
 
     const now = Date.now();
     return ctx.db.insert("org_profiles", {

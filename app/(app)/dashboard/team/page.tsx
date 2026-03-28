@@ -64,20 +64,26 @@ export default function TeamPage() {
         m.email.toLowerCase().includes(search.toLowerCase())
     )
 
+    const MAX_MEMBERS = 4
+    const totalMembers = (members ?? []).length
+    const atLimit = totalMembers >= MAX_MEMBERS
+
     const changeRole = async (id: Id<"team_members">, role: string) => {
         try {
             await updateRole({ memberId: id, role: role as "owner" | "manager" | "agent" | "viewer" })
-        } catch {
-            toast.error("Impossible de modifier le role")
+        } catch (err: any) {
+            const msg: string = err?.message ?? ""
+            toast.error("Impossible de modifier le rôle", { description: msg || undefined })
         }
     }
 
     const remove = async (id: Id<"team_members">) => {
         try {
             await removeMember({ memberId: id })
-            toast.success("Membre retire")
-        } catch {
-            toast.error("Impossible de retirer ce membre")
+            toast.success("Membre retiré")
+        } catch (err: any) {
+            const msg: string = err?.message ?? ""
+            toast.error("Impossible de retirer ce membre", { description: msg || undefined })
         }
     }
 
@@ -101,10 +107,15 @@ export default function TeamPage() {
                             </button>
                         </p>
                     </div>
-                    <Button onClick={() => setShowInvite(true)}>
-                        <UserPlus className="w-4 h-4 mr-2" />
-                        Inviter un membre
-                    </Button>
+                    <div className="flex items-center gap-3">
+                        <span className={`text-xs font-medium px-2 py-1 rounded-full border ${atLimit ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-muted text-muted-foreground border-transparent"}`}>
+                            {totalMembers}/{MAX_MEMBERS} membres
+                        </span>
+                        <Button onClick={() => setShowInvite(true)} disabled={atLimit}>
+                            <UserPlus className="w-4 h-4 mr-2" />
+                            Inviter un membre
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Search */}
@@ -119,7 +130,7 @@ export default function TeamPage() {
                 </div>
 
                 {/* Members count */}
-                <p className="text-sm text-muted-foreground">{filtered.length} membre{filtered.length > 1 ? "s" : ""}</p>
+                <p className="text-sm text-muted-foreground">{filtered.length} membre{filtered.length > 1 ? "s" : ""} affiché{filtered.length > 1 ? "s" : ""}</p>
 
                 {/* Members list */}
                 <Card>
@@ -226,10 +237,26 @@ export default function TeamPage() {
                     <CardContent className="p-0">
                         <div className="divide-y">
                             {[
-                                { role: "Propriétaire", desc: "Accès complet, facturation, suppression du compte", perms: ["Tout accès", "Facturation", "Suppression du compte"] },
-                                { role: "Responsable", desc: "Gestion des contacts, messages, flux et KB", perms: ["Contacts", "Messages", "Flux", "KB", "Équipe (lecture)"] },
-                                { role: "Agent", desc: "Traitement des tickets et messages entrants", perms: ["Messages", "Tickets", "Contacts (lecture)"] },
-                                { role: "Lecteur", desc: "Consultation uniquement, aucune modification", perms: ["Lecture seule"] },
+                                {
+                                    role: "Propriétaire",
+                                    desc: "Accès complet : paramètres société, WhatsApp, facturation et gestion de l'équipe",
+                                    perms: ["Tout accès", "Paramètres société", "WhatsApp & Agent IA", "Facturation", "Gestion équipe"],
+                                },
+                                {
+                                    role: "Responsable",
+                                    desc: "Gestion opérationnelle : contacts, messages, diffusions, flux, KB, templates et invitations",
+                                    perms: ["Contacts", "Messages", "Diffusion", "Flux", "KB & Documents", "Templates", "Inviter des membres"],
+                                },
+                                {
+                                    role: "Agent",
+                                    desc: "Traitement des tickets et envoi de messages dans les conversations actives",
+                                    perms: ["Messages (envoi)", "Tickets", "Contacts (lecture)"],
+                                },
+                                {
+                                    role: "Lecteur",
+                                    desc: "Consultation uniquement, aucune modification possible",
+                                    perms: ["Lecture seule"],
+                                },
                             ].map((item) => (
                                 <div key={item.role} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-3">
                                     <div className="sm:w-32 shrink-0">
@@ -298,9 +325,18 @@ export default function TeamPage() {
                                             invitedByBetterAuthUserId: session.user.id,
                                             inviterName: session.user.name ?? undefined,
                                         })
-                                        toast.success("Invitation enregistree")
-                                    } catch {
-                                        toast.error("Impossible d'envoyer l'invitation")
+                                        toast.success("Invitation envoyée", {
+                                            description: `Un email a été envoyé à ${inviteEmail}`
+                                        })
+                                    } catch (err: any) {
+                                        const msg: string = err?.message ?? ""
+                                        if (msg.includes("Limite")) {
+                                            toast.error("Limite atteinte", { description: msg })
+                                        } else if (msg.includes("Permission") || msg.includes("Accès")) {
+                                            toast.error("Permission refusée", { description: "Seuls les propriétaires et responsables peuvent inviter des membres." })
+                                        } else {
+                                            toast.error("Impossible d'envoyer l'invitation", { description: msg || undefined })
+                                        }
                                     }
                                     setInviteEmail("")
                                     setShowInvite(false)

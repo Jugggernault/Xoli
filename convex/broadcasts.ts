@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole } from "./rbac";
 
 const broadcastStatus = v.union(
   v.literal("draft"),
@@ -100,6 +101,7 @@ export const createBroadcast = mutation({
   },
   returns: v.id("broadcasts"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const now = Date.now();
 
     const totalRecipients = (

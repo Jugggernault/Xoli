@@ -9,6 +9,7 @@ import {
 import { internal, api } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { requireRole } from "./rbac";
 
 const META_GRAPH_VERSION = "v22.0";
 
@@ -122,6 +123,7 @@ export const createTemplate = mutation({
   },
   returns: v.id("templates"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const now = Date.now();
     return ctx.db.insert("templates", {
       orgId: args.orgId,
@@ -162,6 +164,9 @@ export const updateTemplate = mutation({
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.templateId);
     if (!existing) return null;
+
+    // Require owner or manager to modify templates
+    await requireRole(ctx, existing.orgId, ["owner", "manager"]);
 
     let components = {
       header: null as string | null,

@@ -18,8 +18,6 @@ import {
     MapPin,
     ClipboardList,
     MessageCircle,
-    BookOpen,
-    FolderOpen,
     ChevronsUpDown,
     BadgeCheck,
     CreditCard,
@@ -74,7 +72,6 @@ const railItems = [
     { id: "apercu", label: "Aperçu", icon: LayoutDashboard, href: "/dashboard/analytics" },
     { id: "communication", label: "Communication", icon: MessageSquare, href: "/dashboard/messages" },
     { id: "automatisation", label: "Automatisation", icon: Zap, href: "/dashboard/flows" },
-    { id: "library", label: "Bibliothèque", icon: BookOpen, href: "/dashboard/kb/guides" },
     { id: "entreprise", label: "Entreprise", icon: Building2, href: "/dashboard/company" },
 ]
 
@@ -93,9 +90,6 @@ const secondaryNav: Record<string, any[]> = {
         { title: "Flux Chatbot", url: "/dashboard/flows", icon: ClipboardList },
         { title: "Agent IA", url: "/dashboard/agent", icon: Sparkles },
         { title: "Actions Utilisateur", url: "/dashboard/user-actions", icon: ClipboardList },
-    ],
-    library: [
-        { title: "Ressources", url: "/dashboard/kb/resources", icon: FolderOpen },
     ],
     entreprise: [
         { title: "Société", url: "/dashboard/company", icon: Building2 },

@@ -2,6 +2,8 @@ import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
+import { requireRole, MAX_TEAM_MEMBERS } from "./rbac";
+import type { Id } from "./_generated/dataModel";
 
 const roleValidator = v.union(
   v.literal("owner"),
@@ -9,6 +11,8 @@ const roleValidator = v.union(
   v.literal("agent"),
   v.literal("viewer")
 );
+
+type Role = "owner" | "manager" | "agent" | "viewer";
 
 export const listTeamMembers = query({
   args: {
@@ -59,16 +63,31 @@ export const inviteTeamMember = mutation({
   },
   returns: v.id("team_members"),
   handler: async (ctx, args) => {
+    // Require owner or manager to invite
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
+
     const now = Date.now();
 
     // Resolve org name for the invitation email
     const org = await ctx.db.get(args.orgId);
     const orgName = org?.name ?? "votre organisation";
 
-    const existing = await ctx.db
+    // Enforce max team member limit (active + pending)
+    const allMembers = await ctx.db
       .query("team_members")
-      .withIndex("by_org_email", (q) => q.eq("orgId", args.orgId).eq("email", args.email))
-      .first();
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .collect();
+
+    const existing = allMembers.find(
+      (m) => m.email === args.email.toLowerCase()
+    );
+
+    // If re-inviting an existing member, don't count them again
+    if (!existing && allMembers.length >= MAX_TEAM_MEMBERS) {
+      throw new Error(
+        `Limite de ${MAX_TEAM_MEMBERS} membres atteinte. Retirez un membre avant d'en inviter un nouveau.`
+      );
+    }
 
     let memberId;
     if (existing) {
@@ -112,6 +131,27 @@ export const updateTeamMemberRole = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const target = await ctx.db.get(args.memberId);
+    if (!target) throw new Error("Membre introuvable");
+
+    // Only owners can change roles
+    await requireRole(ctx, target.orgId, ["owner"]);
+
+    // Cannot demote the only owner
+    if (target.role === "owner" && args.role !== "owner") {
+      const owners = await ctx.db
+        .query("team_members")
+        .withIndex("by_org", (q) => q.eq("orgId", target.orgId))
+        .filter((q) => q.and(
+          q.eq(q.field("role"), "owner"),
+          q.eq(q.field("status"), "active")
+        ))
+        .collect();
+      if (owners.length <= 1) {
+        throw new Error("Impossible de modifier le rôle : il doit rester au moins un propriétaire");
+      }
+    }
+
     await ctx.db.patch(args.memberId, {
       role: args.role,
       updatedAt: Date.now(),
@@ -124,6 +164,16 @@ export const removeTeamMember = mutation({
   args: { memberId: v.id("team_members") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const target = await ctx.db.get(args.memberId);
+    if (!target) throw new Error("Membre introuvable");
+
+    // Owners and managers can remove members, but owner accounts cannot be removed
+    await requireRole(ctx, target.orgId, ["owner", "manager"]);
+
+    if (target.role === "owner") {
+      throw new Error("Impossible de retirer le propriétaire de l'organisation");
+    }
+
     await ctx.db.delete(args.memberId);
     return null;
   },

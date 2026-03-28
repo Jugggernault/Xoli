@@ -1,6 +1,7 @@
 import { mutation, action, query, internalMutation, internalAction } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
+import { requireRole } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // generateUploadUrl
@@ -29,6 +30,7 @@ export const onFileUploaded = mutation({
     uploadedByBetterAuthUserId: v.string(),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const now = Date.now();
 
     const docId = await ctx.db.insert("kb_documents", {
@@ -87,6 +89,9 @@ export const deleteDocument = mutation({
   handler: async (ctx, args) => {
     const doc = await ctx.db.get(args.docId);
     if (!doc) return;
+
+    // Require owner or manager to delete documents
+    await requireRole(ctx, doc.orgId, ["owner", "manager"]);
 
     // Schedule Google cleanup before deleting the DB record
     if (doc.googleFileId || doc.googleFilesApiName) {

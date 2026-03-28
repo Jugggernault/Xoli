@@ -7,6 +7,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { buildSystemPrompt } from "../lib/system-prompt";
 import { getPersona, DEFAULT_PERSONA_KEY } from "../lib/agent-personas";
+import { requireRole } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Platform defaults
@@ -765,6 +766,7 @@ export const upsertAgentConfig = mutation({
     customInstructions: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const now = Date.now();
     const existing = await ctx.db
       .query("agent_configs")

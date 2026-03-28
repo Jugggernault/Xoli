@@ -19,6 +19,7 @@ import type * as flows from "../flows.js";
 import type * as http from "../http.js";
 import type * as kb from "../kb.js";
 import type * as queries from "../queries.js";
+import type * as rbac from "../rbac.js";
 import type * as templates from "../templates.js";
 import type * as tickets from "../tickets.js";
 import type * as webhook from "../webhook.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   kb: typeof kb;
   queries: typeof queries;
+  rbac: typeof rbac;
   templates: typeof templates;
   tickets: typeof tickets;
   webhook: typeof webhook;

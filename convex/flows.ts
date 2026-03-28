@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { requireRole } from "./rbac";
 
 export const listOrgFlows = query({
   args: {
@@ -79,6 +80,7 @@ export const createFlow = mutation({
   },
   returns: v.id("flows"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const now = Date.now();
     const flowId = await ctx.db.insert("flows", {
       name: args.name,
@@ -142,6 +144,7 @@ export const setOrgFlowEnabled = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const existing = await ctx.db
       .query("org_flow_configs")
       .withIndex("by_org_flow", (q) => q.eq("orgId", args.orgId).eq("flowId", args.flowId))
@@ -175,6 +178,7 @@ export const deleteFlow = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
     const configs = await ctx.db
       .query("org_flow_configs")
       .withIndex("by_org_flow", (q) => q.eq("orgId", args.orgId).eq("flowId", args.flowId))
