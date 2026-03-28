@@ -555,4 +555,17 @@ export default defineSchema({
   })
     .index("by_org", ["orgId", "issuedAt"])
     .index("by_org_status", ["orgId", "status", "issuedAt"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // user_active_org
+  // Persists the user's "active" org selection in the team switcher.
+  // One row per user — upserted when they switch teams in the sidebar.
+  // `getMyOrgProfile` checks this first so all dashboard pages reactively
+  // reflect the selection without any changes to their own query calls.
+  // ─────────────────────────────────────────────────────────────────────────
+  user_active_org: defineTable({
+    betterAuthUserId: v.string(),
+    orgId: v.id("org_profiles"),
+    updatedAt: v.number(),
+  }).index("by_user", ["betterAuthUserId"]),
 });

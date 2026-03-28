@@ -1,4 +1,4 @@
-import { query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
 
@@ -6,8 +6,9 @@ import { authComponent } from "./auth";
 // getMyOrgProfile
 // Returns the org_profile for the currently authenticated user.
 // Priority:
-//   1. Individual org_profile tied to this betterAuthUserId (account owner)
-//   2. Org joined as an active team member (invited collaborator)
+//   1. Explicit preference stored in user_active_org (team switcher selection)
+//   2. Individual org_profile tied to this betterAuthUserId (account owner)
+//   3. Org joined as an active team member (invited collaborator)
 // Client dashboard pages call this once to get the orgId, then use it
 // for all subsequent data queries.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -22,7 +23,36 @@ export const getMyOrgProfile = query({
     }
     if (!authUser) return null;
 
-    // Priority 1: Individual/owner account — has a direct betterAuthUserId link
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+
+    // Priority 1: Explicit team switcher preference
+    const preference = await ctx.db
+      .query("user_active_org")
+      .withIndex("by_user", (q) => q.eq("betterAuthUserId", authUser._id))
+      .first();
+
+    if (preference) {
+      // Validate the user still has access to that org
+      const preferred = await ctx.db.get(preference.orgId);
+      if (preferred) {
+        // Quick access check: either they own it or are an active member
+        const isOwner = preferred.betterAuthUserId === authUser._id;
+        if (isOwner) return preferred;
+        if (email) {
+          const membership = await ctx.db
+            .query("team_members")
+            .withIndex("by_org_email", (q) =>
+              q.eq("orgId", preferred._id).eq("email", email)
+            )
+            .filter((q) => q.eq(q.field("status"), "active"))
+            .first();
+          if (membership) return preferred;
+        }
+        // Preference is stale — fall through to default resolution
+      }
+    }
+
+    // Priority 2: Individual/owner account — has a direct betterAuthUserId link
     const ownProfile = await ctx.db
       .query("org_profiles")
       .withIndex("by_better_auth_user_id", (q) =>
@@ -32,9 +62,8 @@ export const getMyOrgProfile = query({
 
     if (ownProfile) return ownProfile;
 
-    // Priority 2: This user was invited as a team member — find their active
+    // Priority 3: This user was invited as a team member — find their active
     // membership and return the corresponding org_profile.
-    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
     if (!email) return null;
 
     const activeMembership = await ctx.db
@@ -46,6 +75,115 @@ export const getMyOrgProfile = query({
     if (!activeMembership) return null;
 
     return ctx.db.get(activeMembership.orgId);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getMyAllOrgs
+// Returns every org the current user has access to:
+//   - Their own org_profile (if they have one)
+//   - Every org where they are an active team member
+// Used by the sidebar team switcher to populate the dropdown.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getMyAllOrgs = query({
+  args: {},
+  handler: async (ctx) => {
+    let authUser;
+    try {
+      authUser = await authComponent.getAuthUser(ctx);
+    } catch {
+      return [];
+    }
+    if (!authUser) return [];
+
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    const results: { _id: string; name: string; accountType: string; role: string }[] = [];
+    const seen = new Set<string>();
+
+    // Own org_profile
+    const ownProfile = await ctx.db
+      .query("org_profiles")
+      .withIndex("by_better_auth_user_id", (q) =>
+        q.eq("betterAuthUserId", authUser._id)
+      )
+      .first();
+
+    if (ownProfile && !seen.has(ownProfile._id)) {
+      seen.add(ownProfile._id);
+      results.push({ _id: ownProfile._id, name: ownProfile.name, accountType: ownProfile.accountType, role: "owner" });
+    }
+
+    // Active team memberships
+    if (email) {
+      const memberships = await ctx.db
+        .query("team_members")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .filter((q) => q.eq(q.field("status"), "active"))
+        .collect();
+
+      for (const m of memberships) {
+        if (seen.has(m.orgId)) continue;
+        seen.add(m.orgId);
+        const orgProfile = await ctx.db.get(m.orgId);
+        if (orgProfile) {
+          results.push({ _id: orgProfile._id, name: orgProfile.name, accountType: orgProfile.accountType, role: m.role });
+        }
+      }
+    }
+
+    return results;
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// setActiveOrg
+// Persists the user's active org selection. Called by the sidebar switcher.
+// ─────────────────────────────────────────────────────────────────────────────
+export const setActiveOrg = mutation({
+  args: { orgId: v.id("org_profiles") },
+  handler: async (ctx, args) => {
+    let authUser;
+    try {
+      authUser = await authComponent.getAuthUser(ctx);
+    } catch {
+      throw new Error("Non authentifié");
+    }
+    if (!authUser) throw new Error("Non authentifié");
+
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+
+    // Verify access
+    const org = await ctx.db.get(args.orgId);
+    if (!org) throw new Error("Organisation introuvable");
+
+    const isOwner = org.betterAuthUserId === authUser._id;
+    if (!isOwner) {
+      if (!email) throw new Error("Accès refusé");
+      const membership = await ctx.db
+        .query("team_members")
+        .withIndex("by_org_email", (q) =>
+          q.eq("orgId", args.orgId).eq("email", email)
+        )
+        .filter((q) => q.eq(q.field("status"), "active"))
+        .first();
+      if (!membership) throw new Error("Accès refusé");
+    }
+
+    const existing = await ctx.db
+      .query("user_active_org")
+      .withIndex("by_user", (q) => q.eq("betterAuthUserId", authUser._id))
+      .first();
+
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { orgId: args.orgId, updatedAt: now });
+    } else {
+      await ctx.db.insert("user_active_org", {
+        betterAuthUserId: authUser._id,
+        orgId: args.orgId,
+        updatedAt: now,
+      });
+    }
   },
 });
 

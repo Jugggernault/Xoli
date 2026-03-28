@@ -66,6 +66,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import { useMutation, useQuery } from "convex/react"
 import { api } from "@/convex/_generated/api"
+import type { Id } from "@/convex/_generated/dataModel"
 
 // Tier 1 navigation icons
 const railItems = [
@@ -104,8 +105,10 @@ export function AppSidebar() {
     const router = useRouter()
     const { data: session } = authClient.useSession()
     const orgProfile = useQuery(api.queries.getMyOrgProfile)
+    const allOrgs = useQuery(api.queries.getMyAllOrgs)
     const bootstrapOrgProfile = useMutation(api.company.bootstrapOrgProfile)
     const autoAcceptInvitations = useMutation(api.enterprise.autoAcceptPendingInvitations)
+    const setActiveOrg = useMutation(api.queries.setActiveOrg)
 
     // Create org_profile on first dashboard load if it doesn't exist yet
     React.useEffect(() => {
@@ -121,16 +124,34 @@ export function AppSidebar() {
         }
     }, [session, autoAcceptInvitations])
 
-    const teams = React.useMemo(() => [
-        {
-            name: orgProfile?.name ?? "Mon organisation",
+    const teams = React.useMemo(() => {
+        if (!allOrgs || allOrgs.length === 0) {
+            return [{
+                id: orgProfile?._id as Id<"org_profiles"> | undefined,
+                name: orgProfile?.name ?? "Mon organisation",
+                logo: Building2,
+                plan: orgProfile?.accountType === "organization" ? "Organisation" : "Individuel",
+                role: "owner" as string,
+            }]
+        }
+        return allOrgs.map((org) => ({
+            id: org._id as Id<"org_profiles">,
+            name: org.name,
             logo: Building2,
-            plan: orgProfile?.accountType === "organization" ? "Organization" : "Individual",
-        },
-    ], [orgProfile])
+            plan: org.accountType === "organization" ? "Organisation" : "Individuel",
+            role: org.role,
+        }))
+    }, [allOrgs, orgProfile])
 
     const [activeTab, setActiveTab] = React.useState("apercu")
     const [activeTeam, setActiveTeam] = React.useState(teams[0])
+
+    const handleSwitchTeam = React.useCallback((team: typeof teams[number]) => {
+        setActiveTeam(team)
+        if (team.id) {
+            void setActiveOrg({ orgId: team.id })
+        }
+    }, [setActiveOrg])
     const [userMenuOpen, setUserMenuOpen] = React.useState(false)
     const userMenuCloseTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -152,8 +173,16 @@ export function AppSidebar() {
         : "U"
 
     React.useEffect(() => {
-        setActiveTeam(teams[0])
-    }, [teams])
+        // Only reset the active team when the list changes and current selection is gone
+        const stillValid = orgProfile && teams.some((t) => t.id === orgProfile._id)
+        if (!stillValid) {
+            setActiveTeam(teams[0])
+        } else {
+            // Keep the display in sync with the resolved orgProfile
+            const current = teams.find((t) => t.id === orgProfile._id)
+            if (current) setActiveTeam(current)
+        }
+    }, [teams, orgProfile])
 
     // Sync active tab with pathname
     React.useEffect(() => {
@@ -300,19 +329,25 @@ export function AppSidebar() {
                                             <DropdownMenuLabel className="text-xs text-muted-foreground">
                                                 Équipes
                                             </DropdownMenuLabel>
-                                            {teams.map((team, index) => (
+                                            {teams.map((team, index) => {
+                                                const isActive = activeTeam.id === team.id
+                                                return (
                                                 <DropdownMenuItem
-                                                    key={team.name}
-                                                    onClick={() => setActiveTeam(team)}
-                                                    className="gap-2 p-2"
+                                                    key={team.id ?? team.name}
+                                                    onClick={() => handleSwitchTeam(team)}
+                                                    className={cn("gap-2 p-2", isActive && "bg-accent")}
                                                 >
-                                                    <div className="flex size-6 items-center justify-center rounded-sm border">
+                                                    <div className={cn("flex size-6 items-center justify-center rounded-sm border", isActive && "border-primary")}>
                                                         <team.logo className="size-4 shrink-0" />
                                                     </div>
-                                                    {team.name}
+                                                    <div className="flex flex-col flex-1 min-w-0">
+                                                        <span className="truncate text-sm">{team.name}</span>
+                                                        <span className="truncate text-xs text-muted-foreground capitalize">{team.role}</span>
+                                                    </div>
                                                     <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
                                                 </DropdownMenuItem>
-                                            ))}
+                                                )
+                                            })}
                                         </DropdownMenuGroup>
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem className="gap-2 p-2">
