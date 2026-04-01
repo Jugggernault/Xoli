@@ -135,7 +135,7 @@ export default function TicketsPage() {
                             <div className="py-8 text-center text-muted-foreground">Aucun ticket pour le moment</div>
                         ) : (
                             <div className="space-y-3">
-                                {tickets.map((ticket) => (
+                                {tickets.map((ticket: { _id: string; priority: string; status: string; subject: string; contactName: string; contactPhone?: string; source?: string; notes?: string; createdAt: number }) => (
                                     <div
                                         key={ticket._id}
                                         className="flex items-center gap-4 p-4 border rounded-lg transition-colors duration-150 hover:bg-muted/50 hover:border-border/80"

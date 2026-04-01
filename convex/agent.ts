@@ -634,7 +634,7 @@ export const runAgentTurn = internalAction({
           } else { console.error(`[agent] contact send failed: ${sr.error}`); }
 
         } else if (msg.type === "flow") {
-          const flow = enabledFlows.find((f) => f.id === msg.flowId);
+          const flow = enabledFlows.find((f: { id: string; wabaFlowId?: string; description?: string; name: string }) => f.id === msg.flowId);
           if (!flow?.wabaFlowId) {
             console.error(`[agent] Flow not found: ${msg.flowId}`);
             continue;

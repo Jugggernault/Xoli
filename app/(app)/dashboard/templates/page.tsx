@@ -22,7 +22,7 @@ import { RefreshCWIcon } from "@/components/ui/refresh-cw"
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
-import type { Id } from "@/convex/_generated/dataModel"
+import type { Id, Doc } from "@/convex/_generated/dataModel"
 import { CardSkeleton } from "@/components/ui/skeletons"
 
 type TemplateCategory = "marketing" | "utility" | "authentication"
@@ -128,7 +128,7 @@ export default function TemplatesPage() {
         setTplHeaderSamples(prev => indices.map((_, i) => prev[i] ?? ""))
     }, [tplHeader])
 
-    const normalizedTemplates = (templates ?? []).map((tpl) => ({
+    const normalizedTemplates = ((templates ?? []) as Doc<"templates">[]).map((tpl) => ({
         ...tpl,
         category: tpl.category.toLowerCase() as TemplateCategory,
     }))

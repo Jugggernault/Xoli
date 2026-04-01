@@ -1,6 +1,7 @@
 import { mutation, query, action, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import { requireRole } from "./rbac";
 
 const broadcastStatus = v.union(
@@ -378,7 +379,7 @@ export const executeBroadcast = internalAction({
     } catch { /* no mapping */ }
 
     // Filter contacts
-    const recipients = contacts.filter((c) => {
+    const recipients = contacts.filter((c: Doc<"contacts">) => {
       if (c.isBlocked) return false;
       if (filter.optedInOnly && !c.optedIn) return false;
       if (filter.tags && filter.tags.length > 0) {

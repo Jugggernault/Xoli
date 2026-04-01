@@ -515,7 +515,7 @@ export const completeWhatsAppSetup = action({
   handler: async (ctx, args) => {
     // Auth is checked implicitly — actions require an authenticated client.
     // Call the internal action to do the actual work.
-    const result = await ctx.runAction(
+    const result: { success: boolean; error?: string; phoneNumber?: string; displayName?: string } = await ctx.runAction(
       internal.company._completeEmbeddedSignup,
       {
         orgId: args.orgId,

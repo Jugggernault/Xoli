@@ -134,7 +134,7 @@ export function AppSidebar() {
                 role: "owner" as string,
             }]
         }
-        return allOrgs.map((org) => ({
+        return allOrgs.map((org: { _id: string; name: string; accountType: string; role: string }) => ({
             id: org._id as Id<"org_profiles">,
             name: org.name,
             logo: Building2,
@@ -174,12 +174,12 @@ export function AppSidebar() {
 
     React.useEffect(() => {
         // Only reset the active team when the list changes and current selection is gone
-        const stillValid = orgProfile && teams.some((t) => t.id === orgProfile._id)
+        const stillValid = orgProfile && teams.some((t: { id: Id<"org_profiles"> | undefined }) => t.id === orgProfile._id)
         if (!stillValid) {
             setActiveTeam(teams[0])
         } else {
             // Keep the display in sync with the resolved orgProfile
-            const current = teams.find((t) => t.id === orgProfile._id)
+            const current = teams.find((t: { id: Id<"org_profiles"> | undefined }) => t.id === orgProfile._id)
             if (current) setActiveTeam(current)
         }
     }, [teams, orgProfile])
@@ -329,7 +329,7 @@ export function AppSidebar() {
                                             <DropdownMenuLabel className="text-xs text-muted-foreground">
                                                 Équipes
                                             </DropdownMenuLabel>
-                                            {teams.map((team, index) => {
+                                            {teams.map((team: typeof teams[number], index: number) => {
                                                 const isActive = activeTeam.id === team.id
                                                 return (
                                                 <DropdownMenuItem

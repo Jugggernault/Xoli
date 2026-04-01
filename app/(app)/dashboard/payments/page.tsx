@@ -183,7 +183,7 @@ export default function PaymentsPage() {
         }
     }
 
-    const primaryMethod = overview?.methods.find((m) => m.isDefault) ?? overview?.methods[0]
+    const primaryMethod = overview?.methods.find((m: { isDefault: boolean }) => m.isDefault) ?? overview?.methods[0]
 
     return (
         <div className="flex-1 flex flex-col">
@@ -376,7 +376,7 @@ export default function PaymentsPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
-                            {(overview?.invoices ?? []).map((tx) => (
+                            {(overview?.invoices ?? []).map((tx: { _id: string; invoiceNumber: string; status: string; issuedAt: number; methodLabel: string; amountCents: number; currency: string }) => (
                                 <div
                                     key={tx._id}
                                     className="flex items-center gap-4 p-4 border rounded-lg transition-colors hover:bg-muted/30"

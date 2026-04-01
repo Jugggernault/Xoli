@@ -209,7 +209,7 @@ export default function MessagesPage() {
                                         Aucun message
                                     </div>
                                 ) : (
-                                    messages.map((msg) => {
+                                    messages.map((msg: { _id: string; direction: string; text?: string; type: string; waTimestamp: number; sentByAgent?: boolean }) => {
                                         const isOutbound = msg.direction === "outbound"
                                         return (
                                             <div key={msg._id} className={`flex items-end gap-2 ${isOutbound ? "justify-end" : "justify-start"}`}>

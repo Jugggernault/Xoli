@@ -24,7 +24,7 @@ import {
 import { api } from "@/convex/_generated/api"
 import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
-import type { Id } from "@/convex/_generated/dataModel"
+import type { Id, Doc } from "@/convex/_generated/dataModel"
 import { MemberRowSkeleton } from "@/components/ui/skeletons"
 
 const roleLabels: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
@@ -61,7 +61,7 @@ export default function TeamPage() {
         })
     }, [bootstrapOwner, members, orgProfile?._id, session?.user])
 
-    const filtered = (members ?? []).filter(m =>
+    const filtered = (members ?? []).filter((m: Doc<"team_members">) =>
         m.name.toLowerCase().includes(search.toLowerCase()) ||
         m.email.toLowerCase().includes(search.toLowerCase())
     )
@@ -140,10 +140,10 @@ export default function TeamPage() {
                         <div className="divide-y">
                             {members === undefined
                                 ? Array.from({ length: 3 }).map((_, i) => <MemberRowSkeleton key={i} />)
-                                : filtered.map((member) => {
+                                : filtered.map((member: Doc<"team_members">) => {
                                 const role = roleLabels[member.role]
                                 const initials = member.name !== "Invitation en attente"
-                                    ? member.name.split(" ").map(n => n[0]).join("").toUpperCase()
+                                    ? member.name.split(" ").map((n: string) => n[0]).join("").toUpperCase()
                                     : "?"
                                 const isPending = member.status === "pending"
                                 return (

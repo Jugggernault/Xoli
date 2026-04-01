@@ -370,7 +370,7 @@ export default function BroadcastPage() {
                             <div className="space-y-1.5">
                                 <Label><UsersIcon size={14} className="inline mr-1" />Audience cible</Label>
                                 <div className="flex flex-wrap gap-1.5 mb-2">
-                                    {(availableTags ?? []).map((tag) => {
+                                    {(availableTags ?? []).map((tag: string) => {
                                         const active = selectedTags.includes(tag)
                                         return (
                                             <Badge

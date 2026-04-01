@@ -37,7 +37,7 @@ export default function FlowsPage() {
 
     const selectedFlow = useMemo(() => {
         if (!flows || flows.length === 0) return null
-        return flows.find((flow) => flow._id === selectedFlowId) ?? flows[0]
+        return flows.find((flow: { _id: Id<"flows"> }) => flow._id === selectedFlowId) ?? flows[0]
     }, [flows, selectedFlowId])
 
     async function handleCreateFlow() {
@@ -119,7 +119,7 @@ export default function FlowsPage() {
                                 </div>
                             </div>
                         ))
-                        : flowRows.map((flow) => (
+                        : flowRows.map((flow: { _id: Id<"flows">; name: string; description?: string; categories: string[]; enabledForOrg: boolean; agentEnabled: boolean; triggerCount: number; completionCount: number; isPublished: boolean; wabaFlowId?: string }) => (
                         <Card
                             key={flow._id}
                             className={`min-w-[320px] snap-start cursor-pointer transition-all duration-200 border-border ${selectedFlow?._id === flow._id

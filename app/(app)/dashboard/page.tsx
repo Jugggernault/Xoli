@@ -87,7 +87,7 @@ export default function DashboardPage() {
                                 ? Array.from({ length: 4 }).map((_, i) => <ActivityItemSkeleton key={i} />)
                                 : activity.length === 0
                                     ? <p className="text-sm text-muted-foreground">Aucune activite recente.</p>
-                                    : activity.map((item) => (
+                                    : activity.map((item: { id: string; title: string; subtitle: string }) => (
                                         <div key={item.id} className="flex items-center gap-4 text-sm group">
                                             <div className="size-2 bg-primary rounded-full transition-transform duration-200 group-hover:scale-125"></div>
                                             <div className="flex-1">

@@ -155,7 +155,7 @@ export default function ResourcesPage() {
                 ) : allDocs.length > 0 && (
                     <Card>
                         <CardContent className="pt-4 space-y-2">
-                            {allDocs.map((doc) => (
+                            {allDocs.map((doc: { _id: string; name: string; sizeBytes: number; status: string }) => (
                                 <div
                                     key={doc._id}
                                     className="flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors duration-150 hover:bg-muted/30"

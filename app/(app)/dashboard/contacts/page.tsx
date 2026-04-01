@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useQuery, useMutation } from "convex/react"
 import { api } from "@/convex/_generated/api"
-import type { Id } from "@/convex/_generated/dataModel"
+import type { Id, Doc } from "@/convex/_generated/dataModel"
 import { TopNav } from "@/components/app/TopNav"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -75,7 +75,7 @@ export default function ContactsPage() {
     const removeTag = useMutation(api.contacts.removeContactTag)
 
     const filtered = (contacts ?? []).filter(
-        (c) =>
+        (c: Doc<"contacts">) =>
             !search ||
             (c.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
             (c.waId ?? "").includes(search) ||
@@ -111,7 +111,7 @@ export default function ContactsPage() {
                         <div className="flex items-center gap-3 p-4 border rounded-lg bg-card transition-shadow duration-200 hover:shadow-sm">
                             <MessageSquareIcon size={20} className="text-green-500" />
                             <div>
-                                <p className="text-2xl font-bold">{contacts?.filter((c) => c.optedIn).length ?? "—"}</p>
+                                <p className="text-2xl font-bold">{contacts?.filter((c: Doc<"contacts">) => c.optedIn).length ?? "—"}</p>
                                 <p className="text-xs text-muted-foreground">Opt-in actifs</p>
                             </div>
                         </div>
@@ -119,7 +119,7 @@ export default function ContactsPage() {
                             <Phone className="w-5 h-5 text-blue-500" />
                             <div>
                                 <p className="text-2xl font-bold">
-                                    {contacts?.reduce((sum, c) => sum + (c.messageCount ?? 0), 0) ?? "—"}
+                                    {contacts?.reduce((sum: number, c: Doc<"contacts">) => sum + (c.messageCount ?? 0), 0) ?? "—"}
                                 </p>
                                 <p className="text-xs text-muted-foreground">Messages total</p>
                             </div>
@@ -170,7 +170,7 @@ export default function ContactsPage() {
                             Aucun contact trouvé
                         </div>
                     ) : (
-                        filtered.map((contact) => (
+                        filtered.map((contact: Doc<"contacts">) => (
                             <div
                                 key={contact._id}
                                 className="grid grid-cols-[auto_1fr_auto_auto_auto] gap-4 px-4 py-3 border-b transition-colors duration-150 hover:bg-muted/30 items-center cursor-pointer"
@@ -188,7 +188,7 @@ export default function ContactsPage() {
                                 </div>
 
                                 <div className="hidden md:flex gap-1 flex-wrap justify-end">
-                                    {contact.tags.slice(0, 2).map((tag) => (
+                                    {contact.tags.slice(0, 2).map((tag: string) => (
                                         <Badge
                                             key={tag}
                                             variant="secondary"
