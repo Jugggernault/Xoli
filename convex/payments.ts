@@ -1,0 +1,129 @@
+import { action } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { v } from "convex/values";
+
+// ─── MoneyFusion payment action ──────────────────────────────────────────────
+// Runs in Convex V8 action runtime (fetch is natively available).
+// Separated from enterprise.ts because queries/mutations and actions
+// cannot share runtime directives.
+
+export const initiatePlanPayment = action({
+  args: {
+    orgId: v.id("org_profiles"),
+    plan: v.union(v.literal("independant"), v.literal("organisation")),
+    returnUrl: v.string(),
+    webhookUrl: v.string(),
+    nomclient: v.optional(v.string()),
+    numeroSend: v.string(), // numéro mobile money à débiter (ex: 2250700000000)
+  },
+  returns: v.object({ url: v.string(), token: v.string(), rawResponse: v.string() }),
+  handler: async (ctx, args) => {
+    console.log("[MF] initiatePlanPayment → début", { orgId: args.orgId, plan: args.plan });
+
+    const apiUrl = process.env.MONEYFUSION_API_URL;
+    if (!apiUrl) throw new Error("MONEYFUSION_API_URL non configurée");
+
+    const amountCents = args.plan === "organisation" ? 9900 : 2900;
+    // MoneyFusion opère en FCFA (1 EUR = 655.957 XOF, taux fixe zone CFA)
+    const amountFCFA = args.plan === "organisation" ? 65000 : 200;
+    const articleName =
+      args.plan === "organisation"
+        ? "Abonnement Xoli - Plan Organisation (65 000 FCFA/mois)"
+        : "Abonnement Xoli - Plan Indépendant (19 000 FCFA/mois)";
+
+    const body = {
+      totalPrice: amountFCFA,
+      article: articleName,
+      nomclient: args.nomclient ?? "Client Xoli",
+      numeroSend: args.numeroSend,
+      return_url: args.returnUrl,
+      webhook_url: args.webhookUrl,
+    };
+
+    console.log("[MF] POST", apiUrl, "→ body:", JSON.stringify(body));
+
+    const res = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const rawText = await res.text();
+    console.log("[MF] réponse HTTP", res.status, "→ raw:", rawText);
+
+    if (!res.ok) {
+      throw new Error(`MoneyFusion API error: ${res.status} — ${rawText}`);
+    }
+
+    let data: { statut: boolean; token?: string; url?: string; message?: string };
+    try {
+      data = JSON.parse(rawText) as typeof data;
+    } catch {
+      throw new Error(`MoneyFusion réponse non-JSON: ${rawText}`);
+    }
+
+    console.log("[MF] réponse parsée:", data);
+
+    if (!data.statut || !data.token || !data.url) {
+      throw new Error(data.message ?? `Réponse MoneyFusion invalide: ${rawText}`);
+    }
+
+    console.log("[MF] session créée → token:", data.token, "url:", data.url);
+
+    await ctx.runMutation(internal.enterprise.createPaymentSession, {
+      orgId: args.orgId,
+      plan: args.plan,
+      token: data.token,
+      moneyfusionUrl: data.url,
+      amountCents,
+    });
+
+    console.log("[MF] initiatePlanPayment → succès", { token: data.token });
+    return { url: data.url, token: data.token, rawResponse: rawText };
+  },
+});
+
+// ─── Vérification du statut de paiement ──────────────────────────────────────
+// Appelée quand l'utilisateur revient sur la page après paiement MoneyFusion.
+// Interroge l'API MoneyFusion et confirme le plan si le paiement est complété.
+
+export const verifyPayment = action({
+  args: {
+    token: v.string(),
+    orgId: v.id("org_profiles"),
+  },
+  returns: v.boolean(), // true = confirmé, false = toujours en attente
+  handler: async (ctx, args) => {
+    console.log("[MF] verifyPayment → vérification token:", args.token);
+
+    const verifyUrl = `https://www.pay.moneyfusion.net/paiementNotif/${args.token}`;
+    const res = await fetch(verifyUrl);
+    const rawText = await res.text();
+
+    console.log("[MF] verifyPayment → statut HTTP:", res.status, "raw:", rawText);
+
+    let data: { statut?: boolean | string; message?: string } = {};
+    try {
+      data = JSON.parse(rawText) as typeof data;
+    } catch {
+      console.error("[MF] verifyPayment → réponse non-JSON:", rawText);
+      return false;
+    }
+
+    const isSuccess =
+      data.statut === true ||
+      data.statut === "success" ||
+      data.statut === "paid";
+
+    console.log("[MF] verifyPayment → isSuccess:", isSuccess, "statut:", data.statut);
+
+    if (isSuccess) {
+      await ctx.runMutation(internal.enterprise.confirmPayment, {
+        token: args.token,
+        status: "completed",
+      });
+    }
+
+    return isSuccess;
+  },
+});

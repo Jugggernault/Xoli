@@ -29,6 +29,13 @@ export default defineSchema({
     // Format: "projects/{project}/locations/{location}/fileSearchStores/{store}"
     googleFileSearchStoreId: v.optional(v.string()),
 
+    // Billing plan chosen by the org
+    plan: v.optional(v.union(v.literal("gratuit"), v.literal("independant"), v.literal("organisation"))),
+    // Timestamp when the free trial was started (set once on activation)
+    trialStartedAt: v.optional(v.number()),
+    // Prevents re-activating the free trial a second time
+    trialUsed: v.optional(v.boolean()),
+
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -558,6 +565,29 @@ export default defineSchema({
   })
     .index("by_org", ["orgId", "issuedAt"])
     .index("by_org_status", ["orgId", "status", "issuedAt"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // payment_sessions
+  // Tracks MoneyFusion payment sessions initiated for plan upgrades.
+  // Created when user clicks "Souscrire", updated when webhook confirms.
+  // ─────────────────────────────────────────────────────────────────────────
+  payment_sessions: defineTable({
+    orgId: v.id("org_profiles"),
+    plan: v.union(v.literal("independant"), v.literal("organisation")),
+    token: v.string(),           // MoneyFusion payment token
+    moneyfusionUrl: v.string(),  // Redirect URL returned by MoneyFusion
+    amountCents: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("completed"),
+      v.literal("failed"),
+      v.literal("cancelled")
+    ),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_org", ["orgId", "createdAt"])
+    .index("by_token", ["token"]),
 
   // ─────────────────────────────────────────────────────────────────────────
   // user_active_org

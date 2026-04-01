@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
@@ -303,6 +303,8 @@ export const getBillingOverview = query({
     plan: v.string(),
     monthlyPriceCents: v.number(),
     renewalAt: v.number(),
+    trialUsed: v.boolean(),
+    trialExpiresAt: v.optional(v.number()),
     methods: v.array(
       v.object({
         _id: v.id("payment_methods"),
@@ -334,6 +336,15 @@ export const getBillingOverview = query({
     ),
   }),
   handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.orgId);
+    const plan = org?.plan ?? null;
+    const monthlyPriceCents = plan === "independant" ? 2900 : plan === "organisation" ? 9900 : 0;
+    const trialUsed = org?.trialUsed ?? false;
+    const trialExpiresAt =
+      plan === "gratuit" && org?.trialStartedAt
+        ? org.trialStartedAt + 1000 * 60 * 60 * 24 * 7
+        : undefined;
+
     const methods = await ctx.db
       .query("payment_methods")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
@@ -347,12 +358,69 @@ export const getBillingOverview = query({
       .take(30);
 
     return {
-      plan: "Pro",
-      monthlyPriceCents: 4900,
-      renewalAt: Date.now() + 1000 * 60 * 60 * 24 * 30,
+      plan: plan ?? "",
+      monthlyPriceCents,
+      renewalAt: trialExpiresAt ?? Date.now() + 1000 * 60 * 60 * 24 * 30,
+      trialUsed,
+      trialExpiresAt,
       methods,
       invoices,
     };
+  },
+});
+
+export const selectPlan = mutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    plan: v.union(v.literal("gratuit"), v.literal("independant"), v.literal("organisation")),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner"]);
+    const now = Date.now();
+
+    if (args.plan === "gratuit") {
+      const org = await ctx.db.get(args.orgId);
+      if (org?.trialUsed) {
+        throw new Error("L'essai gratuit a déjà été utilisé pour cette organisation.");
+      }
+      await ctx.db.patch(args.orgId, {
+        plan: "gratuit",
+        trialStartedAt: now,
+        trialUsed: true,
+        updatedAt: now,
+      });
+    } else {
+      await ctx.db.patch(args.orgId, { plan: args.plan, updatedAt: now });
+
+      // Génération automatique de la facture
+      const priceCents = args.plan === "organisation" ? 9900 : 2900;
+      const existingInvoices = await ctx.db
+        .query("invoices")
+        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+        .collect();
+      const invoiceNumber = `INV-${String(existingInvoices.length + 1).padStart(3, "0")}`;
+      const defaultMethod = await ctx.db
+        .query("payment_methods")
+        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+        .filter((q) => q.eq(q.field("isDefault"), true))
+        .unique();
+      const methodLabel = defaultMethod
+        ? `${defaultMethod.brand} •••• ${defaultMethod.last4}`
+        : "N/A";
+      await ctx.db.insert("invoices", {
+        orgId: args.orgId,
+        invoiceNumber,
+        amountCents: priceCents,
+        currency: "EUR",
+        status: "paid",
+        methodLabel,
+        issuedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    return null;
   },
 });
 
@@ -423,5 +491,104 @@ export const addInvoice = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+// ─── MoneyFusion payment sessions (internal) ────────────────────────────────
+
+export const createPaymentSession = internalMutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    plan: v.union(v.literal("independant"), v.literal("organisation")),
+    token: v.string(),
+    moneyfusionUrl: v.string(),
+    amountCents: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    await ctx.db.insert("payment_sessions", {
+      orgId: args.orgId,
+      plan: args.plan,
+      token: args.token,
+      moneyfusionUrl: args.moneyfusionUrl,
+      amountCents: args.amountCents,
+      status: "pending",
+      createdAt: now,
+      updatedAt: now,
+    });
+    return null;
+  },
+});
+
+export const confirmPayment = internalMutation({
+  args: {
+    token: v.string(),
+    status: v.union(v.literal("completed"), v.literal("failed"), v.literal("cancelled")),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    console.log("[MF] confirmPayment → reçu", { token: args.token, status: args.status });
+
+    const session = await ctx.db
+      .query("payment_sessions")
+      .withIndex("by_token", (q) => q.eq("token", args.token))
+      .unique();
+
+    if (!session) {
+      console.error("[MF] confirmPayment → session introuvable pour token:", args.token);
+      throw new Error(`Session introuvable: ${args.token}`);
+    }
+
+    console.log("[MF] session trouvée:", { sessionId: session._id, orgId: session.orgId, plan: session.plan, currentStatus: session.status });
+
+    if (session.status !== "pending") {
+      console.warn("[MF] confirmPayment → session déjà traitée (status:", session.status, "), ignoré");
+      return null;
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(session._id, { status: args.status, updatedAt: now });
+    console.log("[MF] session mise à jour → status:", args.status);
+
+    if (args.status !== "completed") {
+      console.log("[MF] paiement non complété (", args.status, "), plan non activé");
+      return null;
+    }
+
+    // Activer le plan
+    await ctx.db.patch(session.orgId, { plan: session.plan, updatedAt: now });
+    console.log("[MF] plan activé →", session.plan, "pour org:", session.orgId);
+
+    // Générer la facture automatiquement
+    const existingInvoices = await ctx.db
+      .query("invoices")
+      .withIndex("by_org", (q) => q.eq("orgId", session.orgId))
+      .collect();
+    const invoiceNumber = `INV-${String(existingInvoices.length + 1).padStart(3, "0")}`;
+    const defaultMethod = await ctx.db
+      .query("payment_methods")
+      .withIndex("by_org", (q) => q.eq("orgId", session.orgId))
+      .filter((q) => q.eq(q.field("isDefault"), true))
+      .unique();
+    const methodLabel = defaultMethod
+      ? `${defaultMethod.brand} •••• ${defaultMethod.last4}`
+      : "MoneyFusion Mobile Money";
+
+    await ctx.db.insert("invoices", {
+      orgId: session.orgId,
+      invoiceNumber,
+      amountCents: session.amountCents,
+      currency: "EUR",
+      status: "paid",
+      methodLabel,
+      issuedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    console.log("[MF] facture générée →", invoiceNumber, "montant:", session.amountCents, "méthode:", methodLabel);
+    console.log("[MF] confirmPayment → terminé avec succès");
+    return null;
   },
 });
