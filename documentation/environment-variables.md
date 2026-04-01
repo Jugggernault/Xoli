@@ -85,10 +85,43 @@ The same `INTERNAL_SECRET` value must also be set in Convex as both `WABA_INTERN
 
 ---
 
+## WhatsApp Embedded Signup
+
+These variables enable the Embedded Signup flow, which allows enterprises to connect their WhatsApp Business Account with a guided Meta popup instead of manually pasting credentials.
+
+### Vercel (Next.js)
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_META_APP_ID` | From Meta App Dashboard (top of page) | Facebook JS SDK initialization + code→token exchange |
+| `META_APP_SECRET` | From Meta App Dashboard → App Settings → Basic | Server-side only — used to exchange the short-lived code for a business token |
+| `NEXT_PUBLIC_META_ES_CONFIG_ID` | From Meta App Dashboard → Facebook Login for Business → Configurations | The configuration ID that defines which permissions to request during Embedded Signup |
+
+### Meta App Dashboard Setup (one-time)
+
+1. Navigate to **App Dashboard → Facebook Login for Business → Settings**
+2. Enable: Client OAuth login, Web OAuth login, Enforce HTTPS, Embedded Browser OAuth Login, Strict Mode, Login with JavaScript SDK
+3. Add your domains (production + dev) to **Allowed domains** and **Valid OAuth redirect URIs**
+4. Navigate to **Facebook Login for Business → Configurations**
+5. Create a configuration from the **"WhatsApp Embedded Signup Configuration With 60 Expiration Token"** template
+6. Select permissions: `whatsapp_business_management`, `whatsapp_business_messaging`
+7. Copy the **Configuration ID** → set as `NEXT_PUBLIC_META_ES_CONFIG_ID`
+8. Subscribe to the `account_update` webhook in the App Dashboard
+
+### Where each variable is used
+
+- [`app/api/embedded-signup/route.ts`](../app/api/embedded-signup/route.ts) — reads `NEXT_PUBLIC_META_APP_ID` and `META_APP_SECRET` for code→token exchange
+- [`components/app/WhatsAppEmbeddedSignup.tsx`](../components/app/WhatsAppEmbeddedSignup.tsx) — reads `NEXT_PUBLIC_META_APP_ID` (SDK init) and `NEXT_PUBLIC_META_ES_CONFIG_ID` (FB.login config)
+- [`convex/company.ts`](../convex/company.ts) — `_completeEmbeddedSignup` internalAction calls Meta Graph API for webhook subscription + phone registration
+
+> **Token expiration:** Business tokens from the 60-day template expire after 60 days. The `tokenExpiresAt` field in `whatsapp_configs` tracks this. Enterprises will need to re-authenticate via Embedded Signup when the token expires.
+
+---
+
 ## Quick checklist for first test
 
 1. **Convex Dashboard** → Set: `SITE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `WABA_MICROSERVICE_URL`, `WABA_INTERNAL_SECRET`, `INTERNAL_SECRET`, `RESEND_API_KEY`
-2. **Vercel** → Set: `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONVEX_SITE_URL`, `CONVEX_SITE_URL`
+2. **Vercel** → Set: `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONVEX_SITE_URL`, `CONVEX_SITE_URL`, `NEXT_PUBLIC_META_APP_ID`, `META_APP_SECRET`, `NEXT_PUBLIC_META_ES_CONFIG_ID`
 3. **Microservice `.env`** → Set: `INTERNAL_SECRET`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `CONVEX_SITE_URL`
 4. **Meta WhatsApp Dashboard** → Configure webhook URL pointing to `https://your-microservice/webhook/whatsapp` with your `WHATSAPP_VERIFY_TOKEN`
 5. **Convex** → Create an `org_profiles` record (via signup flow) and a `whatsapp_configs` record with your WABA phone ID + access token

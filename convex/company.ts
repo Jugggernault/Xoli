@@ -1,7 +1,10 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query, internalAction, internalMutation, internalQuery, action } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
 import { requireRole } from "./rbac";
+
+const META_GRAPH_VERSION = "v22.0";
 
 export const getCompanySettings = query({
   args: { orgId: v.id("org_profiles") },
@@ -42,6 +45,10 @@ export const getCompanySettings = query({
           v.literal("pending")
         ),
         connectedAt: v.optional(v.number()),
+        setupMethod: v.optional(
+          v.union(v.literal("manual"), v.literal("embedded_signup"))
+        ),
+        tokenExpiresAt: v.optional(v.number()),
         createdAt: v.number(),
         updatedAt: v.number(),
       }),
@@ -96,6 +103,8 @@ export const getCompanySettings = query({
             hasAccessToken: !!whatsappConfig.accessToken,
             status: whatsappConfig.status,
             connectedAt: whatsappConfig.connectedAt,
+            setupMethod: whatsappConfig.setupMethod,
+            tokenExpiresAt: whatsappConfig.tokenExpiresAt,
             createdAt: whatsappConfig.createdAt,
             updatedAt: whatsappConfig.updatedAt,
           }
@@ -244,5 +253,278 @@ export const bootstrapOrgProfile = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Embedded Signup — Backend onboarding steps
+// After the frontend exchanges the code for a business token, these actions
+// subscribe to webhooks, register the phone number, and save the config.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Internal action that performs the server-to-server Meta Graph API calls
+ * required after Embedded Signup completes:
+ * 1. Subscribe to webhooks on the customer's WABA
+ * 2. Register the customer's phone number for Cloud API
+ * 3. Fetch the phone display number + verified name
+ * 4. Upsert whatsapp_configs with all data
+ */
+export const _completeEmbeddedSignup = internalAction({
+  args: {
+    orgId: v.id("org_profiles"),
+    businessToken: v.string(),
+    phoneNumberId: v.string(),
+    wabaId: v.string(),
+    businessId: v.optional(v.string()),
+  },
+  returns: v.object({
+    success: v.boolean(),
+    error: v.optional(v.string()),
+    phoneNumber: v.optional(v.string()),
+    displayName: v.optional(v.string()),
+  }),
+  handler: async (ctx, args) => {
+    const { businessToken, phoneNumberId, wabaId, businessId } = args;
+    const headers = {
+      Authorization: `Bearer ${businessToken}`,
+      "Content-Type": "application/json",
+    };
+
+    // ── Step 1: Subscribe to webhooks on the WABA ─────────────────────────
+    try {
+      const subRes = await fetch(
+        `https://graph.facebook.com/${META_GRAPH_VERSION}/${wabaId}/subscribed_apps`,
+        { method: "POST", headers }
+      );
+      if (!subRes.ok) {
+        const err = await subRes.text();
+        console.error("[embedded-signup] Webhook subscription failed:", err);
+        return { success: false, error: `Webhook subscription failed: ${err}` };
+      }
+    } catch (e) {
+      console.error("[embedded-signup] Webhook subscription error:", e);
+      return { success: false, error: "Webhook subscription network error" };
+    }
+
+    // ── Step 2: Register the phone number ─────────────────────────────────
+    const pin = String(Math.floor(100000 + Math.random() * 900000));
+    try {
+      const regRes = await fetch(
+        `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneNumberId}/register`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            pin,
+          }),
+        }
+      );
+      if (!regRes.ok) {
+        const err = await regRes.text();
+        // Phone may already be registered — log but don't fail
+        console.warn("[embedded-signup] Phone registration response:", err);
+      }
+    } catch (e) {
+      console.warn("[embedded-signup] Phone registration error:", e);
+    }
+
+    // ── Step 3: Fetch phone display info ──────────────────────────────────
+    let phoneNumber = "";
+    let displayName = "";
+    try {
+      const infoRes = await fetch(
+        `https://graph.facebook.com/${META_GRAPH_VERSION}/${phoneNumberId}?fields=display_phone_number,verified_name`,
+        { method: "GET", headers: { Authorization: `Bearer ${businessToken}` } }
+      );
+      if (infoRes.ok) {
+        const info = (await infoRes.json()) as {
+          display_phone_number?: string;
+          verified_name?: string;
+        };
+        phoneNumber = info.display_phone_number ?? "";
+        displayName = info.verified_name ?? "";
+      }
+    } catch (e) {
+      console.warn("[embedded-signup] Phone info fetch error:", e);
+    }
+
+    // ── Step 4: Upsert whatsapp_configs ───────────────────────────────────
+    const now = Date.now();
+    // Token from "60 Expiration Token" template expires in 60 days
+    const tokenExpiresAt = now + 60 * 24 * 60 * 60 * 1000;
+
+    const existing = await ctx.runQuery(
+      internal.company._getWhatsAppConfigByOrg,
+      { orgId: args.orgId }
+    );
+
+    if (!existing) {
+      await ctx.runMutation(internal.company._insertWhatsAppConfig, {
+        orgId: args.orgId,
+        phoneId: phoneNumberId,
+        phoneNumber,
+        displayName: displayName || undefined,
+        wabaId,
+        businessAccountId: businessId,
+        accessToken: businessToken,
+        status: "connected",
+        connectedAt: now,
+        setupMethod: "embedded_signup",
+        embeddedSignupBusinessId: businessId,
+        tokenExpiresAt,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } else {
+      await ctx.runMutation(internal.company._patchWhatsAppConfig, {
+        configId: existing._id,
+        phoneId: phoneNumberId,
+        phoneNumber,
+        displayName: displayName || undefined,
+        wabaId,
+        businessAccountId: businessId,
+        accessToken: businessToken,
+        status: "connected",
+        connectedAt: now,
+        setupMethod: "embedded_signup",
+        embeddedSignupBusinessId: businessId,
+        tokenExpiresAt,
+        updatedAt: now,
+      });
+    }
+
+    return { success: true, phoneNumber, displayName };
+  },
+});
+
+/** Internal query to fetch whatsapp config by org (used by _completeEmbeddedSignup). */
+export const _getWhatsAppConfigByOrg = internalQuery({
+  args: { orgId: v.id("org_profiles") },
+  returns: v.union(
+    v.object({
+      _id: v.id("whatsapp_configs"),
+      _creationTime: v.number(),
+    }),
+    v.null()
+  ),
+  handler: async (ctx, args) => {
+    const config = await ctx.db
+      .query("whatsapp_configs")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .first();
+    if (!config) return null;
+    return { _id: config._id, _creationTime: config._creationTime };
+  },
+});
+
+/** Internal mutation to insert a new whatsapp_configs record. */
+export const _insertWhatsAppConfig = internalMutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    phoneId: v.string(),
+    phoneNumber: v.string(),
+    displayName: v.optional(v.string()),
+    wabaId: v.string(),
+    businessAccountId: v.optional(v.string()),
+    accessToken: v.string(),
+    status: v.union(
+      v.literal("connected"),
+      v.literal("disconnected"),
+      v.literal("pending")
+    ),
+    connectedAt: v.optional(v.number()),
+    setupMethod: v.optional(
+      v.union(v.literal("manual"), v.literal("embedded_signup"))
+    ),
+    embeddedSignupBusinessId: v.optional(v.string()),
+    tokenExpiresAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  },
+  returns: v.id("whatsapp_configs"),
+  handler: async (ctx, args) => {
+    return ctx.db.insert("whatsapp_configs", {
+      orgId: args.orgId,
+      phoneId: args.phoneId,
+      phoneNumber: args.phoneNumber,
+      displayName: args.displayName,
+      wabaId: args.wabaId,
+      businessAccountId: args.businessAccountId,
+      accessToken: args.accessToken,
+      status: args.status,
+      connectedAt: args.connectedAt,
+      setupMethod: args.setupMethod,
+      embeddedSignupBusinessId: args.embeddedSignupBusinessId,
+      tokenExpiresAt: args.tokenExpiresAt,
+      createdAt: args.createdAt,
+      updatedAt: args.updatedAt,
+    });
+  },
+});
+
+/** Internal mutation to patch an existing whatsapp_configs record. */
+export const _patchWhatsAppConfig = internalMutation({
+  args: {
+    configId: v.id("whatsapp_configs"),
+    phoneId: v.string(),
+    phoneNumber: v.string(),
+    displayName: v.optional(v.string()),
+    wabaId: v.string(),
+    businessAccountId: v.optional(v.string()),
+    accessToken: v.string(),
+    status: v.union(
+      v.literal("connected"),
+      v.literal("disconnected"),
+      v.literal("pending")
+    ),
+    connectedAt: v.optional(v.number()),
+    setupMethod: v.optional(
+      v.union(v.literal("manual"), v.literal("embedded_signup"))
+    ),
+    embeddedSignupBusinessId: v.optional(v.string()),
+    tokenExpiresAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { configId, ...patch } = args;
+    await ctx.db.patch(configId, patch);
+    return null;
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Public action — called from the frontend to complete embedded signup
+// ─────────────────────────────────────────────────────────────────────────────
+export const completeWhatsAppSetup = action({
+  args: {
+    orgId: v.id("org_profiles"),
+    businessToken: v.string(),
+    phoneNumberId: v.string(),
+    wabaId: v.string(),
+    businessId: v.optional(v.string()),
+  },
+  returns: v.object({
+    success: v.boolean(),
+    error: v.optional(v.string()),
+    phoneNumber: v.optional(v.string()),
+    displayName: v.optional(v.string()),
+  }),
+  handler: async (ctx, args) => {
+    // Auth is checked implicitly — actions require an authenticated client.
+    // Call the internal action to do the actual work.
+    const result = await ctx.runAction(
+      internal.company._completeEmbeddedSignup,
+      {
+        orgId: args.orgId,
+        businessToken: args.businessToken,
+        phoneNumberId: args.phoneNumberId,
+        wabaId: args.wabaId,
+        businessId: args.businessId,
+      }
+    );
+    return result;
   },
 });

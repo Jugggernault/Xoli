@@ -20,6 +20,7 @@ import { CheckIcon } from "@/components/ui/check"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WhatsAppEmbeddedSignup } from "@/components/app/WhatsAppEmbeddedSignup"
 
 type Tab = "profil" | "whatsapp" | "notifications"
 type ConfigMode = "manual" | "onboarding"
@@ -433,43 +434,26 @@ export default function CompanyPage() {
                         {configMode === "onboarding" && (
                             <Card>
                                 <CardHeader>
-                                    <CardTitle>Onboarding guide WhatsApp</CardTitle>
+                                    <CardTitle>Connexion WhatsApp Business</CardTitle>
                                     <CardDescription>
-                                        Connectez votre compte Meta Business en suivant les etapes guidees.
+                                        Connectez votre compte Meta Business en quelques clics. Xoli configurera automatiquement
+                                        votre numero WhatsApp, les webhooks et les permissions.
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-6">
-                                    <div className="rounded-lg border-2 border-dashed border-muted-foreground/25 p-8 text-center">
-                                        <RocketIcon size={40} className="mx-auto text-muted-foreground/50 mb-3" />
-                                        <h3 className="text-sm font-semibold mb-1">Embedded Signup Flow</h3>
-                                        <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
-                                            Ce flux integre vous permettra de connecter votre compte Meta Business,
-                                            creer un numero WhatsApp et configurer automatiquement tous les parametres
-                                            en quelques clics.
-                                        </p>
-                                        <div className="flex flex-col items-center gap-2">
-                                            <div className="flex items-center gap-6 text-xs text-muted-foreground">
-                                                <span className="flex items-center gap-1.5">
-                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">1</span>
-                                                    Connexion Meta
-                                                </span>
-                                                <span className="flex items-center gap-1.5">
-                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">2</span>
-                                                    Selection du numero
-                                                </span>
-                                                <span className="flex items-center gap-1.5">
-                                                    <span className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">3</span>
-                                                    Verification
-                                                </span>
-                                            </div>
-                                            <Button disabled className="mt-3">
-                                                Bientot disponible
-                                            </Button>
+                                    {orgProfile?._id ? (
+                                        <WhatsAppEmbeddedSignup orgId={orgProfile._id} />
+                                    ) : (
+                                        <div className="flex justify-center py-6">
+                                            <Skeleton className="h-10 w-48" />
                                         </div>
-                                    </div>
+                                    )}
 
                                     <p className="text-xs text-muted-foreground text-center">
-                                        En attendant, utilisez la <button type="button" className="underline hover:text-foreground" onClick={() => setConfigMode("manual")}>configuration manuelle</button> pour connecter votre numero.
+                                        Vous avez deja vos identifiants Meta ?{" "}
+                                        <button type="button" className="underline hover:text-foreground" onClick={() => setConfigMode("manual")}>
+                                            Configuration manuelle
+                                        </button>
                                     </p>
                                 </CardContent>
                             </Card>

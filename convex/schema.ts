@@ -64,6 +64,12 @@ export default defineSchema({
       v.literal("pending")
     ),
     connectedAt: v.optional(v.number()),
+    // Embedded Signup metadata
+    setupMethod: v.optional(
+      v.union(v.literal("manual"), v.literal("embedded_signup"))
+    ),
+    embeddedSignupBusinessId: v.optional(v.string()), // Meta Business Portfolio ID
+    tokenExpiresAt: v.optional(v.number()), // token expiration timestamp (60-day tokens)
     createdAt: v.number(),
     updatedAt: v.number(),
   })
