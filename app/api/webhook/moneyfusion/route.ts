@@ -1,80 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "@/convex/_generated/api";
-import { internal } from "@/convex/_generated/api";
 
-const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+// Ce endpoint ne fait que forwarder vers le httpAction Convex qui gère les mutations internes.
+// Pour les nouvelles sessions, MoneyFusion appelle directement le site Convex
+// (CONVEX_SITE_URL/webhook/moneyfusion). Ce fallback existe pour les anciennes sessions.
 
-type MoneyFusionWebhookBody = {
-  event?: string;
-  token?: string;
-  statut?: string;
-};
+const CONVEX_WEBHOOK_URL = "https://descriptive-eel-297.eu-west-1.convex.site/webhook/moneyfusion";
 
 export async function POST(req: NextRequest) {
-  let body: MoneyFusionWebhookBody;
+  const body = await req.text();
 
   try {
-    body = (await req.json()) as MoneyFusionWebhookBody;
-  } catch {
-    return NextResponse.json({ error: "Corps invalide" }, { status: 400 });
-  }
-
-  const { event, token } = body;
-
-  if (!token) {
-    return NextResponse.json({ error: "Token manquant" }, { status: 400 });
-  }
-
-  // Vérifier le statut réel via l'API MoneyFusion (source de vérité)
-  const verifyUrl = `https://www.pay.moneyfusion.net/paiementNotif/${token}`;
-  let verified: { statut?: boolean | string; message?: string } = {};
-
-  try {
-    const checkRes = await fetch(verifyUrl);
-    verified = (await checkRes.json()) as typeof verified;
-  } catch {
-    // Si la vérification échoue, on se fie à l'event reçu
-  }
-
-  // Mapping statut MoneyFusion → statut interne
-  let status: "completed" | "failed" | "cancelled" = "failed";
-
-  const eventLower = (event ?? "").toLowerCase();
-  const statutOk =
-    verified.statut === true ||
-    verified.statut === "true" ||
-    verified.statut === "success";
-
-  if (eventLower.includes("completed") || statutOk) {
-    status = "completed";
-  } else if (eventLower.includes("cancelled")) {
-    status = "cancelled";
-  }
-
-  try {
-    // Appel direct via fetch à l'API Convex interne
-    const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL!;
-    const internalSecret = process.env.INTERNAL_SECRET;
-
-    const res = await fetch(`${convexUrl}/api/mutation`, {
+    await fetch(CONVEX_WEBHOOK_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(internalSecret ? { Authorization: `Bearer ${internalSecret}` } : {}),
-      },
-      body: JSON.stringify({
-        path: "enterprise:confirmPayment",
-        args: { token, status },
-        format: "json",
-      }),
+      headers: { "Content-Type": "application/json" },
+      body,
     });
-
-    if (!res.ok) {
-      console.error("Convex confirmPayment error:", await res.text());
-    }
   } catch (err) {
-    console.error("Erreur appel Convex:", err);
+    console.error("[MF Webhook Proxy] forward vers Convex échoué:", err);
   }
 
   return NextResponse.json({ received: true });

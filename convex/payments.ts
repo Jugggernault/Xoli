@@ -23,21 +23,28 @@ export const initiatePlanPayment = action({
     const apiUrl = process.env.MONEYFUSION_API_URL;
     if (!apiUrl) throw new Error("MONEYFUSION_API_URL non configurée");
 
+    // Utiliser l'URL httpAction Convex pour le webhook (peut appeler des mutations internes)
+    const convexSiteUrl = process.env.CONVEX_SITE_URL;
+    const effectiveWebhookUrl = convexSiteUrl
+      ? `${convexSiteUrl}/webhook/moneyfusion`
+      : args.webhookUrl;
+    console.log("[MF] webhook_url →", effectiveWebhookUrl);
+
     const amountCents = args.plan === "organisation" ? 9900 : 2900;
     // MoneyFusion opère en FCFA (1 EUR = 655.957 XOF, taux fixe zone CFA)
     const amountFCFA = args.plan === "organisation" ? 65000 : 200;
-    const articleName =
+    const articleLabel =
       args.plan === "organisation"
-        ? "Abonnement Xoli - Plan Organisation (65 000 FCFA/mois)"
-        : "Abonnement Xoli - Plan Indépendant (19 000 FCFA/mois)";
+        ? "Abonnement Xoli - Plan Organisation"
+        : "Abonnement Xoli - Plan Indépendant";
 
     const body = {
       totalPrice: amountFCFA,
-      article: articleName,
+      article: [{ [articleLabel]: amountFCFA }],
       nomclient: args.nomclient ?? "Client Xoli",
       numeroSend: args.numeroSend,
       return_url: args.returnUrl,
-      webhook_url: args.webhookUrl,
+      webhook_url: effectiveWebhookUrl,
     };
 
     console.log("[MF] POST", apiUrl, "→ body:", JSON.stringify(body));
@@ -102,20 +109,29 @@ export const verifyPayment = action({
 
     console.log("[MF] verifyPayment → statut HTTP:", res.status, "raw:", rawText);
 
-    let data: { statut?: boolean | string; message?: string } = {};
+    type VerifyResponse = {
+      statut: boolean;
+      data: {
+        tokenPay: string;
+        statut: "paid" | "pending" | "failure" | "no paid";
+        Montant: number;
+        moyen?: string;
+      };
+      message: string;
+    };
+
+    let data: VerifyResponse | null = null;
     try {
-      data = JSON.parse(rawText) as typeof data;
+      data = JSON.parse(rawText) as VerifyResponse;
     } catch {
       console.error("[MF] verifyPayment → réponse non-JSON:", rawText);
       return false;
     }
 
-    const isSuccess =
-      data.statut === true ||
-      data.statut === "success" ||
-      data.statut === "paid";
+    // La source de vérité est data.data.statut, pas data.statut (qui indique juste que la requête a réussi)
+    const isSuccess = data?.data?.statut === "paid";
 
-    console.log("[MF] verifyPayment → isSuccess:", isSuccess, "statut:", data.statut);
+    console.log("[MF] verifyPayment → isSuccess:", isSuccess, "inner statut:", data?.data?.statut);
 
     if (isSuccess) {
       await ctx.runMutation(internal.enterprise.confirmPayment, {

@@ -290,4 +290,86 @@ function timingSafeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /webhook/moneyfusion
+// Receives MoneyFusion payment webhook events directly inside Convex so that
+// internal mutations can be called without going through ConvexHttpClient.
+// ─────────────────────────────────────────────────────────────────────────────
+http.route({
+  path: "/webhook/moneyfusion",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    type MFWebhookBody = {
+      event?: string;
+      tokenPay?: string;
+      numeroSend?: string;
+      nomclient?: string;
+      Montant?: number;
+    };
+
+    type MFVerifyResponse = {
+      statut: boolean;
+      data: { tokenPay: string; statut: "paid" | "pending" | "failure" | "no paid"; Montant: number };
+      message: string;
+    };
+
+    let body: MFWebhookBody;
+    try {
+      body = (await request.json()) as MFWebhookBody;
+    } catch {
+      return new Response("Bad Request", { status: 400 });
+    }
+
+    const { event, tokenPay } = body;
+    console.log("[MF Webhook] event:", event, "tokenPay:", tokenPay);
+
+    if (!tokenPay) {
+      return new Response(JSON.stringify({ error: "tokenPay manquant" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // Ignorer les événements non-terminaux
+    if (event === "payin.session.pending") {
+      return new Response(JSON.stringify({ received: true, skipped: "pending" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // Vérifier le statut réel via l'API MoneyFusion (source de vérité)
+    let innerStatut: string | undefined;
+    try {
+      const verifyUrl = `https://www.pay.moneyfusion.net/paiementNotif/${tokenPay}`;
+      const verifyRes = await fetch(verifyUrl);
+      const verified = (await verifyRes.json()) as MFVerifyResponse;
+      innerStatut = verified?.data?.statut;
+      console.log("[MF Webhook] vérification API → data.statut:", innerStatut);
+    } catch (err) {
+      console.error("[MF Webhook] échec vérification MoneyFusion:", err);
+    }
+
+    let status: "completed" | "failed" | "cancelled" = "failed";
+    if (innerStatut === "paid") {
+      status = "completed";
+    } else if (event === "payin.session.cancelled") {
+      status = "cancelled";
+    }
+
+    try {
+      await ctx.runMutation(internal.enterprise.confirmPayment, { token: tokenPay, status });
+      console.log("[MF Webhook] confirmPayment → token:", tokenPay, "status:", status);
+    } catch (err) {
+      console.error("[MF Webhook] erreur confirmPayment:", err);
+      // Renvoyer 200 pour éviter les re-tentatives MoneyFusion sur sessions inconnues
+    }
+
+    return new Response(JSON.stringify({ received: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }),
+});
+
 export default http;
