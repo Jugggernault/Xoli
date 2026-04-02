@@ -32,7 +32,7 @@ export const initiatePlanPayment = action({
 
     const amountCents = args.plan === "organisation" ? 9900 : 2900;
     // MoneyFusion opère en FCFA (1 EUR = 655.957 XOF, taux fixe zone CFA)
-    const amountFCFA = args.plan === "organisation" ? 65000 : 200;
+    const amountFCFA = args.plan === "organisation" ? 200 : 200;
     const articleLabel =
       args.plan === "organisation"
         ? "Abonnement Xoli - Plan Organisation"

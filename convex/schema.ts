@@ -31,6 +31,10 @@ export default defineSchema({
 
     // Billing plan chosen by the org
     plan: v.optional(v.union(v.literal("gratuit"), v.literal("independant"), v.literal("organisation"))),
+    // Timestamp when the current paid plan was activated (null if gratuit)
+    planActivatedAt: v.optional(v.number()),
+    // Timestamp when the current paid plan expires (null if gratuit, 30 days after activation)
+    planExpiresAt: v.optional(v.number()),
     // Timestamp when the free trial was started (set once on activation)
     trialStartedAt: v.optional(v.number()),
     // Prevents re-activating the free trial a second time

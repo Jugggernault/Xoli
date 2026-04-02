@@ -556,9 +556,10 @@ export const confirmPayment = internalMutation({
       return null;
     }
 
-    // Activer le plan
-    await ctx.db.patch(session.orgId, { plan: session.plan, updatedAt: now });
-    console.log("[MF] plan activé →", session.plan, "pour org:", session.orgId);
+    // Activer le plan (30 jours à partir de maintenant)
+    const planExpiresAt = now + 30 * 24 * 60 * 60 * 1000;
+    await ctx.db.patch(session.orgId, { plan: session.plan, planActivatedAt: now, planExpiresAt, updatedAt: now });
+    console.log("[MF] plan activé →", session.plan, "expire le:", new Date(planExpiresAt).toISOString());
 
     // Générer la facture automatiquement
     const existingInvoices = await ctx.db
@@ -589,6 +590,45 @@ export const confirmPayment = internalMutation({
 
     console.log("[MF] facture générée →", invoiceNumber, "montant:", session.amountCents, "méthode:", methodLabel);
     console.log("[MF] confirmPayment → terminé avec succès");
+    return null;
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// expireOutdatedPlans — internal mutation, run daily by cron
+// Finds all org_profiles where planExpiresAt is in the past and plan is a
+// paid plan, and resets them to "gratuit".
+// ─────────────────────────────────────────────────────────────────────────────
+export const expireOutdatedPlans = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const now = Date.now();
+
+    const expiredOrgs = await ctx.db
+      .query("org_profiles")
+      .filter((q) =>
+        q.and(
+          q.neq(q.field("plan"), "gratuit"),
+          q.neq(q.field("plan"), undefined),
+          q.neq(q.field("planExpiresAt"), undefined),
+          q.lt(q.field("planExpiresAt"), now)
+        )
+      )
+      .collect();
+
+    console.log(`[expireOutdatedPlans] ${expiredOrgs.length} org(s) à expirer`);
+
+    for (const org of expiredOrgs) {
+      await ctx.db.patch(org._id, {
+        plan: undefined,
+        planActivatedAt: undefined,
+        planExpiresAt: undefined,
+        updatedAt: now,
+      });
+      console.log(`[expireOutdatedPlans] org ${org._id} rétrogradée → gratuit`);
+    }
+
     return null;
   },
 });
