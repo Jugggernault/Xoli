@@ -569,6 +569,10 @@ export default defineSchema({
     currency: v.string(),
     status: v.union(v.literal("paid"), v.literal("open"), v.literal("failed")),
     methodLabel: v.string(),
+    // Plan souscrit et dates d'activation/expiration (stockés pour le PDF)
+    plan: v.optional(v.union(v.literal("independant"), v.literal("organisation"), v.literal("gratuit"))),
+    planActivatedAt: v.optional(v.number()),
+    planExpiresAt: v.optional(v.number()),
     issuedAt: v.number(),
     createdAt: v.number(),
     updatedAt: v.number(),

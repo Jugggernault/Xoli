@@ -71,14 +71,24 @@ export default function PaymentsPage() {
     const [phoneNumber, setPhoneNumber] = useState("")
     const [payingPlan, setPayingPlan] = useState<"independant" | "organisation" | null>(null)
     const [phoneDialogOpen, setPhoneDialogOpen] = useState(false)
-    const [pendingToken, setPendingToken] = useState<string | null>(null)
+    // pendingToken persisté dans sessionStorage pour survivre aux rafraîchissements de page
+    const [pendingToken, setPendingToken] = useState<string | null>(() => {
+        if (typeof window === "undefined") return null
+        return sessionStorage.getItem("mf_pending_token")
+    })
+
+    function savePendingToken(token: string | null) {
+        setPendingToken(token)
+        if (token) sessionStorage.setItem("mf_pending_token", token)
+        else sessionStorage.removeItem("mf_pending_token")
+    }
 
     const router = useRouter()
     const searchParams = useSearchParams()
     const doVerifyPayment = useAction(api.payments.verifyPayment)
 
     // Quand MoneyFusion redirige vers return_url (?payment=success)
-    // ou quand l'utilisateur revient, on vérifie via le pendingToken stocké en state
+    // Le token survit aux rechargements de page grâce à sessionStorage
     useEffect(() => {
         const status = searchParams.get("payment")
         const token = pendingToken
@@ -88,7 +98,7 @@ export default function PaymentsPage() {
                     const confirmed = await doVerifyPayment({ token, orgId: orgProfile._id })
                     if (confirmed) {
                         toast.success("Paiement confirmé — votre plan est maintenant actif !")
-                        setPendingToken(null)
+                        savePendingToken(null)
                     } else {
                         toast.info("Paiement en cours de traitement…")
                     }
@@ -146,7 +156,7 @@ export default function PaymentsPage() {
                 returnUrl: `${baseUrl}/dashboard/payments?payment=success`,
                 webhookUrl: `${baseUrl}/api/webhook/moneyfusion`,
             })
-            setPendingToken(result.token)
+            savePendingToken(result.token)
             window.open(result.url, "_blank", "noopener,noreferrer")
             toast.success("Page de paiement ouverte — revenez ici après paiement")
         } catch (err) {
@@ -184,6 +194,187 @@ export default function PaymentsPage() {
     }
 
     const primaryMethod = overview?.methods.find((m: { isDefault: boolean }) => m.isDefault) ?? overview?.methods[0]
+
+    function downloadInvoice(tx: {
+        invoiceNumber: string;
+        status: string;
+        issuedAt: number;
+        methodLabel: string;
+        amountCents: number;
+        currency: string;
+        plan?: string;
+        planActivatedAt?: number;
+        planExpiresAt?: number;
+    }) {
+        const planLabel = tx.plan === "organisation" ? "Organisation" : tx.plan === "independant" ? "Indépendant" : "Gratuit"
+        const activatedStr = tx.planActivatedAt ? new Date(tx.planActivatedAt).toLocaleDateString("fr-FR") : "—"
+        const expiresStr = tx.planExpiresAt ? new Date(tx.planExpiresAt).toLocaleDateString("fr-FR") : "—"
+        const issuedStr = new Date(tx.issuedAt).toLocaleDateString("fr-FR")
+        const amount = (tx.amountCents / 100).toFixed(2)
+
+        import("jspdf").then(({ jsPDF }) => {
+            const doc = new jsPDF({ unit: "mm", format: "a4" })
+            const W = 210
+            const margin = 20
+            let y = 24
+
+            // ── Couleurs
+            const green: [number, number, number] = [31, 122, 110]
+            const lightGreen: [number, number, number] = [209, 250, 229]
+            const darkText: [number, number, number] = [17, 17, 17]
+            const muted: [number, number, number] = [100, 100, 100]
+            const bg: [number, number, number] = [249, 250, 251]
+
+            // ── Header band
+            doc.setFillColor(...green)
+            doc.rect(0, 0, W, 18, "F")
+            doc.setTextColor(255, 255, 255)
+            doc.setFontSize(16)
+            doc.setFont("helvetica", "bold")
+            doc.text("Xoli", margin, 12)
+            doc.setFontSize(8)
+            doc.setFont("helvetica", "normal")
+            doc.text("Plateforme d'automatisation WhatsApp", margin, 16.5)
+
+            doc.setFontSize(14)
+            doc.setFont("helvetica", "bold")
+            doc.text("FACTURE", W - margin, 9, { align: "right" })
+            doc.setFontSize(9)
+            doc.setFont("helvetica", "normal")
+            doc.text(tx.invoiceNumber, W - margin, 14, { align: "right" })
+
+            y = 30
+
+            // ── Issued date
+            doc.setTextColor(...muted)
+            doc.setFontSize(9)
+            doc.text(`Émise le ${issuedStr}`, W - margin, y, { align: "right" })
+            doc.setTextColor(...darkText)
+
+            // ── Divider
+            y += 6
+            doc.setDrawColor(...green)
+            doc.setLineWidth(0.5)
+            doc.line(margin, y, W - margin, y)
+            y += 8
+
+            // ── Section: Détails abonnement
+            doc.setFontSize(8)
+            doc.setFont("helvetica", "bold")
+            doc.setTextColor(...muted)
+            doc.text("DÉTAILS DE L'ABONNEMENT", margin, y)
+            y += 6
+
+            const col2 = W / 2 + 5
+            const rowH = 12
+
+            const fields: [[string, string], [string, string] | null][] = [
+                [["Plan souscrit", planLabel], ["Statut", "Payé"]],
+                [["Date d'activation", activatedStr], ["Date d'expiration", expiresStr]],
+                [["Méthode de paiement", tx.methodLabel], null],
+            ]
+
+            for (const row of fields) {
+                const [left, right] = row
+                // left cell
+                doc.setFontSize(8)
+                doc.setFont("helvetica", "normal")
+                doc.setTextColor(...muted)
+                doc.text(left[0], margin, y)
+                doc.setFontSize(10)
+                doc.setFont("helvetica", "bold")
+                doc.setTextColor(...darkText)
+                doc.text(left[1], margin, y + 4.5)
+                // right cell
+                if (right) {
+                    doc.setFontSize(8)
+                    doc.setFont("helvetica", "normal")
+                    doc.setTextColor(...muted)
+                    doc.text(right[0], col2, y)
+                    if (right[0] === "Statut") {
+                        // Badge
+                        doc.setFillColor(...lightGreen)
+                        doc.roundedRect(col2, y + 1, 22, 5.5, 2, 2, "F")
+                        doc.setFontSize(8)
+                        doc.setFont("helvetica", "bold")
+                        doc.setTextColor(6, 95, 70)
+                        doc.text(right[1], col2 + 11, y + 4.8, { align: "center" })
+                    } else {
+                        doc.setFontSize(10)
+                        doc.setFont("helvetica", "bold")
+                        doc.setTextColor(...darkText)
+                        doc.text(right[1], col2, y + 4.5)
+                    }
+                }
+                y += rowH
+            }
+
+            y += 2
+            doc.setDrawColor(229, 231, 235)
+            doc.setLineWidth(0.3)
+            doc.line(margin, y, W - margin, y)
+            y += 8
+
+            // ── Section: Récapitulatif
+            doc.setFontSize(8)
+            doc.setFont("helvetica", "bold")
+            doc.setTextColor(...muted)
+            doc.text("RÉCAPITULATIF", margin, y)
+            y += 5
+
+            // Table header
+            doc.setFillColor(...bg)
+            doc.rect(margin, y, W - margin * 2, 8, "F")
+            doc.setFontSize(8)
+            doc.setFont("helvetica", "bold")
+            doc.setTextColor(...muted)
+            doc.text("DESCRIPTION", margin + 3, y + 5)
+            doc.text("PÉRIODE", 115, y + 5)
+            doc.text("MONTANT", W - margin - 3, y + 5, { align: "right" })
+            y += 8
+
+            // Table row
+            doc.setFontSize(10)
+            doc.setFont("helvetica", "normal")
+            doc.setTextColor(...darkText)
+            doc.text(`Abonnement Xoli — Plan ${planLabel}`, margin + 3, y + 6)
+            doc.setFontSize(9)
+            doc.setTextColor(...muted)
+            doc.text(`${activatedStr} → ${expiresStr}`, 115, y + 6)
+            doc.setFontSize(11)
+            doc.setFont("helvetica", "bold")
+            doc.setTextColor(...green)
+            doc.text(`${amount} ${tx.currency}`, W - margin - 3, y + 6, { align: "right" })
+
+            doc.setDrawColor(240, 240, 240)
+            doc.setLineWidth(0.2)
+            doc.line(margin, y + 10, W - margin, y + 10)
+            y += 10
+
+            // Total row
+            doc.setFillColor(...bg)
+            doc.rect(margin, y, W - margin * 2, 11, "F")
+            doc.setFontSize(10)
+            doc.setFont("helvetica", "bold")
+            doc.setTextColor(...darkText)
+            doc.text("Total", W - margin - 40, y + 7.5)
+            doc.setFontSize(13)
+            doc.setTextColor(...green)
+            doc.text(`${amount} ${tx.currency}`, W - margin - 3, y + 7.5, { align: "right" })
+            y += 20
+
+            // ── Footer
+            doc.setDrawColor(...green)
+            doc.setLineWidth(0.4)
+            doc.line(margin, 282, W - margin, 282)
+            doc.setFontSize(8)
+            doc.setFont("helvetica", "normal")
+            doc.setTextColor(...muted)
+            doc.text("Xoli · support@xoli.app · Cette facture est générée automatiquement.", W / 2, 287, { align: "center" })
+
+            doc.save(`${tx.invoiceNumber}-Xoli.pdf`)
+        })
+    }
 
     return (
         <div className="flex-1 flex flex-col">
@@ -376,7 +567,7 @@ export default function PaymentsPage() {
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
-                            {(overview?.invoices ?? []).map((tx: { _id: string; invoiceNumber: string; status: string; issuedAt: number; methodLabel: string; amountCents: number; currency: string }) => (
+                            {(overview?.invoices ?? []).map((tx: { _id: string; invoiceNumber: string; status: string; issuedAt: number; methodLabel: string; amountCents: number; currency: string; plan?: string; planActivatedAt?: number; planExpiresAt?: number }) => (
                                 <div
                                     key={tx._id}
                                     className="flex items-center gap-4 p-4 border rounded-lg transition-colors hover:bg-muted/30"
@@ -399,7 +590,7 @@ export default function PaymentsPage() {
                                         <span className="font-bold">
                                             {(tx.amountCents / 100).toFixed(2)} {tx.currency}
                                         </span>
-                                        <Button variant="ghost" size="icon">
+                                        <Button variant="ghost" size="icon" onClick={() => downloadInvoice(tx)} title="Télécharger la facture PDF">
                                             <Download className="w-4 h-4" />
                                         </Button>
                                     </div>
