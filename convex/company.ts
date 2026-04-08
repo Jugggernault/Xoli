@@ -291,12 +291,20 @@ export const _completeEmbeddedSignup = internalAction({
   }),
   handler: async (ctx, args) => {
     const { businessToken, phoneNumberId, wabaId, businessId } = args;
+
+    // Validate required IDs early — empty strings cause cryptic Graph API errors
+    if (!phoneNumberId || !wabaId) {
+      console.error("[embedded-signup] Missing phoneNumberId or wabaId", { phoneNumberId, wabaId });
+      return { success: false, error: "Identifiants WhatsApp manquants (phone_number_id ou waba_id)" };
+    }
+
     const headers = {
       Authorization: `Bearer ${businessToken}`,
       "Content-Type": "application/json",
     };
 
     // ── Step 1: Subscribe to webhooks on the WABA ─────────────────────────
+    // Non-fatal — can be configured manually in Meta App Dashboard if this fails.
     try {
       const subRes = await fetch(
         `https://graph.facebook.com/${META_GRAPH_VERSION}/${wabaId}/subscribed_apps`,
@@ -304,12 +312,12 @@ export const _completeEmbeddedSignup = internalAction({
       );
       if (!subRes.ok) {
         const err = await subRes.text();
-        console.error("[embedded-signup] Webhook subscription failed:", err);
-        return { success: false, error: `Webhook subscription failed: ${err}` };
+        console.warn("[embedded-signup] Webhook subscription failed (non-fatal):", err);
+      } else {
+        console.info("[embedded-signup] Webhook subscription succeeded");
       }
     } catch (e) {
-      console.error("[embedded-signup] Webhook subscription error:", e);
-      return { success: false, error: "Webhook subscription network error" };
+      console.warn("[embedded-signup] Webhook subscription network error (non-fatal):", e);
     }
 
     // ── Step 2: Register the phone number ─────────────────────────────────

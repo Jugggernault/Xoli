@@ -180,6 +180,15 @@ export function WhatsAppEmbeddedSignup({
       const businessToken = tokenData.access_token
       const sessionData = sessionDataRef.current
 
+      // Validate that the Embedded Signup popup posted the WABA/phone IDs
+      if (!sessionData.phone_number_id || !sessionData.waba_id) {
+        toast.error(
+          "Impossible de recuperer les identifiants WhatsApp. Veuillez reessayer et completer toutes les etapes du formulaire Meta."
+        )
+        setLoading(false)
+        return
+      }
+
       // Step 2: Complete onboarding via Convex action (webhook sub + phone registration)
       const result = await completeSetup({
         orgId,
