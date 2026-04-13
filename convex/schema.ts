@@ -615,4 +615,20 @@ export default defineSchema({
     orgId: v.id("org_profiles"),
     updatedAt: v.number(),
   }).index("by_user", ["betterAuthUserId"]),
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // platform_admins
+  // Xoli super-admin accounts. Completely separate from tenant RBAC.
+  // Seeded manually via the Convex dashboard; new admins added via the
+  // admin UI (addPlatformAdmin mutation, requires existing admin).
+  // Every admin Convex query/mutation re-validates via requirePlatformAdmin().
+  // ─────────────────────────────────────────────────────────────────────────
+  platform_admins: defineTable({
+    betterAuthUserId: v.string(),
+    email: v.string(),
+    addedByBetterAuthUserId: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_user_id", ["betterAuthUserId"])
+    .index("by_email", ["email"]),
 });

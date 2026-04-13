@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
+import type * as admin_rbac from "../admin_rbac.js";
 import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
 import type * as broadcasts from "../broadcasts.js";
@@ -35,6 +37,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
+  admin_rbac: typeof admin_rbac;
   agent: typeof agent;
   auth: typeof auth;
   broadcasts: typeof broadcasts;
