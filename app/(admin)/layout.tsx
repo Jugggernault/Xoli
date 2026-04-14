@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
@@ -17,25 +17,12 @@ export default function AdminLayout({
   const isAdmin = useQuery(api.admin.checkIsAdmin);
   const router = useRouter();
 
-  // Track whether isAdmin went through `undefined` (re-loading) after the
-  // session was established. This prevents a race where Convex fires the
-  // query *before* the auth token is propagated and briefly returns false.
-  const seenUndefinedAfterSession = useRef(false);
-  if (!sessionPending && session && isAdmin === undefined) {
-    seenUndefinedAfterSession.current = true;
-  }
-  // Reset when session is lost so the guard re-arms next login.
-  if (!session) {
-    seenUndefinedAfterSession.current = false;
-  }
-
-  // Consider the admin check settled: session loaded + isAdmin resolved +
-  // it went through the proper auth-token loading cycle.
-  const settled =
-    !sessionPending &&
-    session !== null &&
-    isAdmin !== undefined &&
-    seenUndefinedAfterSession.current;
+  // Consider settled once the session has loaded and the Convex admin check
+  // has returned a definitive value. No ref needed — when the user arrives
+  // after router.push("/admin") from the login page the session is already
+  // present, so isAdmin resolves in one round-trip without passing through
+  // undefined, and we can trust the result immediately.
+  const settled = !sessionPending && session !== null && isAdmin !== undefined;
 
   useEffect(() => {
     if (sessionPending) return;
@@ -43,15 +30,14 @@ export default function AdminLayout({
       router.replace("/admin/login");
       return;
     }
-    // Only redirect once the check has fully settled post-auth.
     if (settled && isAdmin === false) {
       router.replace("/admin/unauthorized");
     }
   }, [session, sessionPending, isAdmin, settled, router]);
 
-  // Show nothing while loading or during the race-condition window.
-  if (sessionPending || !settled) return null;
-  if (!session || isAdmin === false) return null;
+  if (sessionPending) return null;
+  if (!session) return null;
+  if (!settled || isAdmin === false) return null;
 
   return (
     <SidebarProvider>

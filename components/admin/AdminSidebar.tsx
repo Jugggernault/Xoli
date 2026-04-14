@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   LogOut,
   ChevronRight,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -79,13 +80,14 @@ export function AdminSidebar() {
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
-                    render={<Link href={item.href} />}
                     isActive={isActive(item)}
-                    tooltip={item.title}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span>{item.title}</span>
-                  </SidebarMenuButton>
+                    render={(props) => (
+                      <Link href={item.href} {...(props as React.ComponentProps<"a">)}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    )}
+                  />
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
