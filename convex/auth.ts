@@ -16,6 +16,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth);
 export const createAuth = (ctx: GenericCtx<DataModel>) => {
     return betterAuth({
         baseURL: siteUrl,
+        trustedOrigins: [siteUrl, "https://admin.xoli.chat"],
         database: authComponent.adapter(ctx),
         emailAndPassword: {
             enabled: true,
@@ -25,6 +26,11 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
             google: {
                 clientId: process.env.GOOGLE_CLIENT_ID as string,
                 clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+            },
+        },
+        advanced: {
+            crossSubDomainCookies: {
+                enabled: true,
             },
         },
         plugins: [

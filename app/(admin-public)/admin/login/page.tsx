@@ -57,10 +57,17 @@ export default function AdminLoginPage() {
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/admin",
+        callbackURL: `${window.location.origin}/admin`,
       });
+      if (result?.error) {
+        toast.error("Erreur Google", {
+          description: result.error.message ?? "Connexion impossible",
+        });
+        setGoogleLoading(false);
+      }
+      // On success the browser navigates away — no need to reset loading
     } catch (err: any) {
       toast.error("Erreur Google", {
         description: err?.message ?? "Une erreur est survenue",

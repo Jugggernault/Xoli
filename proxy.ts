@@ -10,6 +10,7 @@ export function proxy(request: NextRequest) {
     host.startsWith("localhost") || host.startsWith("127.0.0.1");
   const isAdminHost = !isLocalhost && host.startsWith("admin.");
   const isAdminPath = pathname.startsWith("/admin");
+  const isApiPath = pathname.startsWith("/api/");
 
   // Non-admin host trying to access admin routes → back to dashboard
   if (!isAdminHost && !isLocalhost && isAdminPath) {
@@ -19,7 +20,8 @@ export function proxy(request: NextRequest) {
   }
 
   // Admin host landing on a non-admin path → send to /admin
-  if (isAdminHost && !isAdminPath) {
+  // BUT let /api/* pass through (OAuth callbacks, auth routes, etc.)
+  if (isAdminHost && !isAdminPath && !isApiPath) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin";
     return NextResponse.redirect(url);
