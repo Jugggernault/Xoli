@@ -26,10 +26,22 @@ export async function requirePlatformAdmin(ctx: AdminCtx) {
   }
   if (!authUser) throw new Error("Non authentifié");
 
-  const admin = await (ctx as QueryCtx).db
+  let admin = await (ctx as QueryCtx).db
     .query("platform_admins")
     .withIndex("by_user_id", (q) => q.eq("betterAuthUserId", authUser!._id))
     .first();
+
+  // Fallback: match by email in case betterAuthUserId was recorded before
+  // the user signed in for the first time (ID not yet known at record creation).
+  if (!admin) {
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (email) {
+      admin = await (ctx as QueryCtx).db
+        .query("platform_admins")
+        .withIndex("by_email", (q) => q.eq("email", email))
+        .first();
+    }
+  }
 
   if (!admin) {
     throw new Error("Accès refusé : admin plateforme requis");

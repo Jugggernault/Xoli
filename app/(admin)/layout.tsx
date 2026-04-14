@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
@@ -17,20 +17,40 @@ export default function AdminLayout({
   const isAdmin = useQuery(api.admin.checkIsAdmin);
   const router = useRouter();
 
+  // Track whether isAdmin went through `undefined` (re-loading) after the
+  // session was established. This prevents a race where Convex fires the
+  // query *before* the auth token is propagated and briefly returns false.
+  const seenUndefinedAfterSession = useRef(false);
+  if (!sessionPending && session && isAdmin === undefined) {
+    seenUndefinedAfterSession.current = true;
+  }
+  // Reset when session is lost so the guard re-arms next login.
+  if (!session) {
+    seenUndefinedAfterSession.current = false;
+  }
+
+  // Consider the admin check settled: session loaded + isAdmin resolved +
+  // it went through the proper auth-token loading cycle.
+  const settled =
+    !sessionPending &&
+    session !== null &&
+    isAdmin !== undefined &&
+    seenUndefinedAfterSession.current;
+
   useEffect(() => {
     if (sessionPending) return;
     if (!session) {
       router.replace("/admin/login");
       return;
     }
-    // isAdmin === false (not undefined/loading) → redirect
-    if (isAdmin === false) {
+    // Only redirect once the check has fully settled post-auth.
+    if (settled && isAdmin === false) {
       router.replace("/admin/unauthorized");
     }
-  }, [session, sessionPending, isAdmin, router]);
+  }, [session, sessionPending, isAdmin, settled, router]);
 
-  // Loading state — show nothing while verifying
-  if (sessionPending || isAdmin === undefined) return null;
+  // Show nothing while loading or during the race-condition window.
+  if (sessionPending || !settled) return null;
   if (!session || isAdmin === false) return null;
 
   return (

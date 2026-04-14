@@ -27,10 +27,22 @@ export const checkIsAdmin = query({
     }
     if (!authUser) return false;
 
-    const admin = await ctx.db
+    let admin = await ctx.db
       .query("platform_admins")
       .withIndex("by_user_id", (q) => q.eq("betterAuthUserId", authUser!._id))
       .first();
+
+    // Fallback: match by email in case betterAuthUserId was recorded before
+    // the user signed in for the first time (ID not yet known at record creation).
+    if (!admin) {
+      const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+      if (email) {
+        admin = await ctx.db
+          .query("platform_admins")
+          .withIndex("by_email", (q) => q.eq("email", email))
+          .first();
+      }
+    }
 
     return !!admin;
   },
