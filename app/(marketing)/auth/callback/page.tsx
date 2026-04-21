@@ -1,47 +1,29 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 function AuthCallbackContent() {
     const { data: session, isPending } = authClient.useSession();
     const router = useRouter();
-    const searchParams = useSearchParams();
-
-    // Capture at initial render time whether an OTT was present in the URL.
-    // ConvexBetterAuthProvider removes it with history.replaceState after processing,
-    // so we must read it synchronously during the first render.
-    const [hadOtt] = useState(() => searchParams.has("ott"));
-
-    // Safety net: if the OTT exchange takes too long, redirect to login.
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Safety net: if session never materialises within 5 s, bail to login.
     useEffect(() => {
-        if (!hadOtt) return;
         timeoutRef.current = setTimeout(() => {
             router.replace("/login?error=auth_timeout");
-        }, 10_000);
+        }, 5_000);
         return () => {
             if (timeoutRef.current) clearTimeout(timeoutRef.current);
         };
-    }, [hadOtt, router]);
+    }, [router]);
 
     useEffect(() => {
-        if (isPending) return;
-
-        if (session) {
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
-            router.replace("/dashboard");
-            return;
-        }
-
-        // No OTT → no pending exchange → nothing to wait for, send to login.
-        if (!hadOtt) {
-            router.replace("/login");
-        }
-        // If hadOtt but no session yet: ConvexBetterAuthProvider is still exchanging
-        // the token. useSession() will re-render once updateSession() is called.
-    }, [session, isPending, hadOtt, router]);
+        if (isPending || !session) return;
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        router.replace("/dashboard");
+    }, [session, isPending, router]);
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-muted/50">
