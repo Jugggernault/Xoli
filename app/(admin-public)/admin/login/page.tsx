@@ -68,7 +68,7 @@ export default function AdminLoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/admin/auth/callback",
+        callbackURL: `${window.location.origin}/admin/auth/callback`,
       });
       if (result?.error) {
         toast.error("Erreur Google", {

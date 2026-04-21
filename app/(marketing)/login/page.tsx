@@ -72,7 +72,7 @@ function LoginForm() {
         try {
             const { error } = await authClient.signIn.social({
                 provider: "google",
-                callbackURL: "/auth/callback"
+                callbackURL: `${window.location.origin}/auth/callback`,
             })
             if (error) {
                 toast.error("Erreur de connexion Google", {

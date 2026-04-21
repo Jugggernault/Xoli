@@ -28,11 +28,6 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
                 clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
             },
         },
-        advanced: {
-            crossSubDomainCookies: {
-                enabled: true,
-            },
-        },
         plugins: [
             organization(),
             crossDomain({ siteUrl }),
