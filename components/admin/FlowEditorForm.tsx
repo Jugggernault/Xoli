@@ -34,10 +34,8 @@ export interface FlowFormData {
   categories: string[];
   flowJson: string;
   whenToUse: string;
-  triggerConditions: string;
   agentEnabled: boolean;
   isPublished: boolean;
-  wabaFlowId?: string;
 }
 
 interface FlowEditorFormProps {
@@ -82,21 +80,13 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
       : '{\n  "version": "6.0",\n  "screens": []\n}'
   );
   const [whenToUse, setWhenToUse] = useState(initial?.whenToUse ?? "");
-  const [triggerConditions, setTriggerConditions] = useState(
-    initial?.triggerConditions
-      ? JSON.stringify(JSON.parse(initial.triggerConditions), null, 2)
-      : ""
-  );
   const [agentEnabled, setAgentEnabled] = useState(
     initial?.agentEnabled ?? true
   );
   const [isPublished, setIsPublished] = useState(initial?.isPublished ?? false);
-  const [wabaFlowId, setWabaFlowId] = useState(initial?.wabaFlowId ?? "");
   const [saving, setSaving] = useState(false);
 
   const jsonError = flowJson && !isValidJson(flowJson);
-  const triggerError =
-    triggerConditions.trim() && !isValidJson(triggerConditions);
 
   const handleSave = async (publish?: boolean) => {
     if (!name.trim()) {
@@ -105,10 +95,6 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
     }
     if (!isValidJson(flowJson)) {
       toast.error("Le JSON du flow est invalide");
-      return;
-    }
-    if (triggerConditions.trim() && !isValidJson(triggerConditions)) {
-      toast.error("Les conditions de déclenchement contiennent du JSON invalide");
       return;
     }
 
@@ -121,10 +107,8 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
         categories,
         flowJson,
         whenToUse: whenToUse.trim() || undefined,
-        triggerConditions: triggerConditions.trim() || undefined,
         agentEnabled,
         isPublished: publish !== undefined ? publish : isPublished,
-        wabaFlowId: wabaFlowId.trim() || undefined,
       });
 
       toast.success(
@@ -221,20 +205,6 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="wabaFlowId">WhatsApp Flow ID (WABA)</Label>
-            <Input
-              id="wabaFlowId"
-              value={wabaFlowId}
-              onChange={(e) => setWabaFlowId(e.target.value)}
-              placeholder="1234567890"
-              className="font-mono text-xs"
-            />
-            <p className="text-xs text-muted-foreground">
-              ID du flow créé dans Meta Business Suite. Requis pour l&apos;envoi par l&apos;agent.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
             <Label htmlFor="whenToUse">
               Quand utiliser (hint agent IA)
             </Label>
@@ -246,26 +216,6 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
               rows={3}
               className="text-xs"
             />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="triggerConditions">
-              Conditions déclenchement (JSON)
-            </Label>
-            <Textarea
-              id="triggerConditions"
-              value={triggerConditions}
-              onChange={(e) => setTriggerConditions(e.target.value)}
-              placeholder='{"intent": "..."}'
-              rows={3}
-              className={`font-mono text-xs ${triggerError ? "border-destructive" : ""}`}
-            />
-            {triggerError && (
-              <p className="text-xs text-destructive flex items-center gap-1">
-                <AlertTriangle className="h-3 w-3" />
-                JSON invalide
-              </p>
-            )}
           </div>
 
           <Separator />

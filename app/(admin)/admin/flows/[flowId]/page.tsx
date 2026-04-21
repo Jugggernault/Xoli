@@ -44,10 +44,8 @@ export default function EditFlowPage() {
     categories: flow.categories,
     flowJson: flow.flowJson,
     whenToUse: flow.whenToUse ?? "",
-    triggerConditions: flow.triggerConditions ?? "",
     agentEnabled: flow.agentEnabled,
     isPublished: flow.isPublished,
-    wabaFlowId: flow.wabaFlowId ?? "",
   };
 
   return (

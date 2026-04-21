@@ -88,7 +88,8 @@ export const getAgentContext = internalQuery({
           name: flow.name,
           description: flow.description,
           whenToUse: flow.whenToUse,
-          wabaFlowId: flow.wabaFlowId,
+          // Use the per-org WABA flow ID (set automatically on activation)
+          wabaFlowId: fc.wabaFlowId ?? flow.wabaFlowId,
         });
       }
     }

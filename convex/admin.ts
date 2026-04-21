@@ -380,10 +380,8 @@ export const upsertFlow = mutation({
     categories: v.array(v.string()),
     flowJson: v.string(),
     whenToUse: v.optional(v.string()),
-    triggerConditions: v.optional(v.string()),
     agentEnabled: v.boolean(),
     isPublished: v.optional(v.boolean()),
-    wabaFlowId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const admin = await requirePlatformAdmin(ctx);
@@ -393,13 +391,6 @@ export const upsertFlow = mutation({
       JSON.parse(args.flowJson);
     } catch {
       throw new Error("flowJson contient du JSON invalide");
-    }
-    if (args.triggerConditions) {
-      try {
-        JSON.parse(args.triggerConditions);
-      } catch {
-        throw new Error("triggerConditions contient du JSON invalide");
-      }
     }
 
     const now = Date.now();
@@ -414,10 +405,8 @@ export const upsertFlow = mutation({
         categories: args.categories,
         flowJson: args.flowJson,
         whenToUse: args.whenToUse,
-        triggerConditions: args.triggerConditions,
         agentEnabled: args.agentEnabled,
         ...(args.isPublished !== undefined && { isPublished: args.isPublished }),
-        ...(args.wabaFlowId !== undefined && { wabaFlowId: args.wabaFlowId || undefined }),
         updatedAt: now,
       });
       return args.flowId;
@@ -429,10 +418,8 @@ export const upsertFlow = mutation({
       categories: args.categories,
       flowJson: args.flowJson,
       whenToUse: args.whenToUse,
-      triggerConditions: args.triggerConditions,
       agentEnabled: args.agentEnabled,
       isPublished: args.isPublished ?? false,
-      wabaFlowId: args.wabaFlowId || undefined,
       createdByBetterAuthUserId: admin.betterAuthUserId,
       createdAt: now,
       updatedAt: now,
