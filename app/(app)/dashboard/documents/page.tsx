@@ -164,11 +164,13 @@ export default function DocumentsPage() {
                                             {doc.status === "indexed" ? "Pret" : doc.status === "uploading" ? "Indexation" : "Echec"}
                                         </span>
                                         <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon">
-                                                    <MoreVertical className="w-4 h-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
+                                            <DropdownMenuTrigger
+                                                render={
+                                                    <Button variant="ghost" size="icon">
+                                                        <MoreVertical className="w-4 h-4" />
+                                                    </Button>
+                                                }
+                                            />
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem className="gap-2" disabled>
                                                     <Pencil className="w-4 h-4" />

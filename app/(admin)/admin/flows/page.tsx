@@ -190,11 +190,13 @@ export default function FlowsPage() {
                     <div className="flex items-center gap-1">
                       <Link href={`/admin/flows/${flow._id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Éditer</Link>
                       <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
+                        <AlertDialogTrigger
+                          render={
+                            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          }
+                        />
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Supprimer « {flow.name} » ?</AlertDialogTitle>
