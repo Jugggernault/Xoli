@@ -1,7 +1,8 @@
 import { mutation, action, query, internalMutation, internalAction } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
+import { authComponent } from "./auth";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // generateUploadUrl
@@ -11,6 +12,8 @@ import { requireRole } from "./rbac";
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
+    const authUser = await authComponent.getAuthUser(ctx);
+    if (!authUser) throw new Error("Non authentifié");
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -67,6 +70,7 @@ export const listDocuments = query({
     ),
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const docs = await ctx.db
       .query("kb_documents")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))

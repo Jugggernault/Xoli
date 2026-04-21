@@ -100,19 +100,7 @@ export function Navbar() {
                   Contact
                 </NavigationMenuLink>
               </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuTrigger>Légal</NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-100 gap-3 p-4 md:w-125 md:grid-cols-2 lg:w-150">
-                    <ListItem href="/privacy" title="Confidentialité">
-                      Notre politique de confidentialité et de protection des données.
-                    </ListItem>
-                    <ListItem href="/terms" title="Conditions d'utilisation">
-                      Les règles et conditions d'utilisation de nos services.
-                    </ListItem>
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
+
             </NavigationMenuList>
           </NavigationMenu>
         </div>
@@ -210,18 +198,7 @@ export function Navbar() {
                     <Link href="/contact" className="text-lg font-medium hover:text-primary transition-colors">
                       Contact
                     </Link>
-                    <div className="flex flex-col gap-2">
-                        <span className="text-lg font-medium text-muted-foreground">Légal</span>
-                        <Link href="/privacy" className="pl-4 text-base hover:text-primary transition-colors">
-                            Confidentialité
-                        </Link>
-                        <Link href="/terms" className="pl-4 text-base hover:text-primary transition-colors">
-                            Conditions d'utilisation
-                        </Link>
-                         <Link href="/cookies" className="pl-4 text-base hover:text-primary transition-colors">
-                            Cookies
-                        </Link>
-                    </div>
+
                   </div>
                   
                   <div className="mt-auto">

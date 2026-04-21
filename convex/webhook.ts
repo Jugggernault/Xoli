@@ -1,6 +1,7 @@
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // processInboundMessage
@@ -360,6 +361,190 @@ export const updateDeliveryStatus = internalMutation({
         }
       }
     }
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// processFlowCompletion
+// Called when a user fills and submits a WhatsApp Flow (interactive.nfm_reply).
+// Creates a flow_submission record and schedules an agent turn so the bot can
+// acknowledge the submission (e.g. confirm booking, next steps).
+// ─────────────────────────────────────────────────────────────────────────────
+export const processFlowCompletion = internalMutation({
+  args: {
+    phoneId: v.string(),
+    fromWaId: v.string(),
+    contactName: v.optional(v.string()),
+    waMessageId: v.string(),
+    /** Unix seconds from Meta payload */
+    waTimestamp: v.number(),
+    /** Raw response_json string from nfm_reply (includes all form field values) */
+    responseJson: v.string(),
+    /** flow_token echoed back from Meta — we set it to the Convex flow _id when sending */
+    flowToken: v.optional(v.string()),
+    replyToWaMessageId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    console.info(`[webhook:flow] Flow completion: phoneId=${args.phoneId}, from=${args.fromWaId}, waId=${args.waMessageId}`);
+
+    // ── 1. Resolve org ────────────────────────────────────────────────────
+    const config = await ctx.db
+      .query("whatsapp_configs")
+      .withIndex("by_phone_id", (q) => q.eq("phoneId", args.phoneId))
+      .first();
+    if (!config) {
+      console.error(`[webhook:flow] No whatsapp_configs for phoneId=${args.phoneId}. Dropped.`);
+      return null;
+    }
+    const orgId = config.orgId;
+
+    // ── 2. Idempotency ────────────────────────────────────────────────────
+    const existing = await ctx.db
+      .query("messages")
+      .withIndex("by_wa_message_id", (q) =>
+        q.eq("orgId", orgId).eq("waMessageId", args.waMessageId)
+      )
+      .first();
+    if (existing) {
+      console.info(`[webhook:flow] Duplicate flow_completion waId=${args.waMessageId} — skipping`);
+      return { contactId: existing.contactId, conversationId: existing.conversationId, messageId: existing._id };
+    }
+
+    // ── 3. Upsert contact ─────────────────────────────────────────────────
+    let contact = await ctx.db
+      .query("contacts")
+      .withIndex("by_org_wa_id", (q) => q.eq("orgId", orgId).eq("waId", args.fromWaId))
+      .first();
+    if (!contact) {
+      const contactId = await ctx.db.insert("contacts", {
+        orgId,
+        waId: args.fromWaId,
+        name: args.contactName,
+        tags: [],
+        optedIn: true,
+        optedInAt: now,
+        lastMessageAt: now,
+        messageCount: 1,
+        isBlocked: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      contact = await ctx.db.get(contactId);
+    } else {
+      await ctx.db.patch(contact._id, {
+        name: args.contactName ?? contact.name,
+        lastMessageAt: now,
+        messageCount: (contact.messageCount ?? 0) + 1,
+        updatedAt: now,
+      });
+      contact = await ctx.db.get(contact._id);
+    }
+    if (!contact) return null;
+
+    // ── 4. Upsert conversation ────────────────────────────────────────────
+    let conversation = await ctx.db
+      .query("conversations")
+      .withIndex("by_contact", (q) => q.eq("contactId", contact!._id))
+      .first();
+    const preview = "📋 Formulaire soumis";
+    if (!conversation) {
+      const conversationId = await ctx.db.insert("conversations", {
+        orgId,
+        contactId: contact._id,
+        status: "bot",
+        channel: "whatsapp",
+        lastMessageAt: now,
+        lastMessagePreview: preview,
+        unreadCount: 1,
+        aiPaused: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      conversation = await ctx.db.get(conversationId);
+    } else {
+      const shouldReactivateBot =
+        conversation.status === "resolved" || conversation.status === "human";
+      await ctx.db.patch(conversation._id, {
+        lastMessageAt: now,
+        lastMessagePreview: preview,
+        unreadCount: (conversation.unreadCount ?? 0) + 1,
+        ...(shouldReactivateBot ? { status: "bot" as const, aiPaused: false } : {}),
+        updatedAt: now,
+      });
+      conversation = await ctx.db.get(conversation._id);
+    }
+    if (!conversation) return null;
+
+    // ── 5. Insert message ─────────────────────────────────────────────────
+    const messageId = await ctx.db.insert("messages", {
+      orgId,
+      conversationId: conversation._id,
+      contactId: contact._id,
+      waMessageId: args.waMessageId,
+      direction: "inbound",
+      type: "flow_completion",
+      flowToken: args.flowToken,
+      flowResponseJson: args.responseJson,
+      replyToWaMessageId: args.replyToWaMessageId,
+      status: "delivered",
+      waTimestamp: args.waTimestamp * 1000,
+      createdAt: now,
+    });
+    console.info(`[webhook:flow] Saved flow_completion message: id=${messageId}`);
+
+    // ── 6. Match flow via flow_token (we set it to the Convex flow _id on send) ──
+    let flowId: Id<"flows"> | undefined;
+    if (args.flowToken) {
+      try {
+        const maybeFlow = await ctx.db.get(args.flowToken as Id<"flows">);
+        if (maybeFlow) flowId = maybeFlow._id;
+      } catch {
+        // flow_token is not a valid Convex ID (e.g. external flow, default "unused") — ignore
+      }
+    }
+
+    // ── 7. Insert flow_submission ─────────────────────────────────────────
+    await ctx.db.insert("flow_submissions", {
+      orgId,
+      flowId,
+      conversationId: conversation._id,
+      contactId: contact._id,
+      waMessageId: args.waMessageId,
+      flowToken: args.flowToken,
+      responseJson: args.responseJson,
+      createdAt: now,
+    });
+    console.info(`[webhook:flow] Saved flow_submission, flowId=${flowId ?? "unknown"}`);
+
+    // ── 8. Schedule agent to acknowledge the form submission ──────────────
+    const agentConfig = await ctx.db
+      .query("agent_configs")
+      .withIndex("by_org", (q) => q.eq("orgId", orgId))
+      .first();
+    const agentEnabled = agentConfig?.agentEnabled ?? true;
+
+    if (agentEnabled && !conversation.aiPaused) {
+      // Build a readable summary of the submitted fields for the agent
+      let userText = "[Formulaire soumis]";
+      try {
+        const parsed = JSON.parse(args.responseJson) as Record<string, unknown>;
+        const { flow_token: _ft, ...data } = parsed;
+        const entries = Object.entries(data)
+          .filter(([, v]) => v != null && v !== "")
+          .map(([k, v]) => `${k}: ${String(v)}`)
+          .join(", ");
+        if (entries) userText = `[Formulaire soumis: ${entries}]`;
+      } catch {}
+      await ctx.scheduler.runAfter(0, internal.agent.runAgentTurn, {
+        conversationId: conversation._id,
+        orgId,
+        userText,
+      });
+      console.info(`[webhook:flow] Scheduled agent turn for conversation=${conversation._id}`);
+    }
+
+    return { contactId: contact._id, conversationId: conversation._id, messageId };
   },
 });
 

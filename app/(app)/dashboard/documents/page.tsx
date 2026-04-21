@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "convex/react"
 import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { MoreVertical } from "lucide-react"
+import { MoreVertical, Trash2, Pencil } from "lucide-react"
 import { FileTextIcon } from "@/components/ui/file-text"
 import { UploadIcon } from "@/components/ui/upload"
 import { SearchIcon } from "@/components/ui/search"
@@ -15,6 +15,23 @@ import { authClient } from "@/lib/auth-client"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
 import { DocRowSkeleton } from "@/components/ui/skeletons"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 const ACCEPTED = [
     "application/pdf",
@@ -32,6 +49,7 @@ export default function DocumentsPage() {
     const inputRef = useRef<HTMLInputElement>(null)
     const [search, setSearch] = useState("")
     const [uploading, setUploading] = useState(false)
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 
     const { data: session } = authClient.useSession()
     const profile = useQuery(api.queries.getMyOrgProfile)
@@ -80,6 +98,8 @@ export default function DocumentsPage() {
             toast.success("Document supprime")
         } catch {
             toast.error("Impossible de supprimer le document")
+        } finally {
+            setPendingDeleteId(null)
         }
     }
 
@@ -143,9 +163,27 @@ export default function DocumentsPage() {
                                             }`}>
                                             {doc.status === "indexed" ? "Pret" : doc.status === "uploading" ? "Indexation" : "Echec"}
                                         </span>
-                                        <Button variant="ghost" size="icon" onClick={() => void handleDelete(doc._id)}>
-                                            <MoreVertical className="w-4 h-4" />
-                                        </Button>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon">
+                                                    <MoreVertical className="w-4 h-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem className="gap-2" disabled>
+                                                    <Pencil className="w-4 h-4" />
+                                                    Renommer
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="gap-2 text-destructive focus:text-destructive"
+                                                    onClick={() => setPendingDeleteId(doc._id)}
+                                                >
+                                                    <Trash2 className="w-4 h-4" />
+                                                    Supprimer
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </div>
                                 </div>
                             ))}
@@ -156,6 +194,30 @@ export default function DocumentsPage() {
                     </CardContent>
                 </Card>
             </div>
+
+            {/* Delete confirmation dialog */}
+            <AlertDialog
+                open={!!pendingDeleteId}
+                onOpenChange={(open) => { if (!open) setPendingDeleteId(null); }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Supprimer ce document ?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Cette action est irréversible. Le document sera retiré de la base de connaissances.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                        <AlertDialogAction
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={() => pendingDeleteId && void handleDelete(pendingDeleteId)}
+                        >
+                            Supprimer
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     )
 }

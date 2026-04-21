@@ -47,6 +47,7 @@ export default function EditFlowPage() {
     triggerConditions: flow.triggerConditions ?? "",
     agentEnabled: flow.agentEnabled,
     isPublished: flow.isPublished,
+    wabaFlowId: flow.wabaFlowId ?? "",
   };
 
   return (

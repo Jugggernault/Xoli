@@ -48,8 +48,13 @@ function extractVarIndices(text: string): number[] {
     return [...new Set([...text.matchAll(/\{\{(\d+)\}\}/g)].map(m => parseInt(m[1], 10)))].sort((a, b) => a - b)
 }
 
+function escapeHtml(str: string): string {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;")
+}
+
 function WhatsAppPreview({ body, header, footer }: { body: string; header?: string; footer?: string }) {
-    const styled = body.replace(/\*(.+?)\*/g, "<strong>$1</strong>").replace(/\{\{(\d+)\}\}/g, '<span class="bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 px-0.5 rounded text-xs font-mono">{{$1}}</span>')
+    const escaped = escapeHtml(body)
+    const styled = escaped.replace(/\*(.+?)\*/g, "<strong>$1</strong>").replace(/\{\{(\d+)\}\}/g, '<span class="bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 px-0.5 rounded text-xs font-mono">{{$1}}</span>')
     return (
         <div className="bg-[#e9ddd4] dark:bg-[#1a1a2e] rounded-xl p-3 min-h-24">
             <div className="max-w-xs mx-auto">

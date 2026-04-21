@@ -151,6 +151,19 @@ export interface MetaInteractiveMessage extends MetaMessageBase {
     | {
         type: "list_reply";
         list_reply: { id: string; title: string; description?: string };
+      }
+    | {
+        type: "nfm_reply";
+        /** Sent when a user completes and submits a WhatsApp Flow */
+        nfm_reply: {
+          /** Always "flow" for WhatsApp Flows */
+          name: string;
+          /** Human-readable body, typically "Sent" */
+          body: string;
+          /** JSON-encoded object with all flow screen field values.
+           *  Includes `flow_token` if one was set when the flow was sent. */
+          response_json: string;
+        };
       };
 }
 

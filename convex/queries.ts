@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
+import { requireOrgAccess } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getMyOrgProfile
@@ -194,6 +195,7 @@ export const setActiveOrg = mutation({
 export const getAnalyticsStats = query({
   args: { orgId: v.id("org_profiles") },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const [
       openConversations,
       botConversations,
@@ -279,6 +281,7 @@ export const getDashboardSummary = query({
     avgResponseSeconds: v.number(),
   }),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const [messages, openTickets, orgFlows] = await Promise.all([
       ctx.db
         .query("messages")
@@ -340,6 +343,7 @@ export const getRecentActivity = query({
     })
   ),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const maxItems = args.limit ?? 8;
     const [messages, tickets, docs, broadcasts] = await Promise.all([
       ctx.db
@@ -423,6 +427,7 @@ export const getAnalyticsChartData = query({
     days: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const numDays = args.days ?? 30;
     const now = Date.now();
     const startMs = now - numDays * 86_400_000;

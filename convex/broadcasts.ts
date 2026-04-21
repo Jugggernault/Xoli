@@ -2,7 +2,8 @@ import { mutation, query, action, internalAction, internalMutation, internalQuer
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
+import { authComponent } from "./auth";
 
 const broadcastStatus = v.union(
   v.literal("draft"),
@@ -45,6 +46,7 @@ export const listBroadcasts = query({
     })
   ),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     let rows;
     if (args.status) {
       rows = await ctx.db
@@ -175,6 +177,9 @@ export const updateBroadcastStatus = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const broadcast = await ctx.db.get(args.broadcastId);
+    if (!broadcast) throw new Error("Diffusion introuvable");
+    await requireRole(ctx, broadcast.orgId, ["owner", "manager"]);
     const now = Date.now();
     await ctx.db.patch(args.broadcastId, {
       status: args.status,
@@ -190,6 +195,9 @@ export const deleteBroadcast = mutation({
   args: { broadcastId: v.id("broadcasts") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const broadcast = await ctx.db.get(args.broadcastId);
+    if (!broadcast) throw new Error("Diffusion introuvable");
+    await requireRole(ctx, broadcast.orgId, ["owner", "manager"]);
     const recipients = await ctx.db
       .query("broadcast_recipients")
       .withIndex("by_broadcast", (q) => q.eq("broadcastId", args.broadcastId))
@@ -202,12 +210,71 @@ export const deleteBroadcast = mutation({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Auth helpers — used by sendBroadcast action
+// ─────────────────────────────────────────────────────────────────────────────
+export const _getAuthUser = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      const authUser = await authComponent.getAuthUser(ctx);
+      if (!authUser) return null;
+      const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+      return { _id: authUser._id, email: email ?? "" };
+    } catch {
+      return null;
+    }
+  },
+});
+
+export const _getBroadcastOrgId = internalQuery({
+  args: { broadcastId: v.id("broadcasts") },
+  handler: async (ctx, args) => {
+    const broadcast = await ctx.db.get(args.broadcastId);
+    return broadcast?.orgId ?? null;
+  },
+});
+
+export const _verifyOrgAccess = internalQuery({
+  args: {
+    orgId: v.id("org_profiles"),
+    userId: v.string(),
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.orgId);
+    if (!org) return false;
+    if (org.betterAuthUserId === args.userId) return true;
+    if (!args.email) return false;
+    const member = await ctx.db
+      .query("team_members")
+      .withIndex("by_org_email", (q) =>
+        q.eq("orgId", args.orgId).eq("email", args.email)
+      )
+      .first();
+    return !!member && member.status === "active";
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // sendBroadcast — public action to trigger sending a draft/scheduled broadcast
 // ─────────────────────────────────────────────────────────────────────────────
 export const sendBroadcast = action({
   args: { broadcastId: v.id("broadcasts") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const authUser = await ctx.runQuery(internal.broadcasts._getAuthUser, {});
+    if (!authUser) throw new Error("Non authentifié");
+
+    const orgId = await ctx.runQuery(internal.broadcasts._getBroadcastOrgId, { broadcastId: args.broadcastId });
+    if (!orgId) throw new Error("Diffusion introuvable");
+
+    const hasAccess = await ctx.runQuery(internal.broadcasts._verifyOrgAccess, {
+      orgId,
+      userId: authUser._id,
+      email: authUser.email,
+    });
+    if (!hasAccess) throw new Error("Accès refusé");
+
     // Mark as running
     await ctx.runMutation(internal.broadcasts._markRunning, {
       broadcastId: args.broadcastId,

@@ -4,14 +4,25 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useState } from "react";
 import Link from "next/link";
-import { Plus, Search, Zap, Eye, EyeOff, Bot } from "lucide-react";
+import { Plus, Search, Zap, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants, Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function FlowsPage() {
   const [search, setSearch] = useState("");
@@ -20,6 +31,7 @@ export default function FlowsPage() {
   });
   const publishFlow = useMutation(api.admin.publishFlow);
   const setAgentEnabled = useMutation(api.admin.setFlowAgentEnabled);
+  const deleteFlow = useMutation(api.admin.deletePlatformFlow);
 
   const handleTogglePublish = async (flowId: any, current: boolean) => {
     try {
@@ -34,6 +46,15 @@ export default function FlowsPage() {
     try {
       await setAgentEnabled({ flowId, agentEnabled: !current });
       toast.success("Paramètre agent mis à jour");
+    } catch (err: any) {
+      toast.error("Erreur", { description: err?.message });
+    }
+  };
+
+  const handleDelete = async (flowId: any) => {
+    try {
+      await deleteFlow({ flowId });
+      toast.success("Flow supprimé");
     } catch (err: any) {
       toast.error("Erreur", { description: err?.message });
     }
@@ -166,7 +187,33 @@ export default function FlowsPage() {
                     />
                   </td>
                   <td className="px-4 py-3">
-                    <Link href={`/admin/flows/${flow._id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Éditer</Link>
+                    <div className="flex items-center gap-1">
+                      <Link href={`/admin/flows/${flow._id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>Éditer</Link>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Supprimer « {flow.name} » ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action est irréversible. Le flow sera supprimé du catalogue ainsi que toutes ses configurations d&apos;activation et soumissions.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={() => handleDelete(flow._id)}
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </td>
                 </tr>
               ))}

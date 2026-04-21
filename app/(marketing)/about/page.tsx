@@ -127,10 +127,6 @@ const faqs = [
     a: "Absolument. Chaque tenant dispose d'un espace de données totalement isolé. Tout est chiffré au repos (AES-256) et en transit (TLS 1.2+).",
   },
   {
-    q: "Puis-je connecter plusieurs numéros WhatsApp ?",
-    a: "Oui. Selon votre plan, vous pouvez connecter plusieurs numéros et les gérer depuis un seul dashboard. Idéal si vous avez plusieurs marques ou points de service.",
-  },
-  {
     q: "Xoli fonctionne-t-il dans d'autres langues que le français ?",
     a: "Le bot détecte automatiquement la langue du message entrant et répond dans la même langue. Français, anglais, wolof, fon — si votre base de connaissances contient du contenu dans cette langue, le bot peut l'utiliser.",
   },
@@ -146,10 +142,6 @@ export default function AboutPage() {
       {/* ── Hero ── */}
       <section className="py-24 md:py-32">
         <div className="container px-4 md:px-6 max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 text-sm font-medium text-primary bg-primary/10 px-4 py-1.5 rounded-full mb-8">
-            <MessageCircleIcon size={16} />
-            Support client réinventé
-          </div>
           <h1 className="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight mb-8 text-foreground leading-[1.05]">
             Nous rendons WhatsApp{" "}
             <span className="text-primary">aussi puissant</span> que votre meilleur agent.

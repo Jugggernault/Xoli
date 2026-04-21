@@ -7,7 +7,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { z } from "zod";
 import { buildSystemPrompt } from "../lib/system-prompt";
 import { getPersona, DEFAULT_PERSONA_KEY } from "../lib/agent-personas";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Platform defaults
@@ -636,13 +636,15 @@ export const runAgentTurn = internalAction({
         } else if (msg.type === "flow") {
           const flow = enabledFlows.find((f: { id: string; wabaFlowId?: string; description?: string; name: string }) => f.id === msg.flowId);
           if (!flow?.wabaFlowId) {
-            console.error(`[agent] Flow not found: ${msg.flowId}`);
+            console.error(`[agent] Flow not found or missing wabaFlowId: ${msg.flowId}`);
             continue;
           }
           const flowBody = msg.body ?? flow.description ?? flow.name;
           const sr = await sendToMicroservice({
             type: "text", to: customerTo, text: flowBody,
-            buttons: { type: "flow", title: msg.buttonTitle ?? "Open", flow_id: flow.wabaFlowId },
+            // flow_token is set to the Convex flow _id so we can match the
+            // nfm_reply completion webhook back to this exact flow record.
+            buttons: { type: "flow", title: msg.buttonTitle ?? "Open", flow_id: flow.wabaFlowId, flow_token: flow.id },
           });
           if (sr.success && sr.message_id) {
             await ctx.runMutation(internal.agent.recordOutboundMessage, {
@@ -748,6 +750,7 @@ export const runAgentTurn = internalAction({
 export const getAgentConfig = query({
   args: { orgId: v.id("org_profiles") },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     return await ctx.db
       .query("agent_configs")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))

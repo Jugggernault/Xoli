@@ -1,6 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
 
 export const listOrgFlows = query({
   args: {
@@ -30,6 +30,7 @@ export const listOrgFlows = query({
     })
   ),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const configs = await ctx.db
       .query("org_flow_configs")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))

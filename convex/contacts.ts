@@ -1,6 +1,6 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Auto-managed tags — these are set by the cron job, not user-editable
@@ -107,6 +107,7 @@ export const getDistinctTags = query({
   args: { orgId: v.id("org_profiles") },
   returns: v.array(v.string()),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const contacts = await ctx.db
       .query("contacts")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
@@ -132,6 +133,7 @@ export const countContactsByFilter = query({
   },
   returns: v.number(),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const contacts = await ctx.db
       .query("contacts")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))

@@ -14,6 +14,7 @@ import { toast } from "sonner"
 function LoginForm() {
     const router = useRouter()
     const searchParams = useSearchParams()
+    const { data: session, isPending } = authClient.useSession()
 
     const invitedEmail = searchParams.get("email") ?? ""
     const invitedOrg = searchParams.get("org") ?? ""
@@ -26,6 +27,14 @@ function LoginForm() {
     useEffect(() => {
         if (invitedEmail) setEmail(invitedEmail)
     }, [invitedEmail])
+
+    useEffect(() => {
+        if (!isPending && session) {
+            router.replace("/dashboard")
+        }
+    }, [session, isPending, router])
+
+    if (isPending || session) return null
 
     const handleLogin = async () => {
         setLoading(true)

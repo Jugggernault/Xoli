@@ -339,6 +339,39 @@ export const updateOrgPlan = mutation({
   },
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// deletePlatformFlow
+// Hard-deletes a flow from the catalog along with all org configs and submissions.
+// ─────────────────────────────────────────────────────────────────────────────
+export const deletePlatformFlow = mutation({
+  args: {
+    flowId: v.id("flows"),
+  },
+  handler: async (ctx, args) => {
+    await requirePlatformAdmin(ctx);
+
+    const flow = await ctx.db.get(args.flowId);
+    if (!flow) throw new Error("Flow introuvable");
+
+    // Delete per-org activation configs
+    const configs = await ctx.db
+      .query("org_flow_configs")
+      .filter((q) => q.eq(q.field("flowId"), args.flowId))
+      .collect();
+    await Promise.all(configs.map((c) => ctx.db.delete(c._id)));
+
+    // Delete flow submissions
+    const submissions = await ctx.db
+      .query("flow_submissions")
+      .withIndex("by_flow", (q) => q.eq("flowId", args.flowId))
+      .collect();
+    await Promise.all(submissions.map((s) => ctx.db.delete(s._id)));
+
+    // Delete the flow itself
+    await ctx.db.delete(args.flowId);
+  },
+});
+
 export const upsertFlow = mutation({
   args: {
     flowId: v.optional(v.id("flows")),
@@ -350,6 +383,7 @@ export const upsertFlow = mutation({
     triggerConditions: v.optional(v.string()),
     agentEnabled: v.boolean(),
     isPublished: v.optional(v.boolean()),
+    wabaFlowId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const admin = await requirePlatformAdmin(ctx);
@@ -383,6 +417,7 @@ export const upsertFlow = mutation({
         triggerConditions: args.triggerConditions,
         agentEnabled: args.agentEnabled,
         ...(args.isPublished !== undefined && { isPublished: args.isPublished }),
+        ...(args.wabaFlowId !== undefined && { wabaFlowId: args.wabaFlowId || undefined }),
         updatedAt: now,
       });
       return args.flowId;
@@ -397,7 +432,7 @@ export const upsertFlow = mutation({
       triggerConditions: args.triggerConditions,
       agentEnabled: args.agentEnabled,
       isPublished: args.isPublished ?? false,
-      wabaFlowId: undefined,
+      wabaFlowId: args.wabaFlowId || undefined,
       createdByBetterAuthUserId: admin.betterAuthUserId,
       createdAt: now,
       updatedAt: now,

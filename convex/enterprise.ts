@@ -2,7 +2,7 @@ import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
-import { requireRole, MAX_TEAM_MEMBERS } from "./rbac";
+import { requireRole, requireOrgAccess, MAX_TEAM_MEMBERS } from "./rbac";
 import type { Id } from "./_generated/dataModel";
 
 const roleValidator = v.union(
@@ -35,6 +35,7 @@ export const listTeamMembers = query({
     })
   ),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const rows = await ctx.db
       .query("team_members")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
@@ -339,6 +340,7 @@ export const getBillingOverview = query({
     ),
   }),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const org = await ctx.db.get(args.orgId);
     const plan = org?.plan ?? null;
     const monthlyPriceCents = plan === "independant" ? 2900 : plan === "organisation" ? 9900 : 0;
@@ -438,6 +440,7 @@ export const addPaymentMethod = mutation({
   },
   returns: v.id("payment_methods"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner"]);
     const now = Date.now();
 
     if (args.isDefault) {
@@ -465,6 +468,9 @@ export const removePaymentMethod = mutation({
   args: { methodId: v.id("payment_methods") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    const method = await ctx.db.get(args.methodId);
+    if (!method) throw new Error("Moyen de paiement introuvable");
+    await requireRole(ctx, method.orgId, ["owner"]);
     await ctx.db.delete(args.methodId);
     return null;
   },
@@ -482,6 +488,7 @@ export const addInvoice = mutation({
   },
   returns: v.id("invoices"),
   handler: async (ctx, args) => {
+    await requireRole(ctx, args.orgId, ["owner"]);
     const now = Date.now();
     return ctx.db.insert("invoices", {
       orgId: args.orgId,

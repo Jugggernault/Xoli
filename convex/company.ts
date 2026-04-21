@@ -2,7 +2,7 @@ import { mutation, query, internalAction, internalMutation, internalQuery, actio
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { authComponent } from "./auth";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
 
 const META_GRAPH_VERSION = "v22.0";
 
@@ -74,6 +74,7 @@ export const getCompanySettings = query({
     ),
   }),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const profile = await ctx.db.get(args.orgId);
     if (!profile) {
       throw new Error("Organization profile not found");

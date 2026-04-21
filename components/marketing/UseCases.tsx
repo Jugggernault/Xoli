@@ -12,16 +12,16 @@ const cases = [
     image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2070&auto=format&fit=crop",
   },
   {
-    id: "ecommerce",
-    title: "E-commerce",
-    description: "Suivi des commandes et retours clients gérés sans friction.",
-    image: "https://images.unsplash.com/photo-1661956602116-aa6865609028?q=80&w=2064&auto=format&fit=crop",
+    id: "beaute",
+    title: "Beauté",
+    description: "Réservations de soins, rappels de rendez-vous et fidélisation client automatisés.",
+    image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=2074&auto=format&fit=crop",
   },
   {
-    id: "services",
-    title: "Services",
-    description: "Prise de rendez-vous et émission de devis simplifiés à la demande.",
-    image: "https://images.unsplash.com/photo-1581578731117-104f2a412729?q=80&w=2070&auto=format&fit=crop",
+    id: "immobilier",
+    title: "Immobilier",
+    description: "Qualification de prospects, visites planifiées et relances automatiques sans effort.",
+    image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2073&auto=format&fit=crop",
   },
 ]
 

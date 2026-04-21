@@ -13,6 +13,7 @@ import { toast } from "sonner"
 function SignupForm() {
     const router = useRouter()
     const searchParams = useSearchParams()
+    const { data: session, isPending } = authClient.useSession()
 
     const invitedEmail = searchParams.get("email") ?? ""
     const invitedOrg = searchParams.get("org") ?? ""
@@ -26,10 +27,18 @@ function SignupForm() {
     const [orgName, setOrgName] = useState("")
     const [loading, setLoading] = useState(false)
 
+    useEffect(() => {
+        if (!isPending && session) {
+            router.replace("/dashboard")
+        }
+    }, [session, isPending, router])
+
     // Sync email if params load after initial render
     useEffect(() => {
         if (invitedEmail) setEmail(invitedEmail)
     }, [invitedEmail])
+
+    if (isPending || session) return null
 
     const handleSignup = async () => {
         setLoading(true)

@@ -26,7 +26,7 @@ export default function Pricing() {
                 </div>
                 <div className="mt-12 space-y-6 w-full max-w-[80%]">
                     <p className="font-medium text-center text-lg">Inclus dans le plan</p>
-                    <ul className="grid gap-y-4">
+                    <ul className="grid gap-y-4 w-fit mx-auto">
                         {[
                             "Sauvegardes automatiques", 
                             "Support 24/7", 
@@ -34,7 +34,7 @@ export default function Pricing() {
                             "Licence utilisateur unique",
                             "Modèles standards"
                         ].map((item) => (
-                            <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground justify-center">
+                            <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground">
                                 <CheckIcon size={16} className="shrink-0 text-foreground" />
                                 {item}
                             </li>
@@ -56,7 +56,7 @@ export default function Pricing() {
                 </div>
                 <div className="mt-12 space-y-6 w-full max-w-[80%]">
                     <p className="font-medium text-center text-lg">Fonctionnalités Organisation</p>
-                    <ul className="grid gap-y-4">
+                    <ul className="grid gap-y-4 w-fit mx-auto">
                         {[
                             "Tout du plan Indépendant", 
                             "Gestion des membres", 
@@ -64,7 +64,7 @@ export default function Pricing() {
                             "Permissions par rôle", 
                             "Support prioritaire"
                         ].map((item) => (
-                           <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground justify-center">
+                           <li key={item} className="flex items-center gap-3 text-sm text-muted-foreground">
                                 <CheckIcon size={16} className="shrink-0 text-foreground" />
                                 {item}
                             </li>

@@ -2,8 +2,7 @@
 // convex/emails.ts
 //
 // Email-sending utilities for the Convex backend.
-// Uses the Resend REST API directly via fetch (no npm package needed,
-// compatible with Convex's edge runtime).
+// Uses the Resend SDK.
 //
 // Required environment variables (set in Convex dashboard):
 //   RESEND_API_KEY   — your Resend API key (re_xxxxx)
@@ -13,9 +12,8 @@
 
 import { internalAction } from "./_generated/server";
 import { v } from "convex/values";
+import { Resend } from "resend";
 import { invitationEmailHtml } from "../lib/emails";
-
-const RESEND_API_URL = "https://api.resend.com/emails";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // sendEmail — low-level helper (not exported as a Convex function)
@@ -27,6 +25,7 @@ export async function sendEmail(payload: {
   html: string;
   /** Overrides RESEND_FROM_EMAIL env var */
   from?: string;
+  replyTo?: string;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -37,28 +36,22 @@ export async function sendEmail(payload: {
     return;
   }
 
+  const resend = new Resend(apiKey);
   const from =
     payload.from ??
     process.env.RESEND_FROM_EMAIL ??
     "Xoli <noreply@xoli.co>";
 
-  const res = await fetch(RESEND_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [payload.to],
-      subject: payload.subject,
-      html: payload.html,
-    }),
+  const { error } = await resend.emails.send({
+    from,
+    to: [payload.to],
+    subject: payload.subject,
+    html: payload.html,
+    ...(payload.replyTo ? { replyTo: payload.replyTo } : {}),
   });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Resend API error ${res.status}: ${body}`);
+  if (error) {
+    throw new Error(`Resend error: ${error.message}`);
   }
 }
 

@@ -234,6 +234,23 @@ async function handleInboundMessage(
 
     case "interactive": {
       const m = msg as MetaInteractiveMessage;
+
+      // Flow completion (user submitted a WhatsApp Flow)
+      if (m.interactive.type === "nfm_reply") {
+        const nfm = (m.interactive as Extract<typeof m.interactive, { type: "nfm_reply" }>).nfm_reply;
+        let flowToken: string | undefined;
+        try {
+          const parsed = JSON.parse(nfm.response_json) as Record<string, unknown>;
+          if (typeof parsed.flow_token === "string") flowToken = parsed.flow_token;
+        } catch {}
+        return ctx.runMutation(internal.webhook.processFlowCompletion, {
+          ...base,
+          responseJson: nfm.response_json,
+          flowToken,
+        });
+      }
+
+      // Button reply or list selection
       const isButton = m.interactive.type === "button_reply";
       const callbackData =
         m.interactive.type === "button_reply"

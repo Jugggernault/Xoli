@@ -37,6 +37,7 @@ export interface FlowFormData {
   triggerConditions: string;
   agentEnabled: boolean;
   isPublished: boolean;
+  wabaFlowId?: string;
 }
 
 interface FlowEditorFormProps {
@@ -90,6 +91,7 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
     initial?.agentEnabled ?? true
   );
   const [isPublished, setIsPublished] = useState(initial?.isPublished ?? false);
+  const [wabaFlowId, setWabaFlowId] = useState(initial?.wabaFlowId ?? "");
   const [saving, setSaving] = useState(false);
 
   const jsonError = flowJson && !isValidJson(flowJson);
@@ -122,6 +124,7 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
         triggerConditions: triggerConditions.trim() || undefined,
         agentEnabled,
         isPublished: publish !== undefined ? publish : isPublished,
+        wabaFlowId: wabaFlowId.trim() || undefined,
       });
 
       toast.success(
@@ -215,6 +218,20 @@ export function FlowEditorForm({ initial }: FlowEditorFormProps) {
                 +
               </Button>
             </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="wabaFlowId">WhatsApp Flow ID (WABA)</Label>
+            <Input
+              id="wabaFlowId"
+              value={wabaFlowId}
+              onChange={(e) => setWabaFlowId(e.target.value)}
+              placeholder="1234567890"
+              className="font-mono text-xs"
+            />
+            <p className="text-xs text-muted-foreground">
+              ID du flow créé dans Meta Business Suite. Requis pour l&apos;envoi par l&apos;agent.
+            </p>
           </div>
 
           <div className="space-y-1.5">

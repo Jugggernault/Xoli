@@ -7,6 +7,8 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { requireRole, requireOrgAccess } from "./rbac";
+import { authComponent } from "./auth";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getTickets
@@ -26,6 +28,7 @@ export const getTickets = query({
     ),
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const rows = await ctx.db
       .query("tickets")
       .withIndex("by_org_status", (q) => {
@@ -58,6 +61,7 @@ export const getTickets = query({
 export const getTicketStats = query({
   args: { orgId: v.id("org_profiles") },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const [open, pending, resolved, closed] = await Promise.all([
       ctx.db
         .query("tickets")
@@ -102,6 +106,9 @@ export const getTicketStats = query({
 export const resolveTicket = mutation({
   args: { ticketId: v.id("tickets") },
   handler: async (ctx, args) => {
+    const ticket = await ctx.db.get(args.ticketId);
+    if (!ticket) throw new Error("Ticket introuvable");
+    await requireRole(ctx, ticket.orgId, ["owner", "manager", "agent"]);
     await ctx.db.patch(args.ticketId, {
       status: "resolved",
       resolvedAt: Date.now(),
@@ -117,11 +124,52 @@ export const resolveTicket = mutation({
 export const closeTicket = mutation({
   args: { ticketId: v.id("tickets") },
   handler: async (ctx, args) => {
+    const ticket = await ctx.db.get(args.ticketId);
+    if (!ticket) throw new Error("Ticket introuvable");
+    await requireRole(ctx, ticket.orgId, ["owner", "manager", "agent"]);
     await ctx.db.patch(args.ticketId, {
       status: "closed",
       resolvedAt: Date.now(),
       updatedAt: Date.now(),
     });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Auth helpers — used by actions that cannot call requireRole directly
+// ─────────────────────────────────────────────────────────────────────────────
+export const _getAuthUser = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      const authUser = await authComponent.getAuthUser(ctx);
+      if (!authUser) return null;
+      const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+      return { _id: authUser._id, email: email ?? "" };
+    } catch {
+      return null;
+    }
+  },
+});
+
+export const _verifyOrgAccess = internalQuery({
+  args: {
+    orgId: v.id("org_profiles"),
+    userId: v.string(),
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.orgId);
+    if (!org) return false;
+    if (org.betterAuthUserId === args.userId) return true;
+    if (!args.email) return false;
+    const member = await ctx.db
+      .query("team_members")
+      .withIndex("by_org_email", (q) =>
+        q.eq("orgId", args.orgId).eq("email", args.email)
+      )
+      .first();
+    return !!member && member.status === "active";
   },
 });
 
@@ -139,11 +187,22 @@ export const sendHumanReply = action({
     resumeAgent: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    // ── 0. Auth check ────────────────────────────────────────────────────────
+    const authUser = await ctx.runQuery(internal.tickets._getAuthUser, {});
+    if (!authUser) throw new Error("Non authentifié");
+
     // ── 1. Load ticket + conversation + org + waConfig ──────────────────────
     const ticket = await ctx.runQuery(internal.tickets.getTicketForAction, {
       ticketId: args.ticketId,
     });
     if (!ticket) throw new Error("Ticket not found");
+
+    const hasAccess = await ctx.runQuery(internal.tickets._verifyOrgAccess, {
+      orgId: ticket.orgId,
+      userId: authUser._id,
+      email: authUser.email,
+    });
+    if (!hasAccess) throw new Error("Accès refusé");
 
     const microserviceUrl = process.env.WABA_MICROSERVICE_URL;
     const internalSecret = process.env.WABA_INTERNAL_SECRET;

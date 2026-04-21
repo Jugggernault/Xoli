@@ -9,7 +9,7 @@ import {
 import { internal, api } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireRole } from "./rbac";
+import { requireRole, requireOrgAccess } from "./rbac";
 
 const META_GRAPH_VERSION = "v22.0";
 
@@ -72,6 +72,7 @@ export const listTemplates = query({
     })
   ),
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     let rows;
     if (args.status) {
       rows = await ctx.db

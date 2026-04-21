@@ -2,6 +2,8 @@ import { query, internalQuery, action } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { authComponent } from "./auth";
+import { requireOrgAccess } from "./rbac";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getConversations
@@ -22,6 +24,7 @@ export const getConversations = query({
     ),
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     let rows;
     if (args.status) {
       rows = await ctx.db
@@ -77,6 +80,9 @@ export const getMessages = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    const conv = await ctx.db.get(args.conversationId);
+    if (!conv) return [];
+    await requireOrgAccess(ctx, conv.orgId);
     return ctx.db
       .query("messages")
       .withIndex("by_conversation", (q) =>
@@ -97,6 +103,7 @@ export const getContacts = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     return ctx.db
       .query("contacts")
       .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
@@ -116,6 +123,7 @@ export const getConversationsPaginated = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
     const result = await ctx.db
       .query("conversations")
       .withIndex("by_org_last_message", (q) => q.eq("orgId", args.orgId))
@@ -169,6 +177,12 @@ export const sendHumanMessage = action({
     text: v.string(),
   },
   handler: async (ctx, args) => {
+    // ── Auth check: verify caller is authenticated ──────────────────────
+    const authUser = await ctx.runQuery(internal.conversations._getAuthUser, {});
+    if (!authUser) {
+      throw new Error("Non authentifié");
+    }
+
     const data = await ctx.runQuery(
       internal.conversations.getConversationForSend,
       { conversationId: args.conversationId }
@@ -177,6 +191,15 @@ export const sendHumanMessage = action({
       throw new Error("Conversation, contact ou configuration WhatsApp introuvable");
     }
     const { conv, contact, waConfig } = data;
+
+    // ── Verify caller has access to this org ────────────────────────────
+    const hasAccess = await ctx.runQuery(
+      internal.conversations._verifyOrgAccess,
+      { orgId: conv.orgId, userId: authUser._id, email: authUser.email }
+    );
+    if (!hasAccess) {
+      throw new Error("Accès refusé");
+    }
 
     const microserviceUrl = process.env.WABA_MICROSERVICE_URL;
     if (!microserviceUrl) throw new Error("WABA_MICROSERVICE_URL not set");
@@ -218,5 +241,46 @@ export const sendHumanMessage = action({
       type: "text",
       text: args.text,
     });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// _getAuthUser (internal) — returns minimal auth info for action callers
+// ─────────────────────────────────────────────────────────────────────────────
+export const _getAuthUser = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    try {
+      const authUser = await authComponent.getAuthUser(ctx);
+      if (!authUser) return null;
+      const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+      return { _id: authUser._id, email: email ?? "" };
+    } catch {
+      return null;
+    }
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// _verifyOrgAccess (internal) — checks if a user is owner or active member
+// ─────────────────────────────────────────────────────────────────────────────
+export const _verifyOrgAccess = internalQuery({
+  args: {
+    orgId: v.id("org_profiles"),
+    userId: v.string(),
+    email: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.orgId);
+    if (!org) return false;
+    if (org.betterAuthUserId === args.userId) return true;
+    if (!args.email) return false;
+    const member = await ctx.db
+      .query("team_members")
+      .withIndex("by_org_email", (q) =>
+        q.eq("orgId", args.orgId).eq("email", args.email)
+      )
+      .first();
+    return !!member && member.status === "active";
   },
 });
