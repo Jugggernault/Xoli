@@ -144,7 +144,7 @@ export async function POST(req: NextRequest) {
 
   const resend = new Resend(process.env.RESEND_API_KEY);
   const from = process.env.RESEND_FROM_EMAIL ?? "Xoli <noreply@xoli.co>";
-  const inbox = process.env.CONTACT_EMAIL ?? "support@xoli.co";
+  const inbox = process.env.CONTACT_EMAIL ?? "contact@xoli.chat";
 
   const notifHtml = buildContactEmailHtml({ firstName, lastName, email, budget, message, source });
   const autoReplyHtml = buildAutoReplyHtml(firstName);
