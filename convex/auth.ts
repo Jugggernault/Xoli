@@ -16,7 +16,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth);
 export const createAuth = (ctx: GenericCtx<DataModel>) => {
     return betterAuth({
         baseURL: siteUrl,
-        trustedOrigins: [siteUrl, "https://admin.xoli.chat"],
+        trustedOrigins: [siteUrl, "https://admin.xoli.chat", "https://www.xoli.chat", "https://xoli.chat"],
         database: authComponent.adapter(ctx),
         emailAndPassword: {
             enabled: true,

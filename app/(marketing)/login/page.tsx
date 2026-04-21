@@ -54,8 +54,11 @@ function LoginForm() {
                     ? `Bienvenue ! Vous rejoignez l'équipe ${invitedOrg}.`
                     : "Vous êtes maintenant connecté"
             })
-            // autoAcceptPendingInvitations runs automatically on dashboard load
-            router.push("/auth/callback")
+            // Navigate directly to dashboard — the useEffect above also handles this
+            // as a fallback once useSession() reflects the new session.
+            // Avoid /auth/callback for email login: its 5s timeout can race with
+            // the crossDomainClient's async localStorage session write.
+            router.replace("/dashboard")
         } catch (err: any) {
             toast.error("Erreur de connexion", {
                 description: err.message || "Une erreur inattendue est survenue"
