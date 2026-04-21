@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -29,10 +29,19 @@ function GoogleIcon() {
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isPending && session) {
+      router.replace("/admin");
+    }
+  }, [session, isPending, router]);
+
+  if (isPending || session) return null;
 
   const handleLogin = async () => {
     setLoading(true);
@@ -59,7 +68,7 @@ export default function AdminLoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/admin`,
+        callbackURL: "/admin/auth/callback",
       });
       if (result?.error) {
         toast.error("Erreur Google", {
