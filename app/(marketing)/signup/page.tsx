@@ -86,7 +86,7 @@ function SignupForm() {
             toast.success("Compte créé avec succès", {
                 description: isInvited ? `Bienvenue dans l'équipe ${invitedOrg} !` : "Bienvenue sur Xoli !"
             })
-            router.push("/dashboard")
+            router.push("/auth/callback")
         } catch (err: any) {
             toast.error("Erreur lors de l'inscription", {
                 description: err.message || "Une erreur inattendue est survenue"
@@ -100,7 +100,7 @@ function SignupForm() {
         try {
             const { error } = await authClient.signIn.social({
                 provider: "google",
-                callbackURL: "/dashboard"
+                callbackURL: "/auth/callback"
             })
             if (error) {
                 toast.error("Erreur de connexion Google", {

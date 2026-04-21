@@ -20,7 +20,13 @@ export default function AppLayout({
         }
     }, [session, isPending, router])
 
-    if (isPending) return null
+    if (isPending) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-muted/30">
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
+        )
+    }
     if (!session) return null
 
     return (

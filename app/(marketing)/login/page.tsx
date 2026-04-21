@@ -55,7 +55,7 @@ function LoginForm() {
                     : "Vous êtes maintenant connecté"
             })
             // autoAcceptPendingInvitations runs automatically on dashboard load
-            router.push("/dashboard")
+            router.push("/auth/callback")
         } catch (err: any) {
             toast.error("Erreur de connexion", {
                 description: err.message || "Une erreur inattendue est survenue"
