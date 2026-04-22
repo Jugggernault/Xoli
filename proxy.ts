@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getSessionCookie } from "better-auth/cookies";
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
@@ -27,13 +26,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Protect dashboard routes with session check
-  if (pathname.startsWith("/dashboard")) {
-    const sessionToken = getSessionCookie(request);
-    if (!sessionToken) {
-      return NextResponse.redirect(new URL("/login", request.url));
-    }
-  }
+  // NOTE: /dashboard auth protection is handled client-side in app/(app)/layout.tsx.
+  // We cannot use getSessionCookie() here because crossDomainClient stores the
+  // session in localStorage (not cookies) — the crossDomain plugin strips all
+  // Set-Cookie headers on the response.
 
   return NextResponse.next();
 }

@@ -4,7 +4,7 @@ import { SidebarProvider } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app/AppSidebar"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 
 export default function AppLayout({
     children,
@@ -13,25 +13,16 @@ export default function AppLayout({
 }) {
     const { data: session, isPending } = authClient.useSession()
     const router = useRouter()
-    // Track how many consecutive renders we've seen isPending=false with no session.
-    // crossDomainClient reads localStorage async on mount, so the very first
-    // settled render can still be a transient null before the token is loaded.
-    const nullSettledCount = useRef(0)
 
     useEffect(() => {
-        if (isPending) {
-            nullSettledCount.current = 0
-            return
-        }
+        if (isPending) return
         if (!session) {
-            nullSettledCount.current += 1
-            // Only redirect after two consecutive settled-null renders to allow
-            // the crossDomainClient one tick to hydrate from localStorage.
-            if (nullSettledCount.current >= 2) {
+            // Give the crossDomainClient one extra tick to hydrate from
+            // localStorage in case we just mounted on this route.
+            const timer = setTimeout(() => {
                 router.replace("/login")
-            }
-        } else {
-            nullSettledCount.current = 0
+            }, 300)
+            return () => clearTimeout(timer)
         }
     }, [session, isPending, router])
 
