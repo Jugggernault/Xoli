@@ -336,6 +336,8 @@ export default defineSchema({
     enabledAt: v.optional(v.number()),
     // Per-org WhatsApp Flow ID — set automatically when the org activates the flow
     wabaFlowId: v.optional(v.string()),
+    // Error message from the last WABA flow creation attempt (if it failed)
+    wabaFlowError: v.optional(v.string()),
     updatedAt: v.number(),
   })
     .index("by_org", ["orgId"])

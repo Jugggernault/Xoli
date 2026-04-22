@@ -171,6 +171,8 @@ export const setOrgFlowEnabled = mutation({
       await ctx.db.patch(existing._id, {
         enabled: args.enabled,
         enabledAt: args.enabled ? now : undefined,
+        // Clear any previous error when re-activating
+        wabaFlowError: args.enabled ? undefined : existing.wabaFlowError,
         updatedAt: now,
       });
       configId = existing._id;
@@ -242,6 +244,7 @@ export const listPublishedCatalogFlows = query({
           enabledForOrg: config?.enabled ?? false,
           // Per-org WABA flow ID (set automatically after activation)
           wabaFlowId: config?.wabaFlowId,
+          wabaFlowError: config?.wabaFlowError,
           triggerCount: submissions.length,
           completionCount: submissions.filter((s) => !!s.processedAt).length,
         };
@@ -279,6 +282,21 @@ export const _setOrgFlowWabaId = internalMutation({
   handler: async (ctx, args) => {
     await ctx.db.patch(args.orgFlowConfigId, {
       wabaFlowId: args.wabaFlowId,
+      wabaFlowError: undefined,
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const _setOrgFlowError = internalMutation({
+  args: {
+    orgFlowConfigId: v.id("org_flow_configs"),
+    error: v.string(),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.patch(args.orgFlowConfigId, {
+      wabaFlowError: args.error,
       updatedAt: Date.now(),
     });
     return null;
@@ -327,8 +345,19 @@ export const _ensureOrgWabaFlow = internalAction({
       });
 
       if (!res.ok) {
-        const err = await res.text().catch(() => "");
-        console.error("[flows] /flow/ensure failed:", res.status, err);
+        const errText = await res.text().catch(() => "");
+        let message = `Erreur ${res.status}`;
+        try {
+          const errJson = JSON.parse(errText);
+          message = errJson?.detail ?? errJson?.message ?? message;
+        } catch {
+          if (errText) message = errText.slice(0, 200);
+        }
+        console.error("[flows] /flow/ensure failed:", res.status, errText);
+        await ctx.runMutation(internal.flows._setOrgFlowError, {
+          orgFlowConfigId: args.orgFlowConfigId,
+          error: message,
+        });
         return;
       }
 
@@ -341,6 +370,10 @@ export const _ensureOrgWabaFlow = internalAction({
       console.log("[flows] WABA flow ready for org", args.orgId, "→", data.flow_id);
     } catch (err) {
       console.error("[flows] Unexpected error in _ensureOrgWabaFlow:", err);
+      await ctx.runMutation(internal.flows._setOrgFlowError, {
+        orgFlowConfigId: args.orgFlowConfigId,
+        error: err instanceof Error ? err.message : "Erreur inattendue",
+      });
     }
   },
 });

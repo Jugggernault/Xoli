@@ -6,13 +6,13 @@ import { TopNav } from "@/components/app/TopNav"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ChevronRight, Smartphone, Share2, Power, Loader2 } from "lucide-react"
+import { ChevronRight, Smartphone, Power, Loader2, AlertTriangle } from "lucide-react"
 import { WorkflowIcon } from "@/components/ui/workflow"
-import { MessageSquareIcon } from "@/components/ui/message-square"
 import { api } from "@/convex/_generated/api"
 import { toast } from "sonner"
 import type { Id } from "@/convex/_generated/dataModel"
 import { Skeleton } from "@/components/ui/skeleton"
+import { FlowJsonPreview } from "@/components/app/FlowJsonPreview"
 
 export default function FlowsPage() {
     const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null)
@@ -43,7 +43,7 @@ export default function FlowsPage() {
     }
 
     const flowRows = flows ?? []
-    const selectedPreview = selectedFlow?.categories[0] === "Booking" ? "/whatsapp_flow2.png" : "/whatsapp_flow1.png"
+
 
     return (
         <div className="flex-1 flex flex-col h-screen overflow-hidden">
@@ -128,6 +128,11 @@ export default function FlowsPage() {
                                                     <span className="inline-flex items-center gap-1 text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
                                                         ✓ WABA prêt
                                                     </span>
+                                                ) : flow.wabaFlowError ? (
+                                                    <span className="inline-flex items-start gap-1 text-red-700 bg-red-50 border border-red-200 px-2 py-1 rounded-lg">
+                                                        <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+                                                        <span className="line-clamp-2">{flow.wabaFlowError}</span>
+                                                    </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                                                         <Loader2 className="w-3 h-3 animate-spin" />
@@ -172,23 +177,12 @@ export default function FlowsPage() {
                             <p className="text-xs text-muted-foreground">Visualisez le flux : <span className="font-mono text-primary">{selectedFlow?.name ?? "Aucun"}</span></p>
                         </div>
                     </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="text-xs gap-2 border-border">
-                            <Share2 className="w-3.5 h-3.5" /> Partager
-                        </Button>
-                        <Button variant="secondary" size="sm" className="text-xs gap-2">
-                            <MessageSquareIcon size={14} /> Logs
-                        </Button>
-                    </div>
+
                 </div>
 
-                <div className="flex-1 overflow-hidden flex justify-center bg-white">
+                <div className="flex-1 overflow-hidden flex justify-center bg-[#f0f2f5]">
                     {selectedFlow ? (
-                        <img
-                            src={selectedPreview}
-                            alt="WhatsApp Flow Preview"
-                            className="w-full h-full object-contain"
-                        />
+                        <FlowJsonPreview flowJson={selectedFlow.flowJson} />
                     ) : (
                         <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
                             Aucun flux disponible.
