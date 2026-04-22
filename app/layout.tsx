@@ -24,6 +24,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr" className={`${outfit.className} ${gluten.variable}`}>
+      <head>
+        <script defer src="https://umami-bice-psi.vercel.app/script.js" data-website-id="6c4b1d06-0d34-4d00-890e-c6a8d6e2f7a5"></script>
+      </head>
       <body className="antialiased min-h-screen bg-background">
         <ConvexClientProvider>
           <TooltipProvider>
