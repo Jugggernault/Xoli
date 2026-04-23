@@ -506,7 +506,7 @@ export const processFlowCompletion = internalMutation({
     }
 
     // ── 7. Insert flow_submission ─────────────────────────────────────────
-    await ctx.db.insert("flow_submissions", {
+    const flowSubmissionId = await ctx.db.insert("flow_submissions", {
       orgId,
       flowId,
       conversationId: conversation._id,
@@ -517,6 +517,43 @@ export const processFlowCompletion = internalMutation({
       createdAt: now,
     });
     console.info(`[webhook:flow] Saved flow_submission, flowId=${flowId ?? "unknown"}`);
+
+    // ── 7b. Auto-create ticket from flow submission ───────────────────────
+    {
+      // Resolve flow name for a meaningful ticket subject
+      let flowName = "Formulaire";
+      if (flowId) {
+        const flowRecord = await ctx.db.get(flowId);
+        if (flowRecord) flowName = flowRecord.name;
+      }
+
+      // Build human-readable notes from submitted field values
+      let ticketNotes: string | undefined;
+      try {
+        const parsed = JSON.parse(args.responseJson) as Record<string, unknown>;
+        const { flow_token: _ft, version: _v, ...data } = parsed;
+        const lines = Object.entries(data)
+          .filter(([, val]) => val != null && val !== "")
+          .map(([k, val]) => `${k}: ${String(val)}`);
+        if (lines.length > 0) ticketNotes = lines.join("\n");
+      } catch {}
+
+      await ctx.db.insert("tickets", {
+        orgId,
+        conversationId: conversation._id,
+        contactId: contact._id,
+        flowSubmissionId,
+        subject: `${flowName} — soumission`,
+        status: "open",
+        priority: "normal",
+        source: "flow_completion",
+        tags: [],
+        notes: ticketNotes,
+        createdAt: now,
+        updatedAt: now,
+      });
+      console.info(`[webhook:flow] Created ticket for flow submission, flow="${flowName}"`);
+    }
 
     // ── 8. Schedule agent to acknowledge the form submission ──────────────
     const agentConfig = await ctx.db

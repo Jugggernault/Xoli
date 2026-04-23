@@ -579,7 +579,23 @@ export const runAgentTurn = internalAction({
     }
 
     // ── 3. Build message history ─────────────────────────────────────────────
-    const history = rowsToMessages(recentRows);
+    const rawHistory = rowsToMessages(recentRows);
+
+    // Gemini requires the history to start on a user turn (or be empty).
+    // The WINDOW=15 slice can land in the middle of a tool-call/tool-result pair,
+    // leaving an orphaned assistant(tool-call) or tool-result at position 0.
+    // Strip everything before the first user message to guarantee a valid sequence.
+    const firstUserIdx = rawHistory.findIndex((m) => m.role === "user");
+    const history = firstUserIdx > 0
+      ? rawHistory.slice(firstUserIdx)
+      : rawHistory;
+    if (firstUserIdx > 0) {
+      console.warn(
+        `[agent] Trimmed ${firstUserIdx} leading non-user message(s) from history ` +
+        `to avoid Gemini turn-order error (window sliced mid-sequence).`
+      );
+    }
+
     // Append the new inbound user message
     const allMessages: ModelMessage[] = [
       ...history,
