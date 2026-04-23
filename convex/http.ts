@@ -243,8 +243,16 @@ async function handleInboundMessage(
           const parsed = JSON.parse(nfm.response_json) as Record<string, unknown>;
           if (typeof parsed.flow_token === "string") flowToken = parsed.flow_token;
         } catch {}
+        // Only pass fields declared in processFlowCompletion args.
+        // Do NOT spread `base` — it contains `messageType` and `isForwarded`
+        // which are unknown to that mutation and cause a Convex validator error.
         return ctx.runMutation(internal.webhook.processFlowCompletion, {
-          ...base,
+          phoneId: base.phoneId,
+          fromWaId: base.fromWaId,
+          contactName: base.contactName,
+          waMessageId: base.waMessageId,
+          waTimestamp: base.waTimestamp,
+          replyToWaMessageId: base.replyToWaMessageId,
           responseJson: nfm.response_json,
           flowToken,
         });
