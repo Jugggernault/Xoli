@@ -287,6 +287,38 @@ export const updateAgentMemory = internalMutation({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// saveAgentTrace — persist a selective observability record for runAgentTurn
+// Only called when a trigger condition is met (error, slow, max-steps, etc.)
+// ─────────────────────────────────────────────────────────────────────────────
+export const saveAgentTrace = internalMutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    conversationId: v.id("conversations"),
+    contactId: v.id("contacts"),
+    model: v.string(),
+    personaKey: v.string(),
+    triggerReason: v.string(),
+    status: v.union(v.literal("success"), v.literal("error")),
+    inputTokens: v.optional(v.number()),
+    outputTokens: v.optional(v.number()),
+    totalTokens: v.optional(v.number()),
+    durationMs: v.number(),
+    stepCount: v.optional(v.number()),
+    finishReason: v.optional(v.string()),
+    lastUserMessage: v.string(),
+    outputText: v.optional(v.string()),
+    stepsJson: v.optional(v.string()),
+    errorMessage: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await ctx.db.insert("agent_traces", {
+      ...args,
+      createdAt: Date.now(),
+    });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -385,6 +417,8 @@ export const runAgentTurn = internalAction({
     orgId: v.id("org_profiles"),
     /** Text content of the new user message (from the inbound webhook). */
     userText: v.string(),
+    /** WhatsApp message ID of the inbound message — used for typing indicator. */
+    waMessageId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     console.info(`[agent] runAgentTurn started: conversation=${args.conversationId}, org=${args.orgId}`);
@@ -440,6 +474,19 @@ export const runAgentTurn = internalAction({
     const persona = getPersona(effectivePersonaKey);
     console.info(`[agent] All guard checks passed. org=${args.orgId}, persona=${persona.key}, maxTurns=${maxTurns}, model=gemini-3.1-flash-lite-preview, historyRows=${recentRows.length}, flows=${enabledFlows.length}, usingDefaults=${!agentConfig}`);
 
+    // ── 2b. Typing indicator (fire-and-forget — auto-expires after 25 s or on reply) ──
+    if (args.waMessageId) {
+      fetch(`${microserviceUrl}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Internal-Secret": internalSecret },
+        body: JSON.stringify({
+          phone_id: waConfig.phoneId,
+          access_token: waConfig.accessToken,
+          message: { type: "indicate_typing", message_id: args.waMessageId },
+        }),
+      }).catch((e) => console.warn("[agent] Failed to send typing indicator:", e));
+    }
+
     // ── 3. Build message history ─────────────────────────────────────────────
     const history = rowsToMessages(recentRows);
     // Append the new inbound user message
@@ -470,6 +517,7 @@ export const runAgentTurn = internalAction({
 
     // ── 5. Define tools ──────────────────────────────────────────────────────
     const customerTo = contact?.waId ?? "";
+    let agentEscalationTriggered = false;
 
     const sendToMicroservice = async (payload: object) => {
       console.info(`[agent:send] Sending to microservice: type=${(payload as any).type}, to=${(payload as any).to}`);
@@ -511,6 +559,7 @@ export const runAgentTurn = internalAction({
             reason,
             subject,
           });
+          agentEscalationTriggered = true;
           return { success: true, escalated: true };
         },
       }),
@@ -546,6 +595,8 @@ export const runAgentTurn = internalAction({
         : tools;
 
     // ── 7. Run the agent loop ────────────────────────────────────────────────
+    const agentStartTime = Date.now();
+    let agentParseFailed = false;
     console.info(`[agent] Calling Gemini with ${allMessages.length} message(s)...`);
     let result;
     try {
@@ -555,10 +606,27 @@ export const runAgentTurn = internalAction({
         messages: allMessages,
         tools: allTools,
         stopWhen: stepCountIs(5),
+        maxOutputTokens: 1024,
       });
       console.info(`[agent] Gemini responded: ${result.response.messages.length} response message(s), finishReason=${result.finishReason}`);
     } catch (e) {
       console.error("[agent] Gemini generateText failed:", e);
+      try {
+        await ctx.runMutation(internal.agent.saveAgentTrace, {
+          orgId: args.orgId,
+          conversationId: args.conversationId,
+          contactId: conversation.contactId,
+          model: "gemini-3.1-flash-lite-preview",
+          personaKey: effectivePersonaKey,
+          triggerReason: "error",
+          status: "error",
+          durationMs: Date.now() - agentStartTime,
+          lastUserMessage: args.userText.slice(0, 500),
+          errorMessage: e instanceof Error ? e.message : String(e),
+        });
+      } catch (traceErr) {
+        console.warn("[agent] Failed to save error trace:", traceErr);
+      }
       return;
     }
 
@@ -575,6 +643,7 @@ export const runAgentTurn = internalAction({
     }
     if (!messages || messages.length === 0) {
       console.error(`[agent] Structured output empty — no reply sent.`);
+      agentParseFailed = true;
     } else {
       // Safety cap: never send more than 2 messages
       const toSend = messages.slice(0, 2);
@@ -654,6 +723,56 @@ export const runAgentTurn = internalAction({
               type: "text", text: flowBody,
             });
           } else { console.error(`[agent] flow send failed: ${sr.error}`); }
+        }
+      }
+    }
+
+    // ── 7c. Save trace if triggered ─────────────────────────────────────────
+    {
+      const agentDurationMs = Date.now() - agentStartTime;
+      const agentTriggerReasons: string[] = [];
+      if (agentDurationMs > 15000) agentTriggerReasons.push("slow");
+      if (result.finishReason === "tool-calls") agentTriggerReasons.push("max-steps");
+      if (agentEscalationTriggered) agentTriggerReasons.push("escalation");
+      if (agentParseFailed) agentTriggerReasons.push("parse-failure");
+
+      if (agentTriggerReasons.length > 0) {
+        try {
+          const agentStepsJson = JSON.stringify(
+            (result.steps ?? []).map((step: any, i: number) => ({
+              index: i,
+              finishReason: step.finishReason,
+              usage: step.usage,
+              toolCalls: (step.toolCalls ?? []).map((tc: any) => ({
+                name: tc.toolName ?? tc.name,
+                args: tc.args ?? tc.input,
+              })),
+              toolResults: (step.toolResults ?? []).map((tr: any) => ({
+                name: tr.toolName ?? tr.name,
+                result: JSON.stringify(tr.result ?? tr.output).slice(0, 300),
+              })),
+            }))
+          );
+          await ctx.runMutation(internal.agent.saveAgentTrace, {
+            orgId: args.orgId,
+            conversationId: args.conversationId,
+            contactId: conversation.contactId,
+            model: "gemini-3.1-flash-lite-preview",
+            personaKey: effectivePersonaKey,
+            triggerReason: agentTriggerReasons.join(","),
+            status: "success",
+            inputTokens: result.usage?.inputTokens,
+            outputTokens: result.usage?.outputTokens,
+            totalTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+            durationMs: agentDurationMs,
+            stepCount: result.steps?.length,
+            finishReason: result.finishReason,
+            lastUserMessage: args.userText.slice(0, 500),
+            outputText: result.text.slice(0, 2000),
+            stepsJson: agentStepsJson,
+          });
+        } catch (traceErr) {
+          console.warn("[agent] Failed to save agent trace:", traceErr);
         }
       }
     }

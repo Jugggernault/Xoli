@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   LogOut,
   ChevronRight,
+  Activity,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -40,6 +41,7 @@ const navItems = [
   { title: "Entreprises", href: "/admin/enterprises", icon: Building2 },
   { title: "Flows Catalog", href: "/admin/flows", icon: Zap },
   { title: "Paramètres Agent", href: "/admin/agent-settings", icon: Settings },
+  { title: "Monitoring IA", href: "/admin/monitoring", icon: Activity },
   { title: "Administrateurs", href: "/admin/admins", icon: ShieldCheck },
 ];
 

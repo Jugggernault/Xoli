@@ -546,3 +546,113 @@ export const removePlatformAdmin = mutation({
     await ctx.db.delete(args.adminId);
   },
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Agent Monitoring
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const listAgentTraces = query({
+  args: {
+    orgId: v.optional(v.id("org_profiles")),
+    status: v.optional(v.union(v.literal("success"), v.literal("error"))),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await requirePlatformAdmin(ctx);
+    const limit = args.limit ?? 50;
+
+    let rows;
+    if (args.orgId) {
+      rows = await ctx.db
+        .query("agent_traces")
+        .withIndex("by_org", (q) => q.eq("orgId", args.orgId!))
+        .order("desc")
+        .take(limit);
+    } else {
+      rows = await ctx.db
+        .query("agent_traces")
+        .order("desc")
+        .take(limit);
+    }
+
+    if (args.status) {
+      rows = rows.filter((r) => r.status === args.status);
+    }
+
+    // Attach org name for display
+    const orgIds = [...new Set(rows.map((r) => r.orgId))];
+    const orgMap: Record<string, string> = {};
+    await Promise.all(
+      orgIds.map(async (id) => {
+        const org = await ctx.db.get(id);
+        if (org) orgMap[id] = org.name;
+      })
+    );
+
+    return rows.map((r) => ({
+      ...r,
+      orgName: orgMap[r.orgId] ?? r.orgId,
+    }));
+  },
+});
+
+export const getAgentTrace = query({
+  args: { traceId: v.id("agent_traces") },
+  handler: async (ctx, args) => {
+    await requirePlatformAdmin(ctx);
+    const trace = await ctx.db.get(args.traceId);
+    if (!trace) return null;
+    const org = await ctx.db.get(trace.orgId);
+    return { ...trace, orgName: org?.name ?? trace.orgId };
+  },
+});
+
+export const getAgentTraceStats = query({
+  args: {
+    period: v.union(v.literal("24h"), v.literal("7d"), v.literal("30d")),
+  },
+  handler: async (ctx, args) => {
+    await requirePlatformAdmin(ctx);
+    const now = Date.now();
+    const ms = { "24h": 86_400_000, "7d": 604_800_000, "30d": 2_592_000_000 }[args.period];
+    const since = now - ms;
+
+    const traces = await ctx.db
+      .query("agent_traces")
+      .order("desc")
+      .filter((q) => q.gte(q.field("createdAt"), since))
+      .collect();
+
+    const total = traces.length;
+    const errors = traces.filter((t) => t.status === "error").length;
+    const slow = traces.filter((t) => t.triggerReason.includes("slow")).length;
+    const escalations = traces.filter((t) => t.triggerReason.includes("escalation")).length;
+    const parseFailures = traces.filter((t) => t.triggerReason.includes("parse-failure")).length;
+    const maxSteps = traces.filter((t) => t.triggerReason.includes("max-steps")).length;
+
+    const withTokens = traces.filter((t) => t.totalTokens != null);
+    const avgTokens =
+      withTokens.length > 0
+        ? Math.round(withTokens.reduce((s, t) => s + (t.totalTokens ?? 0), 0) / withTokens.length)
+        : 0;
+    const totalTokens = withTokens.reduce((s, t) => s + (t.totalTokens ?? 0), 0);
+
+    const avgLatency =
+      total > 0
+        ? Math.round(traces.reduce((s, t) => s + t.durationMs, 0) / total)
+        : 0;
+
+    return {
+      total,
+      errors,
+      slow,
+      escalations,
+      parseFailures,
+      maxSteps,
+      avgTokens,
+      totalTokens,
+      avgLatency,
+      errorRate: total > 0 ? Math.round((errors / total) * 100) : 0,
+    };
+  },
+});

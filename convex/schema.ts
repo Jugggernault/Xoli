@@ -620,8 +620,40 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index("by_user", ["betterAuthUserId"]),
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // platform_admins
+  // ─────────────────────────────────────────────────────────────────────────  // agent_traces
+  // Selective observability for runAgentTurn.
+  // A trace is only written when at least one trigger condition is met:
+  //   "error"         — generateText threw an exception
+  //   "slow"          — durationMs > 15 000 (15 s)
+  //   "max-steps"     — finishReason === "max-steps" (hit stepCountIs(5) cap)
+  //   "escalation"    — escalate_to_human tool was called
+  //   "parse-failure" — model output could not be parsed as a valid reply
+  // Multiple reasons are comma-joined in triggerReason (e.g. "slow,escalation").
+  // ─────────────────────────────────────────────────────────────────────────────
+  agent_traces: defineTable({
+    orgId: v.id("org_profiles"),
+    conversationId: v.id("conversations"),
+    contactId: v.id("contacts"),
+    model: v.string(),
+    personaKey: v.string(),
+    triggerReason: v.string(), // comma-joined list of trigger codes
+    status: v.union(v.literal("success"), v.literal("error")),
+    inputTokens: v.optional(v.number()),
+    outputTokens: v.optional(v.number()),
+    totalTokens: v.optional(v.number()),
+    durationMs: v.number(),
+    stepCount: v.optional(v.number()),
+    finishReason: v.optional(v.string()),
+    lastUserMessage: v.string(), // truncated at 500 chars
+    outputText: v.optional(v.string()), // truncated at 2 000 chars
+    stepsJson: v.optional(v.string()), // JSON array of step summaries
+    errorMessage: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_org", ["orgId"])
+    .index("by_status", ["status", "createdAt"]),
+
+  // ─────────────────────────────────────────────────────────────────────────────  // platform_admins
   // Xoli super-admin accounts. Completely separate from tenant RBAC.
   // Seeded manually via the Convex dashboard; new admins added via the
   // admin UI (addPlatformAdmin mutation, requires existing admin).

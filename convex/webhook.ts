@@ -240,6 +240,7 @@ export const processInboundMessage = internalMutation({
         conversationId: conversation._id,
         orgId,
         userText,
+        waMessageId: args.waMessageId,
       });
       console.info(`[webhook:inbound] Scheduled agent turn for conversation=${conversation._id}`);
     }
