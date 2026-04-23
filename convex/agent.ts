@@ -25,6 +25,7 @@ const DEFAULT_PLATFORM_SETTINGS = {
 };
 
 const WINDOW = 15;
+const MAX_AGENT_SUMMARY_LENGTH = 1000;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getAgentContext — load everything the agent needs in one query
@@ -83,16 +84,30 @@ export const getAgentContext = internalQuery({
     for (const fc of flowConfigs) {
       const flow = await ctx.db.get(fc.flowId);
       if (flow && flow.isPublished && flow.agentEnabled) {
+        const wabaFlowId = fc.wabaFlowId ?? flow.wabaFlowId;
+        if (!wabaFlowId) {
+          // Drop flows with no wabaFlowId — they cannot be sent. Log so operators can diagnose.
+          console.warn(
+            `[agent:flows] Flow "${flow.name}" (${fc.flowId}) is enabled + published + agentEnabled=true ` +
+            `but has no wabaFlowId. It will NOT be shown to the agent. ` +
+            `Go to Admin > Flows and activate it (submit to Meta) to assign a wabaFlowId.`
+          );
+          continue;
+        }
         enabledFlows.push({
           id: fc.flowId,
           name: flow.name,
           description: flow.description,
           whenToUse: flow.whenToUse,
-          // Use the per-org WABA flow ID (set automatically on activation)
-          wabaFlowId: fc.wabaFlowId ?? flow.wabaFlowId,
+          wabaFlowId,
         });
       }
     }
+    console.info(
+      `[agent:flows] enabledFlows for org=${args.orgId}: [${
+        enabledFlows.map((f) => `${f.name}(wabaId=${f.wabaFlowId})`).join(", ") || "none"
+      }]`
+    );
 
     return {
       org,
@@ -171,6 +186,37 @@ export const pruneOldMessages = internalMutation({
     for (const row of old) {
       await ctx.db.delete(row._id);
     }
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// insertTicket — shared helper: insert a ticket row (used by markEscalated + createTicket)
+// ─────────────────────────────────────────────────────────────────────────────
+export const insertTicket = internalMutation({
+  args: {
+    orgId: v.id("org_profiles"),
+    conversationId: v.id("conversations"),
+    contactId: v.id("contacts"),
+    subject: v.string(),
+    notes: v.optional(v.string()),
+    priority: v.union(v.literal("low"), v.literal("normal"), v.literal("high"), v.literal("urgent")),
+    source: v.union(v.literal("agent_escalation"), v.literal("agent_request"), v.literal("flow_completion"), v.literal("manual")),
+  },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    await ctx.db.insert("tickets", {
+      orgId: args.orgId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      subject: args.subject,
+      status: "open",
+      priority: args.priority,
+      source: args.source,
+      tags: [],
+      notes: args.notes,
+      createdAt: now,
+      updatedAt: now,
+    });
   },
 });
 
@@ -269,6 +315,51 @@ export const recordOutboundMessage = internalMutation({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// summarizeAndPersistMemory — deferred action: asks Gemini to produce an updated
+// customer fact summary and persists it. Scheduled fire-and-forget AFTER the
+// agent reply is already sent to the customer, so it never delays responses.
+// ─────────────────────────────────────────────────────────────────────────────
+export const summarizeAndPersistMemory = internalAction({
+  args: {
+    conversationId: v.id("conversations"),
+    orgId: v.id("org_profiles"),
+    lastUserText: v.string(),
+    previousSummary: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    if (!apiKey) return;
+    const google = createGoogleGenerativeAI({ apiKey });
+    const model = google("gemini-2.0-flash-lite");
+    const existing = args.previousSummary ?? "";
+    const prompt = [
+      existing
+        ? `Current customer fact summary:\n${existing}\n\n`
+        : "",
+      `New message from customer: "${args.lastUserText.slice(0, 500)}"\n\n`,
+      `Update the bullet-point fact summary to reflect any new important facts (name, preferences, past issues, product interests). `,
+      `Remove outdated or irrelevant bullets. Keep total under ${MAX_AGENT_SUMMARY_LENGTH} characters. `,
+      `If nothing new is worth recording, return the string UNCHANGED exactly. `,
+      `Return ONLY the updated summary text, no preamble.`,
+    ].join("");
+    let updated: string;
+    try {
+      const r = await generateText({ model, prompt, maxOutputTokens: 256 });
+      updated = r.text.trim();
+    } catch (e) {
+      console.warn("[agent:memory] summarizeAndPersistMemory failed:", e);
+      return;
+    }
+    if (updated === "UNCHANGED" || updated === existing) return;
+    await ctx.runMutation(internal.agent.updateAgentMemory, {
+      conversationId: args.conversationId,
+      facts: updated,
+    });
+    console.info(`[agent:memory] Persisted updated memory for conversation=${args.conversationId}`);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // updateAgentMemory — persist long-term facts to conversation.agentSummary
 // ─────────────────────────────────────────────────────────────────────────────
 export const updateAgentMemory = internalMutation({
@@ -279,7 +370,7 @@ export const updateAgentMemory = internalMutation({
   handler: async (ctx, args) => {
     const now = Date.now();
     await ctx.db.patch(args.conversationId, {
-      agentSummary: args.facts,
+      agentSummary: args.facts.slice(0, MAX_AGENT_SUMMARY_LENGTH),
       agentSummaryUpdatedAt: now,
       updatedAt: now,
     });
@@ -518,6 +609,7 @@ export const runAgentTurn = internalAction({
     // ── 5. Define tools ──────────────────────────────────────────────────────
     const customerTo = contact?.waId ?? "";
     let agentEscalationTriggered = false;
+    let agentTicketCreated = false;
 
     const sendToMicroservice = async (payload: object) => {
       console.info(`[agent:send] Sending to microservice: type=${(payload as any).type}, to=${(payload as any).to}`);
@@ -564,18 +656,27 @@ export const runAgentTurn = internalAction({
         },
       }),
 
-      update_memory: tool({
+      create_ticket: tool({
         description:
-          "Persist important facts about the customer to long-term memory. Call this when you learn something meaningful (name, language preference, past issues, product interests).",
+          "Create a support ticket that a human agent will review later. Use this when the customer reports a problem, requests a callback, asks for a refund, or describes an issue that needs follow-up — while you CONTINUE to assist the customer. This does NOT pause the conversation or hand off to a human. IMPORTANT: Only tell the customer a ticket has been created AFTER calling this tool in the same turn.",
         inputSchema: z.object({
-          facts: z.string().describe("Concise summary of key customer facts to remember"),
+          subject: z.string().describe("Short descriptive ticket subject (max 120 chars)"),
+          summary: z.string().optional().describe("Brief description of the issue or request"),
+          priority: z.enum(["low", "normal", "high", "urgent"]).default("normal").describe("Ticket priority"),
         }),
-        execute: async ({ facts }) => {
-          await ctx.runMutation(internal.agent.updateAgentMemory, {
+        execute: async ({ subject, summary, priority }) => {
+          await ctx.runMutation(internal.agent.insertTicket, {
+            orgId: args.orgId,
             conversationId: args.conversationId,
-            facts,
+            contactId: conversation.contactId,
+            subject: subject.slice(0, 120),
+            notes: summary,
+            priority,
+            source: "agent_request",
           });
-          return { success: true };
+          agentTicketCreated = true;
+          console.info(`[agent:ticket] Ticket created: subject="${subject}", priority=${priority}`);
+          return { success: true, ticketCreated: true };
         },
       }),
     };
@@ -628,6 +729,17 @@ export const runAgentTurn = internalAction({
         console.warn("[agent] Failed to save error trace:", traceErr);
       }
       return;
+    }
+
+    // ── 7a. Log tool call summary for observability ───────────────────────────
+    {
+      const allToolCalls = (result.steps ?? []).flatMap((s: any) =>
+        (s.toolCalls ?? []).map((tc: any) => tc.toolName ?? tc.name)
+      );
+      if (allToolCalls.length > 0) {
+        console.info(`[agent] Tool calls this turn: ${allToolCalls.join(", ")}`);
+      }
+      console.info(`[agent] finishReason=${result.finishReason}, steps=${result.steps?.length ?? 0}, escalated=${agentEscalationTriggered}, ticketCreated=${agentTicketCreated}`);
     }
 
     // ── 7b. Parse text output as JSON array and send messages (max 2) ────────
@@ -705,8 +817,21 @@ export const runAgentTurn = internalAction({
 
         } else if (msg.type === "flow") {
           const flow = enabledFlows.find((f: { id: string; wabaFlowId?: string; description?: string; name: string }) => f.id === msg.flowId);
-          if (!flow?.wabaFlowId) {
-            console.error(`[agent] Flow not found or missing wabaFlowId: ${msg.flowId}`);
+          if (!flow) {
+            console.error(`[agent] Flow ${msg.flowId} not found in enabledFlows. Available: ${enabledFlows.map((f: { id: string; name: string }) => f.id).join(", ")}`);
+            continue;
+          }
+          if (!flow.wabaFlowId) {
+            console.error(`[agent] Flow "${flow.name}" (${msg.flowId}) is enabled but has no wabaFlowId — it was not yet submitted to Meta. Cannot send flow button.`);
+            // Fall back to escalation so the customer isn't left hanging
+            await ctx.runMutation(internal.agent.markEscalated, {
+              conversationId: args.conversationId,
+              orgId: args.orgId,
+              contactId: conversation.contactId,
+              reason: `Flow "${flow.name}" is not yet submitted to Meta (missing wabaFlowId). A human agent will assist.`,
+              subject: `Flow not configured: ${flow.name}`,
+            });
+            agentEscalationTriggered = true;
             continue;
           }
           const flowBody = msg.body ?? flow.description ?? flow.name;
@@ -734,6 +859,7 @@ export const runAgentTurn = internalAction({
       if (agentDurationMs > 15000) agentTriggerReasons.push("slow");
       if (result.finishReason === "tool-calls") agentTriggerReasons.push("max-steps");
       if (agentEscalationTriggered) agentTriggerReasons.push("escalation");
+      if (agentTicketCreated) agentTriggerReasons.push("ticket-created");
       if (agentParseFailed) agentTriggerReasons.push("parse-failure");
 
       if (agentTriggerReasons.length > 0) {
@@ -859,6 +985,14 @@ export const runAgentTurn = internalAction({
       });
       console.info(`[agent] Pruned context messages below turnIndex=${keepFrom}`);
     }
+
+    // ── 10. Schedule deferred memory update (fire-and-forget, never delays reply) ──
+    await ctx.scheduler.runAfter(0, internal.agent.summarizeAndPersistMemory, {
+      conversationId: args.conversationId,
+      orgId: args.orgId,
+      lastUserText: args.userText,
+      previousSummary: conversation.agentSummary ?? undefined,
+    });
 
     console.info(`[agent] runAgentTurn completed successfully for conversation=${args.conversationId}`);
   },

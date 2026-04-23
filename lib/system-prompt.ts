@@ -59,18 +59,19 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
   // ── Flows ─────────────────────────────────────────────────────────────────
   if (enabledFlows.length > 0) {
     const fl = enabledFlows.map((f) => {
-      const parts = [`"${f.id}": ${f.name}`];
-      if (f.whenToUse) parts.push(`(${f.whenToUse})`);
-      return parts.join(" ");
-    }).join("; ");
-    p.push(`Flows: ${fl}`);
+      const trigger = f.whenToUse ?? f.description ?? "when relevant";
+      return `- ${f.id}: *${f.name}* — use when: ${trigger}`;
+    }).join("\n");
+    p.push(
+      `Available flows (send as a "flow" message item — NEVER describe a booking, appointment, survey, or form in plain text when a matching flow exists):\n${fl}`
+    );
   }
 
   // ── Tools ─────────────────────────────────────────────────────────────────
   const tools = [
     hasKnowledgeBase ? "file_search — search KB before answering. Never invent URLs or info not in the KB. Prioritize recent documents (date-prefixed)" : null,
-    "escalate_to_human — hand off when stuck or customer requests it",
-    "update_memory — persist important customer facts",
+    "escalate_to_human — hand off to a human agent. This PAUSES the bot and flips status to human. Also creates a ticket. Use when the customer explicitly asks for a human, or after reaching the max-turn limit.",
+    "create_ticket — create a support ticket for follow-up (refund, bug, callback, etc.) while you CONTINUE to assist. Does NOT pause the conversation.",
   ].filter(Boolean);
   p.push(`Tools: ${tools.join("; ")}.`);
 
@@ -80,7 +81,7 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
     "text{body,header?,footer?,buttons?[{title,url}]}",
     "location{latitude,longitude,name?,address?}",
     "contact{displayName,phone,email?,company?}",
-    enabledFlows.length > 0 ? "flow{flowId,body?,buttonTitle?}" : null,
+    enabledFlows.length > 0 ? "flow{flowId,body?,buttonTitle?} — when customer intent matches a flow, your ENTIRE reply MUST be a single flow message item" : null,
     "Send 1 message unless a second is needed (e.g. text + location). Never exceed 2.",
   ].filter(Boolean).join(" | "));
 
@@ -95,7 +96,10 @@ export function buildSystemPrompt(params: SystemPromptParams): string {
     "Be concise, warm, and professional.",
     "Never invent info — search KB or escalate.",
     `Escalate if unresolved after ${maxTurnsBeforeEscalation} exchanges.`,
-    "Call update_memory for important facts.",
+    enabledFlows.length > 0
+      ? "If the customer's intent matches a flow's 'use when' criteria, your reply MUST be a single flow message item — never describe the form or process in plain text instead."
+      : null,
+    "NEVER tell the customer a ticket has been created unless you called create_ticket or escalate_to_human in this exact turn.",
     agentConfig.customInstructions,
   ].filter(Boolean);
   p.push(`Rules: ${rules.join(" ")}`);

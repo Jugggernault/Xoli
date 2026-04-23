@@ -421,6 +421,7 @@ export default defineSchema({
     ),
     source: v.union(
       v.literal("agent_escalation"),
+      v.literal("agent_request"),
       v.literal("flow_completion"),
       v.literal("manual")
     ),
