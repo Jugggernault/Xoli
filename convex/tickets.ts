@@ -11,6 +11,116 @@ import { requireRole, requireOrgAccess } from "./rbac";
 import { authComponent } from "./auth";
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Ingest-side helpers — used wherever a ticket is created from an untrusted
+// payload (agent escalation, flow submission, agent_request, manual UI input).
+// Goal: a ticket must always land in the DB; never let one stray field throw.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ALLOWED_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
+const ALLOWED_SOURCES = [
+  "agent_escalation",
+  "agent_request",
+  "flow_completion",
+  "manual",
+] as const;
+
+type SafePriority = (typeof ALLOWED_PRIORITIES)[number];
+type SafeSource = (typeof ALLOWED_SOURCES)[number];
+
+const MAX_SUBJECT = 200;
+const MAX_NOTES = 4000;
+const MAX_TAG = 64;
+const MAX_TAGS = 20;
+
+/** Trim, coerce to string, and clip; returns `undefined` for empty/nullish. */
+export function safeString(value: unknown, max: number): string | undefined {
+  if (value == null) return undefined;
+  let s: string;
+  try {
+    s = typeof value === "string" ? value : String(value);
+  } catch {
+    return undefined;
+  }
+  s = s.replace(/\s+/g, " ").trim();
+  if (!s) return undefined;
+  return s.length > max ? s.slice(0, max - 1) + "…" : s;
+}
+
+export function safePriority(value: unknown): SafePriority {
+  if (typeof value === "string" && (ALLOWED_PRIORITIES as readonly string[]).includes(value)) {
+    return value as SafePriority;
+  }
+  return "normal";
+}
+
+export function safeSource(value: unknown): SafeSource {
+  if (typeof value === "string" && (ALLOWED_SOURCES as readonly string[]).includes(value)) {
+    return value as SafeSource;
+  }
+  return "manual";
+}
+
+export function safeTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const t of value) {
+    const s = safeString(t, MAX_TAG);
+    if (s) out.push(s);
+    if (out.length >= MAX_TAGS) break;
+  }
+  return out;
+}
+
+/**
+ * Parse a Flow's response_json into a list of {key, value} rows that are safe
+ * to render. Never throws — always returns an array (possibly empty) plus the
+ * parsed object for downstream consumers.
+ *
+ * - Strips Meta-internal keys (flow_token, version, screen, _*).
+ * - Stringifies non-primitive values via JSON.stringify so an unexpected
+ *   nested object never crashes the UI.
+ * - Caps the number and length of fields surfaced.
+ */
+export function safeParseFlowResponse(rawJson: string | undefined | null): {
+  fields: { key: string; value: string }[];
+  raw: Record<string, unknown> | null;
+} {
+  if (!rawJson || typeof rawJson !== "string") return { fields: [], raw: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { fields: [], raw: null };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { fields: [], raw: null };
+  }
+  const obj = parsed as Record<string, unknown>;
+  const HIDDEN = new Set(["flow_token", "version", "screen"]);
+  const fields: { key: string; value: string }[] = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (HIDDEN.has(k) || k.startsWith("_")) continue;
+    if (v == null || v === "") continue;
+    let asStr: string;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      asStr = String(v);
+    } else {
+      try {
+        asStr = JSON.stringify(v);
+      } catch {
+        continue;
+      }
+    }
+    fields.push({
+      key: safeString(k, 64) ?? "(champ)",
+      value: safeString(asStr, 500) ?? "",
+    });
+    if (fields.length >= 40) break;
+  }
+  return { fields, raw: obj };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // getTickets
 // List tickets for an org, optionally filtered by status.
 // Returns ticket + contact name/phone for display.
@@ -338,5 +448,135 @@ export const recordHumanReplyAndResolve = internalMutation({
     }
 
     await ctx.db.patch(args.conversationId, convPatch);
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getTicketDetails
+// Full context for the user-actions drawer: ticket + contact + recent messages
+// from the same conversation + parsed flow submission (if any).
+//
+// All untrusted JSON (flow responseJson, shared contacts, etc.) is parsed via
+// safe helpers so a malformed row never crashes the dashboard.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getTicketDetails = query({
+  args: { ticketId: v.id("tickets") },
+  handler: async (ctx, args) => {
+    const ticket = await ctx.db.get(args.ticketId);
+    if (!ticket) return null;
+    await requireOrgAccess(ctx, ticket.orgId);
+
+    const [contact, conversation, recentMessagesDesc, flowSubmission] = await Promise.all([
+      ctx.db.get(ticket.contactId),
+      ctx.db.get(ticket.conversationId),
+      ctx.db
+        .query("messages")
+        .withIndex("by_conversation", (q) => q.eq("conversationId", ticket.conversationId))
+        .order("desc")
+        .take(20),
+      ticket.flowSubmissionId ? ctx.db.get(ticket.flowSubmissionId) : Promise.resolve(null),
+    ]);
+
+    const recentMessages = recentMessagesDesc.slice().reverse().map((m) => ({
+      _id: m._id,
+      direction: m.direction,
+      type: m.type,
+      text: m.text ?? null,
+      mediaCaption: m.mediaCaption ?? null,
+      mediaFilename: m.mediaFilename ?? null,
+      mediaMimeType: m.mediaMimeType ?? null,
+      callbackTitle: m.callbackTitle ?? null,
+      flowResponseJson: m.flowResponseJson ?? null,
+      sentByAgent: m.sentByAgent ?? false,
+      waTimestamp: m.waTimestamp ?? m._creationTime,
+    }));
+
+    const flow = flowSubmission
+      ? safeParseFlowResponse(flowSubmission.responseJson)
+      : { fields: [], raw: null };
+
+    return {
+      ticket: {
+        _id: ticket._id,
+        subject: ticket.subject,
+        status: ticket.status,
+        priority: ticket.priority,
+        source: ticket.source,
+        tags: ticket.tags,
+        notes: ticket.notes ?? null,
+        createdAt: ticket.createdAt,
+        updatedAt: ticket.updatedAt,
+        resolvedAt: ticket.resolvedAt ?? null,
+      },
+      contact: contact
+        ? {
+            _id: contact._id,
+            name: contact.name ?? null,
+            waId: contact.waId,
+            displayPhone: contact.displayPhone ?? null,
+          }
+        : null,
+      conversation: conversation
+        ? {
+            _id: conversation._id,
+            status: conversation.status,
+            aiPaused: conversation.aiPaused ?? false,
+          }
+        : null,
+      recentMessages,
+      flowSubmission: flowSubmission
+        ? {
+            _id: flowSubmission._id,
+            fields: flow.fields,
+            createdAt: flowSubmission.createdAt,
+          }
+        : null,
+    };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// createManualTicket
+// Robust ingest entry point for manual / API-driven ticket creation. Every
+// field is coerced + clamped via the safe* helpers — unknown enum values fall
+// back to "normal" / "manual", unknown extra fields are dropped silently, and
+// a missing subject still produces a usable ticket. The only hard requirement
+// is a valid conversationId (which fixes the org + contact).
+// ─────────────────────────────────────────────────────────────────────────────
+export const createManualTicket = mutation({
+  args: {
+    conversationId: v.id("conversations"),
+    subject: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    priority: v.optional(v.string()),
+    source: v.optional(v.string()),
+    tags: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, args) => {
+    const conv = await ctx.db.get(args.conversationId);
+    if (!conv) throw new Error("Conversation introuvable");
+    await requireRole(ctx, conv.orgId, ["owner", "manager", "agent"]);
+
+    const now = Date.now();
+    const subject = safeString(args.subject, MAX_SUBJECT) ?? "Demande sans sujet";
+    const notes = safeString(args.notes, MAX_NOTES);
+    const priority = safePriority(args.priority);
+    const source = safeSource(args.source);
+    const tags = safeTags(args.tags);
+
+    const ticketId = await ctx.db.insert("tickets", {
+      orgId: conv.orgId,
+      conversationId: args.conversationId,
+      contactId: conv.contactId,
+      subject,
+      status: "open",
+      priority,
+      source,
+      tags,
+      notes,
+      createdAt: now,
+      updatedAt: now,
+    });
+    return ticketId;
   },
 });

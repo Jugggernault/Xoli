@@ -179,98 +179,16 @@ The project uses shadcn/ui-style components with Tailwind customization.
 
 All `(app)` routes require authentication. The layout or middleware handles this through the auth client.
 
-## Common Development Tasks
-
-### Adding a New Dashboard Page
-
-1. Create folder under `app/(app)/dashboard/[feature]/`
-2. Add `page.tsx` with your component
-3. Use `authClient` for auth checks if needed
-4. Follow existing page patterns (see `app/(app)/dashboard/contacts/page.tsx`)
-5. Use components from `components/ui/` and `components/app/`
-
-### Working with Forms
-
-- Base component: `components/ui/input.tsx`, `components/ui/textarea.tsx`
-- Use `<label>` with `components/ui/label.tsx`
-- Consider `components/ui/field.tsx` for form groups
-- Use `components/ui/button.tsx` for submissions
-
-### Adding Auth-Protected Features
-
-1. Use `authClient.useSession()` to get current user
-2. Check `session.user` and `session.organization` (if org feature is needed)
-3. Mutations/queries through Convex handle server-side auth automatically
-
-### Styling New Components
-
-- Use Tailwind CSS classes (v4 syntax)
-- Leverage CSS variables from root theme
-- Check existing components in `components/ui/` for patterns
-- Maintain responsive design (mobile-first approach)
-
-## File Naming Conventions
-
-- **Components:** PascalCase (e.g., `SidebarNav.tsx`)
-- **Utilities:** camelCase (e.g., `formatData.ts`)
-- **Hooks:** camelCase with `use` prefix (e.g., `useAuth.ts`)
-- **Routes:** kebab-case folders (e.g., `dashboard-analytics/`)
-
-## Linting & Code Quality
-
-```bash
-npm run lint      # Runs ESLint with flat config
-```
-
-Config: `eslint.config.mjs` (Flat Config format)
-
-## Building & Deployment
-
-```bash
-npm run build     # Creates optimized production build
-npm run start     # Runs production server
-```
-
-The build process:
-1. Compiles TypeScript
-2. Generates Convex types
-3. Bundles Next.js
-4. Creates `.next/` directory
-
-**Build errors often relate to:**
-- Missing env vars (GOOGLE_CLIENT_ID, SITE_URL, etc.)
-- Convex connection issues
-- TypeScript errors from auth setup
-
 ## Important Architectural Decisions
 
 1. **Convex for Backend:** All data/auth flows through Convex, no separate API routes needed
 2. **Better Auth Integration:** Multi-tenant ready with organization support
 3. **Next.js App Router:** Not pages router; uses layout groups for route organization
 4. **Tailwind v4:** Uses new PostCSS-based approach (not older CDN version)
-5. **TypeScript Strict Mode:** Enabled for type safety
-
-## Performance Considerations
-
-- Use `next/image` for images (no hardcoded `<img>` tags)
-- Leverage Convex query caching and reactivity
-- Minimize client-side state; prefer server-side data flow
-- Carousel/animations use GSAP and Embla (optimized)
 
 ## French Language Context
 
-The app is in French (metadata, labels, etc.). When adding UI text:
-- Check existing components for French translations
-- Maintain consistent terminology across the app
-- Consider RTL support if needed (currently not implemented)
-
-## When Making Changes
-
-1. **Component/UI changes:** Verify both light/dark mode work (if theme exists)
-2. **Auth changes:** Test login/logout flows
-3. **New pages:** Ensure proper routing (app vs marketing routes)
-4. **Styling:** Respect Tailwind v4 and existing theme
-5. **Database changes:** Update Convex schema in `convex/` (requires sync)
+UI and metadata are in French. Check existing components for established terminology before adding new strings.
 
 ## Useful File References
 

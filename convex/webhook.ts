@@ -2,6 +2,7 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { safeParseFlowResponse, safeString } from "./tickets";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // processInboundMessage
@@ -527,23 +528,20 @@ export const processFlowCompletion = internalMutation({
         if (flowRecord) flowName = flowRecord.name;
       }
 
-      // Build human-readable notes from submitted field values
-      let ticketNotes: string | undefined;
-      try {
-        const parsed = JSON.parse(args.responseJson) as Record<string, unknown>;
-        const { flow_token: _ft, version: _v, ...data } = parsed;
-        const lines = Object.entries(data)
-          .filter(([, val]) => val != null && val !== "")
-          .map(([k, val]) => `${k}: ${String(val)}`);
-        if (lines.length > 0) ticketNotes = lines.join("\n");
-      } catch {}
+      // Build human-readable notes from submitted field values. Parsing is
+      // delegated to safeParseFlowResponse so a malformed/extra/missing field
+      // can never block ticket creation — worst case `notes` is undefined.
+      const { fields: flowFields } = safeParseFlowResponse(args.responseJson);
+      const ticketNotes = flowFields.length
+        ? safeString(flowFields.map((f) => `${f.key}: ${f.value}`).join("\n"), 4000)
+        : undefined;
 
       await ctx.db.insert("tickets", {
         orgId,
         conversationId: conversation._id,
         contactId: contact._id,
         flowSubmissionId,
-        subject: `${flowName} — soumission`,
+        subject: safeString(`${flowName} — soumission`, 200) ?? "Formulaire — soumission",
         status: "open",
         priority: "normal",
         source: "flow_completion",

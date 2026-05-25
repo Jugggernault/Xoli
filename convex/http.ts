@@ -70,9 +70,10 @@ http.route({
         const { value } = change;
         const phoneId = value.metadata.phone_number_id;
 
-        // Build wa_id → display name map from the contacts array
+        // Build wa_id → display name map from the contacts array.
+        // `profile` can be absent on flow completion and some system events.
         const contactNameMap = new Map(
-          (value.contacts ?? []).map((c) => [c.wa_id, c.profile.name])
+          (value.contacts ?? []).map((c) => [c.wa_id, c.profile?.name])
         );
 
         const inboundMessages = value.messages ?? [];
@@ -124,7 +125,7 @@ async function handleInboundMessage(
   ctx: { runMutation: (...args: any[]) => Promise<any> },
   phoneId: string,
   msg: MetaInboundMessage,
-  contactNameMap: Map<string, string>
+  contactNameMap: Map<string, string | undefined>
 ) {
   const base = {
     phoneId,

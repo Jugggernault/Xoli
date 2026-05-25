@@ -333,12 +333,25 @@ export const indexInGoogleFileSearch = internalAction({
         status: "processing",
       });
 
+      // Stamp our Convex doc ID into customMetadata so:
+      //   1. The agent can build a metadataFilter to exclude disabled docs
+      //      without re-importing them (Google has no Document.patch).
+      //   2. Grounding chunks coming back from file_search can be mapped
+      //      to our kb_documents row for citation UI.
+      // Note: customMetadata is write-once on Google's side — to mutate it
+      // later we'd need to delete + re-import.
       const importRes = await fetch(
         `${GEMINI_API}/v1beta/${storeName}:importFile?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sourceFileName: fileName }),
+          body: JSON.stringify({
+            sourceFileName: fileName,
+            customMetadata: [
+              { key: "docId", stringValue: String(args.docId) },
+              { key: "orgId", stringValue: String(doc.orgId) },
+            ],
+          }),
         },
       );
 
@@ -457,4 +470,101 @@ export const getDocumentById = query({
 export const getOrgById = query({
   args: { orgId: v.id("org_profiles") },
   handler: async (ctx, args) => ctx.db.get(args.orgId),
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// setDocumentDisabled
+// Soft-disable a doc: it stays in the File Search Store and on Convex Storage,
+// but the agent filters it out at retrieval time via a metadataFilter built
+// from the kb_documents.disabled flag. This is the recommended pattern since
+// Google's File Search API exposes no Document.patch and no enabled flag.
+// ─────────────────────────────────────────────────────────────────────────────
+export const setDocumentDisabled = mutation({
+  args: { docId: v.id("kb_documents"), disabled: v.boolean() },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.docId);
+    if (!doc) throw new Error("Document introuvable");
+    await requireRole(ctx, doc.orgId, ["owner", "manager"]);
+    await ctx.db.patch(args.docId, {
+      disabled: args.disabled,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getDocumentDownloadUrl
+// Returns a short-lived signed URL to the original file in Convex Storage.
+// Google's File Search API does not expose the original bytes or the parsed
+// chunks back to callers, so the dashboard's "Voir" action must source the
+// preview from our own copy on Convex Storage.
+// ─────────────────────────────────────────────────────────────────────────────
+export const getDocumentDownloadUrl = query({
+  args: { docId: v.id("kb_documents") },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.docId);
+    if (!doc) return null;
+    await requireOrgAccess(ctx, doc.orgId);
+    if (!doc.storageId) return null;
+    const url = await ctx.storage.getUrl(doc.storageId);
+    return { url, mimeType: doc.mimeType, name: doc.name };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getActiveDocIds
+// Lists IDs of the org's currently-enabled KB documents. Used by the agent to
+// build a metadataFilter that excludes disabled documents at file_search time.
+// Only "indexed" docs are relevant (others aren't queryable yet anyway).
+// ─────────────────────────────────────────────────────────────────────────────
+export const getActiveDocIds = query({
+  args: { orgId: v.id("org_profiles") },
+  handler: async (ctx, args) => {
+    await requireOrgAccess(ctx, args.orgId);
+    const docs = await ctx.db
+      .query("kb_documents")
+      .withIndex("by_org_status", (q) =>
+        q.eq("orgId", args.orgId).eq("status", "indexed"),
+      )
+      .collect();
+    return {
+      enabled: docs.filter((d) => !d.disabled).map((d) => String(d._id)),
+      disabled: docs.filter((d) => d.disabled).map((d) => String(d._id)),
+    };
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hydrateCitations
+// Given a list of kb_documents IDs (typically read off messages.citedDocIds),
+// return display rows for the citation UI: name + current disabled flag.
+// Org-scoped through the docs' own orgId. Missing/dangling IDs are dropped
+// rather than throwing so a freshly-deleted document never breaks an old
+// message thread.
+// ─────────────────────────────────────────────────────────────────────────────
+export const hydrateCitations = query({
+  args: { docIds: v.array(v.id("kb_documents")) },
+  handler: async (ctx, args) => {
+    if (args.docIds.length === 0) return [];
+    const out: Array<{
+      _id: string;
+      name: string;
+      disabled: boolean;
+      status: string;
+    }> = [];
+    for (const id of args.docIds) {
+      const doc = await ctx.db.get(id);
+      if (!doc) continue;
+      // Authorize on first doc; all docs belong to the same org since the
+      // agent stamps them from a single org's store.
+      if (out.length === 0) await requireOrgAccess(ctx, doc.orgId);
+      out.push({
+        _id: String(doc._id),
+        name: doc.name,
+        disabled: !!doc.disabled,
+        status: doc.status,
+      });
+    }
+    return out;
+  },
 });

@@ -218,6 +218,12 @@ export default defineSchema({
     sentByBetterAuthUserId: v.optional(v.string()), // null = sent by bot
     sentByAgent: v.optional(v.boolean()),
 
+    // ── RAG citations (agent messages only) ───────────────────────────────
+    // kb_documents._id values whose chunks were grounded by file_search for
+    // this reply. Extracted from providerMetadata.google.groundingMetadata at
+    // recordOutboundMessage time and surfaced in the messages thread UI.
+    citedDocIds: v.optional(v.array(v.id("kb_documents"))),
+
     // ── Timestamps ────────────────────────────────────────────────────────
     waTimestamp: v.number(), // from WhatsApp servers (UTC unix ms)
     sentAt: v.optional(v.number()),
@@ -297,6 +303,11 @@ export default defineSchema({
     processingError: v.optional(v.string()),
     uploadedByBetterAuthUserId: v.string(),
     resourceType: v.union(v.literal("guide"), v.literal("resource")), // kb/guides vs kb/resources
+    // Soft-disable: the doc stays in the store, but the agent filters it out
+    // at retrieval time via a metadataFilter on the file_search tool. Google
+    // has no Document.patch, so this is the official-pattern way to "disable
+    // without deleting". Default false / missing = enabled.
+    disabled: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

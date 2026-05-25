@@ -1,6 +1,7 @@
 import { internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { generateText, tool, stepCountIs } from "ai";
 import type { ModelMessage, AssistantContent, ToolContent } from "@ai-sdk/provider-utils";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -191,7 +192,13 @@ export const pruneOldMessages = internalMutation({
 
 // ─────────────────────────────────────────────────────────────────────────────
 // insertTicket — shared helper: insert a ticket row (used by markEscalated + createTicket)
+//
+// Defensive: subject/notes/priority/source go through tickets.ts safe helpers
+// so unknown enum values, oversized strings, or stray nulls can never cause the
+// insert to throw. A ticket must always land in the DB.
 // ─────────────────────────────────────────────────────────────────────────────
+import { safeString, safePriority, safeSource } from "./tickets";
+
 export const insertTicket = internalMutation({
   args: {
     orgId: v.id("org_profiles"),
@@ -208,12 +215,12 @@ export const insertTicket = internalMutation({
       orgId: args.orgId,
       conversationId: args.conversationId,
       contactId: args.contactId,
-      subject: args.subject,
+      subject: safeString(args.subject, 200) ?? "Demande sans sujet",
       status: "open",
-      priority: args.priority,
-      source: args.source,
+      priority: safePriority(args.priority),
+      source: safeSource(args.source),
       tags: [],
-      notes: args.notes,
+      notes: safeString(args.notes, 4000),
       createdAt: now,
       updatedAt: now,
     });
@@ -242,15 +249,44 @@ export const markEscalated = internalMutation({
       orgId: args.orgId,
       conversationId: args.conversationId,
       contactId: args.contactId,
-      subject: args.subject ?? `Escalation: ${args.reason}`,
+      subject:
+        safeString(args.subject, 200) ??
+        safeString(`Escalade: ${args.reason}`, 200) ??
+        "Escalade",
       status: "open",
       priority: "normal",
       source: "agent_escalation",
       tags: [],
-      notes: args.reason,
+      notes: safeString(args.reason, 4000),
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// resolveCitations
+// Map a set of Gemini grounding chunk URIs (each is a Document resource name
+// "fileSearchStores/{store}/documents/{doc}") back to our kb_documents rows.
+// Scoped to the org so a malformed payload can never leak another org's docs.
+// ─────────────────────────────────────────────────────────────────────────────
+export const resolveCitations = internalQuery({
+  args: {
+    orgId: v.id("org_profiles"),
+    uris: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    if (args.uris.length === 0) return [];
+    const wanted = new Set(args.uris);
+    const docs = await ctx.db
+      .query("kb_documents")
+      .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
+      .collect();
+    const out: Id<"kb_documents">[] = [];
+    for (const d of docs) {
+      if (d.googleFileId && wanted.has(d.googleFileId)) out.push(d._id);
+    }
+    return out;
   },
 });
 
@@ -271,6 +307,7 @@ export const recordOutboundMessage = internalMutation({
     locationName: v.optional(v.string()),
     locationAddress: v.optional(v.string()),
     sharedContactsJson: v.optional(v.string()),
+    citedDocIds: v.optional(v.array(v.id("kb_documents"))),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -288,6 +325,7 @@ export const recordOutboundMessage = internalMutation({
       locationName: args.locationName,
       locationAddress: args.locationAddress,
       sharedContactsJson: args.sharedContactsJson,
+      citedDocIds: args.citedDocIds && args.citedDocIds.length > 0 ? args.citedDocIds : undefined,
       status: "sent",
       sentByAgent: true,
       waTimestamp: now,
@@ -701,12 +739,31 @@ export const runAgentTurn = internalAction({
     const google = createGoogleGenerativeAI({ apiKey });
     const model = google("gemini-3.1-flash-lite-preview");
 
+    // Build a metadataFilter (AIP-160 syntax) that excludes any docs the user
+    // has soft-disabled from the dashboard. Disabled docs stay in the store,
+    // and the filter only kicks in on retrieval. We use an exclusion list
+    // because that's a one-time read; the alternative (inclusion list) would
+    // grow unbounded with the doc count and exceed Google's filter length.
+    let kbMetadataFilter: string | undefined;
+    if (org.googleFileSearchStoreId) {
+      const { disabled } = await ctx.runQuery(api.kb.getActiveDocIds, {
+        orgId: args.orgId,
+      });
+      if (disabled.length > 0) {
+        // `key != "value"` joined with AND — every disabled docId must NOT match
+        kbMetadataFilter = disabled
+          .map((id) => `docId != "${id}"`)
+          .join(" AND ");
+      }
+    }
+
     const allTools =
       org.googleFileSearchStoreId
         ? {
             ...tools,
             file_search: google.tools.fileSearch({
               fileSearchStoreNames: [org.googleFileSearchStoreId],
+              ...(kbMetadataFilter ? { metadataFilter: kbMetadataFilter } : {}),
             }),
           }
         : tools;
@@ -769,6 +826,43 @@ export const runAgentTurn = internalAction({
     } catch (e) {
       console.error("[agent] Failed to parse structured reply from model text:", result.text, e);
     }
+    // ── 7b-bis. Resolve file_search citations to our kb_documents IDs ────────
+    // The Gemini grounding payload lives at
+    //   result.providerMetadata.google.groundingMetadata.groundingChunks[].retrievedContext.uri
+    // and each uri matches the Document resource name we persisted as
+    // kb_documents.googleFileId on import. We dedupe across steps and map
+    // through a single internal query so the text-message inserts below can
+    // store them on the row without an extra round-trip per message.
+    let citedDocIds: Id<"kb_documents">[] = [];
+    try {
+      const uris = new Set<string>();
+      const collectFromMeta = (meta: unknown) => {
+        const chunks = (meta as { groundingMetadata?: { groundingChunks?: Array<{ retrievedContext?: { uri?: string | null } | null }> } })
+          ?.groundingMetadata?.groundingChunks;
+        if (!Array.isArray(chunks)) return;
+        for (const c of chunks) {
+          const u = c?.retrievedContext?.uri;
+          if (u && typeof u === "string") uris.add(u);
+        }
+      };
+      // The provider attaches metadata both on the top-level result and per step.
+      collectFromMeta((result.providerMetadata as Record<string, unknown> | undefined)?.google);
+      for (const step of result.steps ?? []) {
+        collectFromMeta((step.providerMetadata as Record<string, unknown> | undefined)?.google);
+      }
+      if (uris.size > 0) {
+        citedDocIds = await ctx.runQuery(internal.agent.resolveCitations, {
+          orgId: args.orgId,
+          uris: Array.from(uris),
+        });
+        if (citedDocIds.length > 0) {
+          console.info(`[agent] file_search citations resolved: ${citedDocIds.length} doc(s) from ${uris.size} chunk uri(s)`);
+        }
+      }
+    } catch (e) {
+      console.warn("[agent] Failed to resolve file_search citations:", e);
+    }
+
     if (!messages || messages.length === 0) {
       console.error(`[agent] Structured output empty — no reply sent.`);
       agentParseFailed = true;
@@ -792,6 +886,7 @@ export const runAgentTurn = internalAction({
               orgId: args.orgId, conversationId: args.conversationId,
               contactId: conversation.contactId, waMessageId: sr.message_id,
               type: "text", text: msg.body,
+              citedDocIds: citedDocIds.length > 0 ? citedDocIds : undefined,
             });
           } else { console.error(`[agent] text send failed: ${sr.error}`); }
 

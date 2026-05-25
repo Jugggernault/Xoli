@@ -1,18 +1,20 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
-import { usePaginatedQuery, useQuery, useAction } from "convex/react"
+import { usePaginatedQuery, useQuery, useAction, useConvex } from "convex/react"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { TopNav } from "@/components/app/TopNav"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { User } from "lucide-react"
+import { User, BookOpen, EyeOff } from "lucide-react"
 import { SearchIcon } from "@/components/ui/search"
 import { BotIcon } from "@/components/ui/bot"
 import { SendIcon } from "@/components/ui/send"
 import { RefreshCWIcon } from "@/components/ui/refresh-cw"
 import { ConvRowSkeleton } from "@/components/ui/skeletons"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { toast } from "sonner"
 
 const STATUS_LABELS: Record<string, string> = {
     bot: "Bot",
@@ -40,6 +42,50 @@ function formatRelative(ts: number) {
 
 function formatTime(ts: number) {
     return new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MessageSources
+// Citation row shown under agent text bubbles when the reply was grounded by
+// the file_search tool. Each pill links to the source document via a Convex
+// Storage signed URL (Google's API doesn't return original bytes). The query
+// is keyed by message ID so it only runs for messages that actually have
+// citations.
+// ─────────────────────────────────────────────────────────────────────────────
+function MessageSources({
+    docIds,
+    onOpenDoc,
+}: {
+    docIds: Id<"kb_documents">[]
+    onOpenDoc: (docId: string) => void
+}) {
+    const citations = useQuery(api.kb.hydrateCitations, { docIds })
+    if (!citations || citations.length === 0) return null
+
+    return (
+        <div className="mt-2 pt-2 border-t border-primary-foreground/15">
+            <div className="flex items-center gap-1 mb-1.5 text-[10px] uppercase tracking-wide text-primary-foreground/70">
+                <BookOpen className="w-2.5 h-2.5" />
+                <span>{citations.length === 1 ? "Source" : "Sources"}</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+                {citations.map((c) => (
+                    <button
+                        key={c._id}
+                        onClick={(e) => {
+                            e.stopPropagation()
+                            onOpenDoc(c._id)
+                        }}
+                        title={c.disabled ? `${c.name} (désactivé depuis cette réponse)` : c.name}
+                        className="inline-flex items-center gap-1 max-w-[14rem] px-2 py-0.5 rounded-full bg-primary-foreground/15 hover:bg-primary-foreground/25 text-[11px] text-primary-foreground/90 transition-colors"
+                    >
+                        {c.disabled && <EyeOff className="w-2.5 h-2.5 shrink-0" />}
+                        <span className="truncate">{c.name}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    )
 }
 
 export default function MessagesPage() {
@@ -85,10 +131,37 @@ export default function MessagesPage() {
         selectedConvId ? { conversationId: selectedConvId } : "skip"
     )
 
-    // Auto-scroll to bottom when messages change
+    // Auto-scroll to bottom: jump instantly when the conversation changes
+    // (so it opens already pinned to the latest message), then smooth-scroll
+    // as new messages stream in.
+    const justOpenedRef = useRef(true)
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
+        justOpenedRef.current = true
+    }, [selectedConvId])
+    useEffect(() => {
+        if (!messages) return
+        messagesEndRef.current?.scrollIntoView({
+            behavior: justOpenedRef.current ? "auto" : "smooth",
+            block: "end",
+        })
+        justOpenedRef.current = false
     }, [messages])
+
+    const convex = useConvex()
+    const handleOpenDoc = useCallback(async (docId: string) => {
+        try {
+            const result = await convex.query(api.kb.getDocumentDownloadUrl, {
+                docId: docId as Id<"kb_documents">,
+            })
+            if (!result?.url) {
+                toast.error("Fichier indisponible")
+                return
+            }
+            window.open(result.url, "_blank", "noopener,noreferrer")
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : "Erreur d'ouverture")
+        }
+    }, [convex])
 
     const sendMessage = useAction(api.conversations.sendHumanMessage)
 
@@ -186,7 +259,7 @@ export default function MessagesPage() {
                 </div>
 
                 {/* Message Thread */}
-                <div className="flex-1 flex flex-col min-w-0">
+                <div className="flex-1 flex flex-col min-w-0 min-h-0">
                     {!selectedConv ? (
                         <div className="flex-1 flex items-center justify-center text-muted-foreground">
                             <p className="text-sm">Sélectionnez une conversation</p>
@@ -198,7 +271,8 @@ export default function MessagesPage() {
                                 <p className="text-sm text-muted-foreground">{selectedConv.contactPhone}</p>
                             </div>
 
-                            <div className="flex-1 p-6 overflow-y-auto space-y-3">
+                            <ScrollArea className="flex-1 min-h-0">
+                                <div className="p-6 space-y-3">
                                 {!messages ? (
                                     <div className="flex items-center justify-center py-8 text-muted-foreground gap-2">
                                         <RefreshCWIcon size={16} className="animate-spin" />
@@ -209,8 +283,10 @@ export default function MessagesPage() {
                                         Aucun message
                                     </div>
                                 ) : (
-                                    messages.map((msg: { _id: string; direction: string; text?: string; type: string; waTimestamp: number; sentByAgent?: boolean }) => {
+                                    messages.map((msg: { _id: string; direction: string; text?: string; type: string; waTimestamp: number; sentByAgent?: boolean; citedDocIds?: Id<"kb_documents">[] }) => {
                                         const isOutbound = msg.direction === "outbound"
+                                        const hasCitations =
+                                            isOutbound && msg.sentByAgent && (msg.citedDocIds?.length ?? 0) > 0
                                         return (
                                             <div key={msg._id} className={`flex items-end gap-2 ${isOutbound ? "justify-end" : "justify-start"}`}>
                                                 {!isOutbound && (
@@ -223,7 +299,13 @@ export default function MessagesPage() {
                                                         ? "bg-primary text-primary-foreground rounded-br-sm"
                                                         : "bg-muted rounded-bl-sm"
                                                 }`}>
-                                                    <p className="text-sm">{msg.text ?? `[${msg.type}]`}</p>
+                                                    <p className="text-sm whitespace-pre-wrap break-words">{msg.text ?? `[${msg.type}]`}</p>
+                                                    {hasCitations && (
+                                                        <MessageSources
+                                                            docIds={msg.citedDocIds!}
+                                                            onOpenDoc={handleOpenDoc}
+                                                        />
+                                                    )}
                                                     <div className={`text-[10px] mt-1 ${isOutbound ? "text-primary-foreground/70 text-right" : "text-muted-foreground"}`}>
                                                         {formatTime(msg.waTimestamp)}
                                                         {isOutbound && (msg.sentByAgent ? " · IA" : " · Humain")}
@@ -239,7 +321,8 @@ export default function MessagesPage() {
                                     })
                                 )}
                                 <div ref={messagesEndRef} />
-                            </div>
+                                </div>
+                            </ScrollArea>
 
                             {/* Send input */}
                             <div className="p-4 border-t flex gap-2">
