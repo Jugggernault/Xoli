@@ -1,6 +1,6 @@
-import { mutation, action, query, internalMutation, internalAction } from "./_generated/server";
+import { mutation, action, query, internalMutation, internalAction, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import { requireRole, requireOrgAccess } from "./rbac";
 import { authComponent } from "./auth";
 
@@ -34,6 +34,9 @@ export const onFileUploaded = mutation({
   },
   handler: async (ctx, args) => {
     await requireRole(ctx, args.orgId, ["owner", "manager"]);
+    // Derive the uploader server-side — never trust the client-supplied id.
+    const authUser = await authComponent.getAuthUser(ctx);
+    const uploaderId = authUser?._id ?? args.uploadedByBetterAuthUserId;
     const now = Date.now();
 
     const docId = await ctx.db.insert("kb_documents", {
@@ -43,7 +46,7 @@ export const onFileUploaded = mutation({
       mimeType: args.mimeType,
       sizeBytes: args.sizeBytes,
       resourceType: args.resourceType,
-      uploadedByBetterAuthUserId: args.uploadedByBetterAuthUserId,
+      uploadedByBetterAuthUserId: uploaderId,
       status: "uploading",
       createdAt: now,
       updatedAt: now,
@@ -180,7 +183,7 @@ export const updateOrgFileSearchStore = internalMutation({
 export const indexInGoogleFileSearch = internalAction({
   args: { docId: v.id("kb_documents") },
   handler: async (ctx, args) => {
-    const doc = await ctx.runQuery(api.kb.getDocumentById, { docId: args.docId });
+    const doc = await ctx.runQuery(internal.kb.getDocumentById, { docId: args.docId });
     if (!doc || !doc.storageId) {
       await ctx.runMutation(internal.kb.updateDocumentStatus, {
         docId: args.docId,
@@ -212,7 +215,7 @@ export const indexInGoogleFileSearch = internalAction({
     }
 
     // Resolve org to get (or create) the File Search Store
-    const org = await ctx.runQuery(api.kb.getOrgById, { orgId: doc.orgId });
+    const org = await ctx.runQuery(internal.kb.getOrgById, { orgId: doc.orgId });
     if (!org) {
       await ctx.runMutation(internal.kb.updateDocumentStatus, {
         docId: args.docId,
@@ -460,14 +463,16 @@ export const deleteFromGoogleFileSearch = internalAction({
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Internal queries used by actions (actions cannot read ctx.db directly)
+// Internal queries used by actions (actions cannot read ctx.db directly).
+// These MUST stay internal — they return full org/document records with no
+// access control and would otherwise leak cross-tenant data to any caller.
 // ─────────────────────────────────────────────────────────────────────────────
-export const getDocumentById = query({
+export const getDocumentById = internalQuery({
   args: { docId: v.id("kb_documents") },
   handler: async (ctx, args) => ctx.db.get(args.docId),
 });
 
-export const getOrgById = query({
+export const getOrgById = internalQuery({
   args: { orgId: v.id("org_profiles") },
   handler: async (ctx, args) => ctx.db.get(args.orgId),
 });

@@ -67,6 +67,10 @@ export const inviteTeamMember = mutation({
     // Require owner or manager to invite
     await requireRole(ctx, args.orgId, ["owner", "manager"]);
 
+    // Derive the inviter server-side — never trust the client-supplied id.
+    const authUser = await authComponent.getAuthUser(ctx);
+    const inviterId = authUser?._id ?? args.invitedByBetterAuthUserId;
+
     const now = Date.now();
 
     // Resolve org name for the invitation email
@@ -95,7 +99,7 @@ export const inviteTeamMember = mutation({
       await ctx.db.patch(existing._id, {
         role: args.role,
         status: "pending",
-        invitedByBetterAuthUserId: args.invitedByBetterAuthUserId,
+        invitedByBetterAuthUserId: inviterId,
         updatedAt: now,
       });
       memberId = existing._id;
@@ -106,7 +110,7 @@ export const inviteTeamMember = mutation({
         email: args.email.toLowerCase(),
         role: args.role,
         status: "pending",
-        invitedByBetterAuthUserId: args.invitedByBetterAuthUserId,
+        invitedByBetterAuthUserId: inviterId,
         lastActiveAt: undefined,
         createdAt: now,
         updatedAt: now,
@@ -196,10 +200,13 @@ export const acceptInvitation = mutation({
   handler: async (ctx, args) => {
     const email = args.email.toLowerCase();
 
-    // If an auth identity is present, verify the caller's email matches the
-    // invited email to prevent one user from accepting another's invite.
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity?.email && identity.email.toLowerCase() !== email) {
+    // Require an authenticated caller whose email matches the invited email.
+    // Without this, an anonymous caller could flip any pending invitation to
+    // active and overwrite the member's display name.
+    const authUser = await authComponent.getAuthUser(ctx);
+    if (!authUser) throw new Error("Non authentifié");
+    const authEmail = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (!authEmail || authEmail !== email) {
       throw new Error("Email mismatch: authenticated user is not the invited user");
     }
 
@@ -274,9 +281,24 @@ export const bootstrapOwnerMember = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // Authorization: only the org's actual owner may bootstrap their own owner
+    // membership. The email is derived from the authenticated session — the
+    // client-supplied ownerEmail is NOT trusted (it would be spoofable).
+    const authUser = await authComponent.getAuthUser(ctx);
+    if (!authUser) throw new Error("Non authentifié");
+
+    const org = await ctx.db.get(args.orgId);
+    if (!org) throw new Error("Organisation introuvable");
+    if (org.betterAuthUserId !== authUser._id) {
+      throw new Error("Accès refusé");
+    }
+
+    const email = ((authUser as any).email as string | undefined)?.toLowerCase();
+    if (!email) throw new Error("Impossible de vérifier l'identité");
+
     const existing = await ctx.db
       .query("team_members")
-      .withIndex("by_org_email", (q) => q.eq("orgId", args.orgId).eq("email", args.ownerEmail.toLowerCase()))
+      .withIndex("by_org_email", (q) => q.eq("orgId", args.orgId).eq("email", email))
       .first();
 
     if (!existing) {
@@ -284,7 +306,7 @@ export const bootstrapOwnerMember = mutation({
       await ctx.db.insert("team_members", {
         orgId: args.orgId,
         name: args.ownerName,
-        email: args.ownerEmail.toLowerCase(),
+        email,
         role: "owner",
         status: "active",
         invitedByBetterAuthUserId: undefined,
@@ -384,47 +406,25 @@ export const selectPlan = mutation({
     await requireRole(ctx, args.orgId, ["owner"]);
     const now = Date.now();
 
-    if (args.plan === "gratuit") {
-      const org = await ctx.db.get(args.orgId);
-      if (org?.trialUsed) {
-        throw new Error("L'essai gratuit a déjà été utilisé pour cette organisation.");
-      }
-      await ctx.db.patch(args.orgId, {
-        plan: "gratuit",
-        trialStartedAt: now,
-        trialUsed: true,
-        updatedAt: now,
-      });
-    } else {
-      await ctx.db.patch(args.orgId, { plan: args.plan, updatedAt: now });
-
-      // Génération automatique de la facture
-      const priceCents = args.plan === "organisation" ? 9900 : 2900;
-      const existingInvoices = await ctx.db
-        .query("invoices")
-        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
-        .collect();
-      const invoiceNumber = `INV-${String(existingInvoices.length + 1).padStart(3, "0")}`;
-      const defaultMethod = await ctx.db
-        .query("payment_methods")
-        .withIndex("by_org", (q) => q.eq("orgId", args.orgId))
-        .filter((q) => q.eq(q.field("isDefault"), true))
-        .unique();
-      const methodLabel = defaultMethod
-        ? `${defaultMethod.brand} •••• ${defaultMethod.last4}`
-        : "N/A";
-      await ctx.db.insert("invoices", {
-        orgId: args.orgId,
-        invoiceNumber,
-        amountCents: priceCents,
-        currency: "EUR",
-        status: "paid",
-        methodLabel,
-        issuedAt: now,
-        createdAt: now,
-        updatedAt: now,
-      });
+    if (args.plan !== "gratuit") {
+      // Les plans payants NE PEUVENT PAS être activés directement ici : cela
+      // contournerait le paiement. L'activation payante passe exclusivement par
+      // le flux MoneyFusion (payments.initiatePlanPayment → confirmPayment).
+      throw new Error(
+        "Les plans payants doivent être activés via le paiement. Utilisez le bouton de paiement."
+      );
     }
+
+    const org = await ctx.db.get(args.orgId);
+    if (org?.trialUsed) {
+      throw new Error("L'essai gratuit a déjà été utilisé pour cette organisation.");
+    }
+    await ctx.db.patch(args.orgId, {
+      plan: "gratuit",
+      trialStartedAt: now,
+      trialUsed: true,
+      updatedAt: now,
+    });
     return null;
   },
 });

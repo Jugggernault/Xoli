@@ -18,6 +18,12 @@ export const initiatePlanPayment = action({
   },
   returns: v.object({ url: v.string(), token: v.string(), rawResponse: v.string() }),
   handler: async (ctx, args) => {
+    // Authorization: only an owner of this org may initiate a paid plan payment.
+    await ctx.runQuery(internal.authz.ensureOrgRole, {
+      orgId: args.orgId,
+      roles: ["owner"],
+    });
+
     console.log("[MF] initiatePlanPayment → début", { orgId: args.orgId, plan: args.plan });
 
     const apiUrl = process.env.MONEYFUSION_API_URL;
@@ -25,8 +31,14 @@ export const initiatePlanPayment = action({
 
     // Utiliser l'URL httpAction Convex pour le webhook (peut appeler des mutations internes)
     const convexSiteUrl = process.env.CONVEX_SITE_URL;
+    // Append the shared secret (if configured) so the webhook can authenticate
+    // the caller. Verified in convex/http.ts via timingSafeEqual.
+    const webhookSecret = process.env.MONEYFUSION_WEBHOOK_SECRET;
+    const secretSuffix = webhookSecret
+      ? `?secret=${encodeURIComponent(webhookSecret)}`
+      : "";
     const effectiveWebhookUrl = convexSiteUrl
-      ? `${convexSiteUrl}/webhook/moneyfusion`
+      ? `${convexSiteUrl}/webhook/moneyfusion${secretSuffix}`
       : args.webhookUrl;
     console.log("[MF] webhook_url →", effectiveWebhookUrl);
 
@@ -101,6 +113,12 @@ export const verifyPayment = action({
   },
   returns: v.boolean(), // true = confirmé, false = toujours en attente
   handler: async (ctx, args) => {
+    // Authorization: only an owner of this org may verify/activate its payment.
+    await ctx.runQuery(internal.authz.ensureOrgRole, {
+      orgId: args.orgId,
+      roles: ["owner"],
+    });
+
     console.log("[MF] verifyPayment → vérification token:", args.token);
 
     const verifyUrl = `https://www.pay.moneyfusion.net/paiementNotif/${args.token}`;

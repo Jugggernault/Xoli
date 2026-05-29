@@ -12,6 +12,7 @@ import type * as admin from "../admin.js";
 import type * as admin_rbac from "../admin_rbac.js";
 import type * as agent from "../agent.js";
 import type * as auth from "../auth.js";
+import type * as authz from "../authz.js";
 import type * as broadcasts from "../broadcasts.js";
 import type * as company from "../company.js";
 import type * as contacts from "../contacts.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   admin_rbac: typeof admin_rbac;
   agent: typeof agent;
   auth: typeof auth;
+  authz: typeof authz;
   broadcasts: typeof broadcasts;
   company: typeof company;
   contacts: typeof contacts;
