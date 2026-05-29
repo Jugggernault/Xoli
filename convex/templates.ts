@@ -10,6 +10,7 @@ import { internal, api } from "./_generated/api";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { requireRole, requireOrgAccess } from "./rbac";
+import { authComponent } from "./auth";
 
 const META_GRAPH_VERSION = "v22.0";
 
@@ -125,6 +126,9 @@ export const createTemplate = mutation({
   returns: v.id("templates"),
   handler: async (ctx, args) => {
     await requireRole(ctx, args.orgId, ["owner", "manager"]);
+    // Derive the creator server-side — never trust the client-supplied id.
+    const authUser = await authComponent.getAuthUser(ctx);
+    const creatorId = authUser?._id ?? args.createdByBetterAuthUserId;
     const now = Date.now();
     return ctx.db.insert("templates", {
       orgId: args.orgId,
@@ -141,7 +145,7 @@ export const createTemplate = mutation({
       bodyText: args.bodyText,
       qualityScore: undefined,
       rejectionReason: undefined,
-      createdByBetterAuthUserId: args.createdByBetterAuthUserId,
+      createdByBetterAuthUserId: creatorId,
       createdAt: now,
       updatedAt: now,
     });
@@ -544,6 +548,13 @@ export const syncTemplate = action({
   args: { templateId: v.id("templates") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // Authorization: caller must have access to the template's org.
+    const template = await ctx.runQuery(internal.templates._getTemplate, {
+      templateId: args.templateId,
+    });
+    if (!template) return null;
+    await ctx.runQuery(internal.authz.ensureOrgAccess, { orgId: template.orgId });
+
     await ctx.runAction(internal.templates._syncFromMeta, {
       templateId: args.templateId,
     });
@@ -556,6 +567,16 @@ export const deleteTemplate = action({
   args: { templateId: v.id("templates") },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // Authorization: only owner/manager of the template's org may delete it.
+    const template = await ctx.runQuery(internal.templates._getTemplate, {
+      templateId: args.templateId,
+    });
+    if (!template) return null;
+    await ctx.runQuery(internal.authz.ensureOrgRole, {
+      orgId: template.orgId,
+      roles: ["owner", "manager"],
+    });
+
     await ctx.runAction(internal.templates._deleteFromMetaAndDb, {
       templateId: args.templateId,
     });

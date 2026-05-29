@@ -325,6 +325,17 @@ http.route({
   path: "/webhook/moneyfusion",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
+    // Optional shared-secret check. When MONEYFUSION_WEBHOOK_SECRET is set, the
+    // webhook URL we register carries a ?secret=… we compare in constant time.
+    // (Backward compatible: if unset, the check is skipped.)
+    const expectedSecret = process.env.MONEYFUSION_WEBHOOK_SECRET;
+    if (expectedSecret) {
+      const provided = new URL(request.url).searchParams.get("secret") ?? "";
+      if (!timingSafeEqual(provided, expectedSecret)) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+    }
+
     type MFWebhookBody = {
       event?: string;
       tokenPay?: string;

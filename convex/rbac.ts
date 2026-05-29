@@ -7,7 +7,7 @@
 
 import { authComponent } from "./auth";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 
 export type Role = "owner" | "manager" | "agent" | "viewer";
 
@@ -21,7 +21,7 @@ export const MAX_TEAM_MEMBERS = 4;
  * @returns The caller's team_member record on success (useful for auditing).
  */
 export async function requireRole(
-  ctx: MutationCtx,
+  ctx: QueryCtx,
   orgId: Id<"org_profiles">,
   allowedRoles: Role[]
 ) {

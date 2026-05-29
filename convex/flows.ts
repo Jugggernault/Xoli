@@ -2,6 +2,7 @@ import { mutation, query, internalMutation, internalAction, internalQuery } from
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { requireRole, requireOrgAccess } from "./rbac";
+import { authComponent } from "./auth";
 
 export const listOrgFlows = query({
   args: {
@@ -85,6 +86,9 @@ export const createFlow = mutation({
   returns: v.id("flows"),
   handler: async (ctx, args) => {
     await requireRole(ctx, args.orgId, ["owner", "manager"]);
+    // Derive the creator server-side — never trust the client-supplied id.
+    const authUser = await authComponent.getAuthUser(ctx);
+    const creatorId = authUser?._id ?? args.createdByBetterAuthUserId;
     const now = Date.now();
     const flowId = await ctx.db.insert("flows", {
       name: args.name,
@@ -96,7 +100,7 @@ export const createFlow = mutation({
       whenToUse: undefined,
       flowJson: args.flowJson,
       triggerConditions: undefined,
-      createdByBetterAuthUserId: args.createdByBetterAuthUserId,
+      createdByBetterAuthUserId: creatorId,
       createdAt: now,
       updatedAt: now,
     });
@@ -115,6 +119,7 @@ export const createFlow = mutation({
 
 export const updateFlow = mutation({
   args: {
+    orgId: v.id("org_profiles"),
     flowId: v.id("flows"),
     name: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -126,6 +131,19 @@ export const updateFlow = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // Authorization: caller must be owner/manager of an org that actually has
+    // this flow configured — prevents editing another tenant's catalog flow.
+    await requireRole(ctx, args.orgId, ["owner", "manager"]);
+    const link = await ctx.db
+      .query("org_flow_configs")
+      .withIndex("by_org_flow", (q) =>
+        q.eq("orgId", args.orgId).eq("flowId", args.flowId)
+      )
+      .first();
+    if (!link) {
+      throw new Error("Flow introuvable pour cette organisation");
+    }
+
     await ctx.db.patch(args.flowId, {
       name: args.name,
       description: args.description,
@@ -204,6 +222,12 @@ export const deleteFlow = mutation({
       .query("org_flow_configs")
       .withIndex("by_org_flow", (q) => q.eq("orgId", args.orgId).eq("flowId", args.flowId))
       .collect();
+
+    // Only allow deleting a flow this org actually has configured — otherwise a
+    // tenant could delete a global catalog flow used by other orgs.
+    if (configs.length === 0) {
+      throw new Error("Flow introuvable pour cette organisation");
+    }
 
     await Promise.all(configs.map((row) => ctx.db.delete(row._id)));
     await ctx.db.delete(args.flowId);
